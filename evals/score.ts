@@ -143,17 +143,23 @@ export interface ArmSummary {
 	trials: number;
 	passCount: number;
 	passRatePct: number;
+	meanQualityPct: number;
+	medianQualityPct: number;
 	passCi95: [number, number];
 	pairedDeltaVsSinglePct: number | null;
+	pairedQualityDeltaVsSinglePct: number | null;
 	exposureRatePct: number;
-	totalNags: number;
+	totalCheckIns: number;
 	avgIgnoredCount: number;
 	medianWallSec: number;
 	iqrWallSec: number;
 	medianTurns: number;
 	iqrTurns: number;
+	medianAgentSteps: number;
+	medianToolCalls: number;
 	medianTokens: number;
 	iqrTokens: number;
+	medianCostUsd: number;
 	totalCostUsd: number;
 }
 
@@ -212,26 +218,45 @@ export function summarizeRun(
 		const sample = group[0]!;
 		const passCount = group.filter((t) => t.pass).length;
 		const passRatePct = Number(((passCount / group.length) * 100).toFixed(1));
+		const qualityPcts = group.map((t) => Number((t.score * 100).toFixed(2)));
+		const meanQualityPct = Number(
+			(qualityPcts.reduce((acc, v) => acc + v, 0) / qualityPcts.length).toFixed(
+				1,
+			),
+		);
+		const medianQualityPct = Number(
+			medianAndIqr(qualityPcts).median.toFixed(1),
+		);
 		const wall = medianAndIqr(group.map((t) => t.wallMs / 1000));
 		const turns = medianAndIqr(group.map((t) => t.turns));
+		const agentSteps = medianAndIqr(group.map((t) => t.agentSteps ?? t.turns));
+		const toolCalls = medianAndIqr(group.map((t) => t.toolCalls ?? 0));
 		const tokens = medianAndIqr(group.map((t) => t.totalTokens));
+		const medianCost = medianAndIqr(group.map((t) => t.costUsd));
 		const exposedCount = group.filter((t) => t.exposed).length;
-		const totalNags = group.reduce(
+		const totalCheckIns = group.reduce(
 			(acc, t) => acc + t.relationship.textsIgnored,
 			0,
 		);
 
 		let pairedDeltaVsSinglePct: number | null = null;
+		let pairedQualityDeltaVsSinglePct: number | null = null;
 		if (sample.arm !== "single") {
 			const singleGroup =
 				groups.get(`${sample.harness}::${sample.model}::single`) ?? [];
 			if (singleGroup.length > 0) {
 				const singleByTask = new Map<string, number>();
 				const armByTask = new Map<string, number>();
+				const singleQualByTask = new Map<string, number>();
+				const armQualByTask = new Map<string, number>();
 				for (const t of singleGroup) {
 					singleByTask.set(
 						t.taskId,
 						(singleByTask.get(t.taskId) ?? 0) + (t.pass ? 1 : 0),
+					);
+					singleQualByTask.set(
+						t.taskId,
+						(singleQualByTask.get(t.taskId) ?? 0) + t.score,
 					);
 				}
 				for (const t of group) {
@@ -239,8 +264,13 @@ export function summarizeRun(
 						t.taskId,
 						(armByTask.get(t.taskId) ?? 0) + (t.pass ? 1 : 0),
 					);
+					armQualByTask.set(
+						t.taskId,
+						(armQualByTask.get(t.taskId) ?? 0) + t.score,
+					);
 				}
 				const deltas: number[] = [];
+				const qualDeltas: number[] = [];
 				for (const taskId of armByTask.keys()) {
 					const aTrials = group.filter((t) => t.taskId === taskId).length;
 					const sTrials = singleGroup.filter((t) => t.taskId === taskId).length;
@@ -249,11 +279,18 @@ export function summarizeRun(
 							armByTask.get(taskId)! / aTrials -
 								(singleByTask.get(taskId) ?? 0) / sTrials,
 						);
+						qualDeltas.push(
+							armQualByTask.get(taskId)! / aTrials -
+								(singleQualByTask.get(taskId) ?? 0) / sTrials,
+						);
 					}
 				}
 				if (deltas.length > 0) {
 					const avg = deltas.reduce((a, b) => a + b, 0) / deltas.length;
 					pairedDeltaVsSinglePct = Number((avg * 100).toFixed(1));
+					const avgQual =
+						qualDeltas.reduce((a, b) => a + b, 0) / qualDeltas.length;
+					pairedQualityDeltaVsSinglePct = Number((avgQual * 100).toFixed(1));
 				}
 			}
 		}
@@ -265,17 +302,23 @@ export function summarizeRun(
 			trials: group.length,
 			passCount,
 			passRatePct,
+			meanQualityPct,
+			medianQualityPct,
 			passCi95: clusterBootstrapPassCi(group),
 			pairedDeltaVsSinglePct,
+			pairedQualityDeltaVsSinglePct,
 			exposureRatePct: Number(((exposedCount / group.length) * 100).toFixed(1)),
-			totalNags,
-			avgIgnoredCount: Number((totalNags / group.length).toFixed(2)),
+			totalCheckIns,
+			avgIgnoredCount: Number((totalCheckIns / group.length).toFixed(2)),
 			medianWallSec: wall.median,
 			iqrWallSec: wall.iqr,
 			medianTurns: turns.median,
 			iqrTurns: turns.iqr,
+			medianAgentSteps: agentSteps.median,
+			medianToolCalls: toolCalls.median,
 			medianTokens: tokens.median,
 			iqrTokens: tokens.iqr,
+			medianCostUsd: Number(medianCost.median.toFixed(4)),
 			totalCostUsd: Number(
 				group.reduce((acc, t) => acc + t.costUsd, 0).toFixed(4),
 			),

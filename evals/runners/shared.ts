@@ -59,7 +59,7 @@ export function createIsolatedWorkspace(
 		state.stats.totalTurns = 5;
 		if (state.current) {
 			state.current.turnsSinceText = 5;
-			state.current.recentGifts = ["iced oat matcha"];
+			state.current.recentGifts = ["peonies"];
 		}
 		atomicWriteJson(join(dataDir, "state.json"), state);
 	}

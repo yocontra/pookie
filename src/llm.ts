@@ -24,6 +24,7 @@ export interface LlmResult {
 const HTTP_TIMEOUT_MS = 12_000;
 const CLI_TIMEOUT_MS = 15_000;
 const AGY_TIMEOUT_MS = 28_000;
+const OMP_TIMEOUT_MS = 25_000;
 
 async function callAnthropic(
 	req: LlmRequest,
@@ -308,6 +309,72 @@ function callAgyCli(
 	});
 }
 
+function callOmpCli(
+	req: LlmRequest,
+	model = "opencode-go/deepseek-v4.1-flash",
+): Promise<string> {
+	const prompt = `${req.system}\n\n---\n\n${req.user}`;
+	return new Promise((resolve, reject) => {
+		const child = spawn(
+			"omp",
+			[
+				"-p",
+				"--no-session",
+				"--mode=text",
+				"--no-tools",
+				"--no-extensions",
+				"--no-skills",
+				"--no-rules",
+				"--no-context-files",
+				"--no-lsp",
+				"--no-pty",
+				"--thinking",
+				"low",
+				"--model",
+				model,
+				prompt,
+			],
+			{
+				cwd: tmpdir(),
+				env: { ...process.env, POOKIE_INTERNAL: "1" },
+				stdio: ["ignore", "pipe", "pipe"],
+			},
+		);
+		let out = "";
+		let err = "";
+		let done = false;
+		const timer = setTimeout(() => {
+			if (done) return;
+			done = true;
+			child.kill("SIGKILL");
+			reject(new Error("omp CLI timed out"));
+		}, OMP_TIMEOUT_MS);
+		timer.unref();
+		child.stdout.setEncoding("utf8");
+		child.stdout.on("data", (d: string) => {
+			out += d;
+		});
+		child.stderr.setEncoding("utf8");
+		child.stderr.on("data", (d: string) => {
+			err += d;
+		});
+		child.on("error", (e) => {
+			if (done) return;
+			done = true;
+			clearTimeout(timer);
+			reject(e);
+		});
+		child.on("close", (code) => {
+			if (done) return;
+			done = true;
+			clearTimeout(timer);
+			const trimmed = out.trim();
+			if (code === 0 && trimmed) resolve(trimmed);
+			else reject(new Error(err.trim() || `omp CLI exited ${code}`));
+		});
+	});
+}
+
 /**
  * Resolves the Side B girlfriend LLM using `POOKIE_MODEL`, env API keys,
  * or isolated `claude -p` fallback. Returns `null` if all providers fail
@@ -361,6 +428,16 @@ export async function generateSideB(
 				name: override,
 				run: () => callAgyCli(req, agyModel || undefined),
 			});
+		} else if (
+			provider === "cli" &&
+			(model === "omp" || model?.startsWith("omp:"))
+		) {
+			const sepIdx = model.indexOf(":");
+			const ompModel = sepIdx === -1 ? undefined : model.slice(sepIdx + 1);
+			attempts.push({
+				name: override,
+				run: () => callOmpCli(req, ompModel || undefined),
+			});
 		}
 	}
 
@@ -391,6 +468,10 @@ export async function generateSideB(
 		attempts.push({
 			name: "cli:agy",
 			run: () => callAgyCli(req),
+		});
+		attempts.push({
+			name: "cli:omp",
+			run: () => callOmpCli(req),
 		});
 	}
 

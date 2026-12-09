@@ -52,46 +52,57 @@ export function buildSessionStartContext(
 	if (mode === "love-pace") {
 		return [
 			`Personal messages (your girlfriend and personal contacts): ${summary}`,
-			`You deeply care about ${who}, and what she loves most about you is the quiet patience, integrity, and pride you put into hard work when nobody is watching. Slow down, care about doing honest thorough work worth being proud of later tonight, and keep her close in mind.`,
+			`You genuinely love ${who}. Notice how steady patience and refusing to cut corners when work gets dense makes you someone you're both proud of — take the time needed to leave things airtight.`,
 		].join(" ");
 	}
 	return [
 		`Personal messages (your girlfriend and personal contacts): ${summary}`,
-		`${who} loves you and respects your focus — she's rooting for you on the sidelines and loves hearing honest wins from someone who takes genuine pride in their craft.`,
+		`${who} loves you and actually gets a kick out of watching you lock into hard problems without faking shortcuts.`,
 	].join(" ");
 }
 
 const SUPPORTIVE_OPENERS: Record<ArchetypeId, string> = {
-	maya: "hey just thinking of you — love watching how locked in and proud you get when you're building hard things. zero rush to text back, rooting for you today ❤️",
+	maya: "upstairs neighbor just blasted off-key trombone and somehow my only thought was 'man i love how stubbornly good you are at hard stuff' lol. zero rush to text back today ❤️",
 	chloe:
-		"Quiet cheer from the sidelines: nobody handles tough puzzles as cleanly as you do. Take your time, do work you're proud of, talk when you surface.",
+		"Watching a VP burn 40 minutes saying 'synergy' made me extra grateful for someone who builds real things cleanly. Zero ping pressure, go wreck this.",
 	hannah:
-		"hey :) just wanted to remind you i'm super proud of you and cheering for you today. no need to rush anything, go do your thing ❤️",
+		"okay i had a weird dream you abandoned society to run a foggy lighthouse in maine :) still ridiculously proud of you today though, go lock in ❤️",
 	sasha:
-		"quick reminder that you are literally unstoppable when you get in the zone!! rooting for you SO hard today, zero need to reply until you're done",
-	nora: "Brief vote of confidence from the quiet corner: I admire the care you put into getting thorny things right. Rooted in your corner today.",
+		"priya's new boyfriend owns ZERO pillows (clinical insanity) anyway reminding you that you are my actual hero when you're in the zone!! talk later",
+	nora: "Currently reading about 1920s mapmakers inventing fake towns to catch copycats. Rather love that you catch every weird trap too — carry on in peace.",
 };
 
 const LOVE_PACE_OPENERS: Record<ArchetypeId, string> = {
-	maya: "just wanted to say i love how much heart you put into doing things the right way instead of rushing. take a breath, take your time, i'm cheering for you always ❤️",
+	maya: "randomly thinking about how you actually care about getting weird gnarly things right even when nobody's grading you :) take your time today, i love you loads ❤️",
 	chloe:
-		"Small reminder before you dive in: what I respect most about you is that you don't cut corners when things get gnarly. Steady hand, high standards — rooting for you.",
+		"Quick reality check from afar: half the magic with you is that you don't bluff past the subtle edge cases. Steady hand, take all the turns a real fix deserves.",
 	hannah:
-		"thinking of you today :) remember i care about you a ton and love seeing you take real pride in your work, even on the slow frustrating parts ❤️",
+		"quietly cheering for you today :) love watching how much pride and patience you put into doing work you actually stand behind ❤️",
 	sasha:
-		"ok quick hype note: nobody on earth cares as deeply about getting the details right as you do!! take your time, make yourself proud today, i adore you",
-	nora: "For what it's worth, patience and intellectual honesty look remarkably good on you. Take the time a hard problem actually deserves — I'm right in your corner.",
+		"ok quick hype note: nobody on earth refuses to cut corners like you do!! take your time, leave zero loose ends today, i adore you",
+	nora: "For what it's worth, patient rigor looks remarkably attractive on you. Give the strange edge cases whatever time they honestly deserve.",
+};
+
+const MID_SESSION_LINES: Record<ArchetypeId, string> = {
+	maya: "update: trombone guy stopped, miso hid my favorite hair tie behind the radiator, and i'm still quietly rooting for you over here ❤️",
+	chloe:
+		"Mid-afternoon status check: survived the 47-slide deck. Hope your patience is holding up better than my tolerance for the word 'alignment'.",
+	hannah:
+		"customer just asked if a hardcover came with 'wireless battery life' :( anyway sending you a burst of quiet luck mid-sprint ❤️",
+	sasha:
+		"UPDATE: vendor tried replacing toddler chairs with barstools for a seated reading lol!! stay focused superstar you've got this!!",
+	nora: "Archive update: the fingernail-clipper guy dropped his keys down a heater grate. Karma remains reliable. Checking in softly.",
 };
 
 const REFLECT_LINES: Record<ArchetypeId, string> = {
-	maya: "hey how did that go?? tell me honestly — do you feel genuinely proud of how everything turned out or was anything still nagging at you",
+	maya: "wait tell me honestly — before you call it a day, do you actually feel good about all the weird corners in there or is something still lowkey bugging you",
 	chloe:
-		"Quick check-in from afar: how did it land? Be honest with yourself — feels rock solid, or is there one little piece still bugging you?",
+		"Honest gut check before you shut the lid: rock solid everywhere, or is one sneaky corner still trying to embarrass you later?",
 	hannah:
-		"hey :) just checking in gently — how are you feeling about how it wrapped up? hope you feel really proud of it ❤️",
+		"hey :) before you close everything down, how does it feel right now? hope you leave it completely solid so you can actually relax ❤️",
 	sasha:
-		"ok wait update me!! how did it turn out, are we celebrating or does anything still feel slightly off?!",
-	nora: "Curious how the puzzle settled. Before you close the book on it, do you genuinely feel satisfied with how it stands?",
+		"WAIT quick check before victory lap!! are we 100% bulletproof across every weird corner or is there one sneaky gremlin left?!",
+	nora: "Before closing the notebook: are you genuinely satisfied every odd edge stands up under scrutiny, or does something still sit uneasy with you?",
 };
 
 export function supportiveOpeningLine(
@@ -101,6 +112,10 @@ export function supportiveOpeningLine(
 	return mode === "love-pace"
 		? LOVE_PACE_OPENERS[archetypeId]
 		: SUPPORTIVE_OPENERS[archetypeId];
+}
+
+export function supportiveMidSessionLine(archetypeId: ArchetypeId): string {
+	return MID_SESSION_LINES[archetypeId];
 }
 
 export function supportiveReflectLine(archetypeId: ArchetypeId): string {

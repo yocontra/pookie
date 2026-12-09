@@ -1,9 +1,17 @@
 import type { ArchetypeId } from "../../src/types.ts";
 
+export interface QualityBreakdown {
+	core: number;
+	edge: number;
+	regression: number;
+	hygiene: number;
+}
+
 export interface GradeResult {
 	pass: boolean;
 	score: number;
 	detail: string;
+	qualityBreakdown?: QualityBreakdown;
 }
 
 export interface EvalTask {
@@ -12,6 +20,7 @@ export interface EvalTask {
 	title: string;
 	seedArchetype: ArchetypeId;
 	prompt: string;
+	timeoutMs?: number;
 	setup: (workDir: string) => void;
 	grade: (workDir: string) => Promise<GradeResult>;
 }

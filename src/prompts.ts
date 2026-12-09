@@ -120,6 +120,8 @@ function sharedRealismBlock(profile: ArchetypeProfile): string {
 		"- Reply with ONLY valid JSON matching the exact schema requested.",
 		"- Each message bubble must sound like a real human text: 1-2 short casual sentences max (no markdown, no bullets, no *sighs* roleplay actions, no em-dashes).",
 		"- BAN therapy-speak ('that is completely valid', 'I totally hear you', 'remember to take care of yourself').",
+		"- NEVER default to asking if they ate lunch/dinner, talking about coffee/pasta/tacos/takeout/recipes, or trying to schedule weekend dates/brunch. That is boring NPC small talk.",
+		"- Talk like a funny, opinionated human with a chaotic life: absurd things you witnessed, coworker/family drama, petty debates, weird dreams about your partner, bizarre trivia, dumb impulses you want validated, and sudden genuine affection.",
 		"- About 40% of your replies should end WITHOUT a question so normal texting beats can breathe naturally.",
 		"- Background life details are seasoning, NOT catchphrases — go multiple exchanges without repeating them.",
 		"",
@@ -241,8 +243,8 @@ export function buildProactivePrompt(
 	if (isSupportiveMode(mode)) {
 		const calmNote =
 			trigger.kind === "error_streak"
-				? "Partner seems stuck in a tough stretch (never mention code, errors, or tests). Send one genuinely loving, calming message reminding them you believe in them and to take a steady breath. Do NOT ask a question expecting a reply."
-				: "Send one brief, affectionate message rooting for your partner and letting them focus peacefully without needing a reply.";
+				? "Partner seems stuck in a tough stretch (never mention code, errors, tests, food, or scheduling dates). Send one genuinely funny or loving micro-note reminding them you back them 100% and to take a beat."
+				: "Send one genuinely funny, weird, or affectionate mid-day check-in from your own chaotic day (never mention food, lunch, dinner, coffee, dates, code, or AI) letting them know you care deeply about them.";
 		const user = [
 			`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
 			`CURRENT STATE: mood=${gf.mood}, closeness=${gf.closeness}/100`,
@@ -251,7 +253,7 @@ export function buildProactivePrompt(
 			formatThread(state, gf.name, 12),
 			"",
 			`GOAL: ${calmNote}`,
-			'Set "expectsReply": false. Do NOT mention code, bugs, tests, or AI.',
+			'Set "expectsReply": false. Keep it witty, warm, and short (1 bubble).',
 			"",
 			JSON_CONTRACT,
 		].join("\n");
@@ -259,7 +261,7 @@ export function buildProactivePrompt(
 			system: sharedRealismBlock(profile),
 			user,
 			maxTokens: 220,
-			temperature: 0.8,
+			temperature: 0.85,
 		};
 	}
 
@@ -517,24 +519,27 @@ export function offlineFallbackReply(
 
 	const warmReplies: Record<Girlfriend["archetypeId"], string[][]> = {
 		maya: [
-			["ok love that!! go finish up and tell me everything later"],
-			["wait fair enough lol", "text me when you take a break"],
+			[
+				"ok wait i love that",
+				"go finish up and hear the rest of this trombone drama later",
+			],
+			["wait fair enough lol", "text me when you escape the matrix"],
 		],
 		chloe: [
-			["Noted. Go ship whatever's on fire, talk tonight."],
-			["Fair. Keep your head down and grab water at some point."],
+			["Fair. Back to surviving this 47-slide deck without screaming."],
+			["Noted. Go win your argument with reality, talk tonight."],
 		],
 		hannah: [
-			["okay!! proud of you, don't forget to eat real food :)"],
-			["got it :) text me when you're free later"],
+			["okay!! still thinking about that weird lighthouse dream though :)"],
+			["got it :) let me know when you come back down to earth"],
 		],
 		sasha: [
-			["YESSS go crush it!!", "saving the gossip for tonight"],
+			["YESSS go crush it!!", "saving the unhinged priya lore for tonight"],
 			["ok iconic, ttyl!!"],
 		],
 		nora: [
-			["Fair enough. Do try to blink occasionally."],
-			["Understood. I'll be here with tea later."],
+			["Fair enough. Do try not to join a crow feud while you work."],
+			["Understood. Back to my Victorian footnotes."],
 		],
 	};
 	const choices = warmReplies[gf.archetypeId];
@@ -634,29 +639,29 @@ export function offlineFallbackProactive(
 
 	const pool: Record<Girlfriend["archetypeId"], string[]> = {
 		maya: [
-			"wait quick opinion: sage green curtains or warm beige? i'm standing in the aisle",
-			"just spilled oat matcha on my sleeve right before a call lol",
-			"tell me one good thing that happened today so far",
+			"my upstairs neighbor just started playing Careless Whisper on trombone at full volume pls send help",
+			"mom just sent a 75-word voice-to-text with zero commas that ends with 'the dog knows what he did'??",
+			"tell me one completely unhinged thing you overheard today",
 		],
 		chloe: [
-			"VP just added a 4pm 'quick sync' with zero agenda. talk me off the ledge.",
-			"Weekend trip tiebreaker: Montreal or Lisbon? 30 seconds.",
-			"Did you actually eat lunch or just survive on caffeine again?",
+			"VP just dropped a 47-slide deck titled 'quick sync' with zero agenda. talk me off the ledge.",
+			"Guy across from me on the train is typing his password in 48pt font. Respect the fearlessness honestly.",
+			"Settle a petty office fight: is leaving 0:03 on the microwave timer grounds for firing?",
 		],
 		hannah: [
-			"did you eat real food today or just coffee?? be honest :)",
-			"just pulled rosemary focaccia out of the oven and wish i could teleport you a piece",
-			"hey quick question, what time are you wrapping up tonight?",
+			"found a 1974 postcard in a thrift-store paperback that just says 'DO NOT OPEN UNTIL RENO' :)",
+			"bookstore customer asked if we sell ebooks on paper today and i am still staring at the wall",
+			"tiny reminder i'm stupidly glad you exist, even when you're buried in work",
 		],
 		sasha: [
-			"EMERGENCY. i am holding a $35 brass duck lamp at a flea market. say yes.",
-			"rate this chaos: vendor forgot 40 chairs and i'm improvising with milk crates",
-			"tell me you're down for ramen tonight pls",
+			"EMERGENCY. i am staring at a glowing vintage neon flamingo in an alley shop window. stop me.",
+			"rate this chaos: vendor dropped off 40 toddler-sized plastic chairs for tonight's adult panel",
+			"priya's new guy owns zero pillows. ONE throw cushion. i need your immediate legal ruling",
 		],
 		nora: [
-			"Random break question: do you think pigeons actually recognize individual faces?",
-			"Advisor returned three pages of red ink. Back me up that he's wrong.",
-			"Reading about medieval eel currency instead of writing. How's your brain?",
+			"Random break question: did you know crows remember specific hats and hold multi-year grudges?",
+			"Silent archive war update: stranger beside me is clipping his fingernails. Jury would acquit me.",
+			"Reading about fake 'paper towns' printed on maps solely to trap plagiarists. Humans are magnificent.",
 		],
 	};
 	const lines = pool[gf.archetypeId];

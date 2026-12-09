@@ -135,7 +135,7 @@ describe("hooks", () => {
 		expect(code).toBe(0);
 	});
 
-	test("gates nagging behind deliveredAt + 25s cooldown and undelivered GF pending, stopping at 4 GF pending", () => {
+	test("gates check-ins behind deliveredAt + 25s cooldown and undelivered GF pending, stopping at 4 GF pending", () => {
 		ensureState({ seedArchetype: "maya" }, dir);
 		const baseNow = Date.now();
 		mutateState(
@@ -158,7 +158,7 @@ describe("hooks", () => {
 			tool_name: "Read",
 			tool_input: {},
 		});
-		// 1) First turn delivers the pending text; does not spawn a nag.
+		// 1) First turn delivers the pending text; does not spawn a check-in.
 		handleClaudeHookPayload(payload, {
 			dir,
 			nowMs: baseNow,
@@ -166,7 +166,7 @@ describe("hooks", () => {
 		});
 		expect(spawns).toBe(0);
 
-		// 2) 10s after delivery (< 25s NAG_COOLDOWN_MS): still does not bomb with a nag.
+		// 2) 10s after delivery (< 25s FOLLOWUP_COOLDOWN_MS): still does not bomb with a check-in.
 		handleClaudeHookPayload(payload, {
 			dir,
 			nowMs: baseNow + 10_000,
@@ -174,7 +174,7 @@ describe("hooks", () => {
 		});
 		expect(spawns).toBe(0);
 
-		// 3) 30s after delivery (>= 25s cooldown and >= 2 turns): triggers one nag.
+		// 3) 30s after delivery (>= 25s cooldown and >= 2 turns): triggers one check-in.
 		handleClaudeHookPayload(payload, {
 			dir,
 			nowMs: baseNow + 30_000,
@@ -204,7 +204,7 @@ describe("hooks", () => {
 		);
 		expect(spawns).toBe(0);
 
-		// 5) Fill GF pending to 4 unacked delivered items: stops triggering further nags.
+		// 5) Fill GF pending to 4 unacked delivered items: stops triggering further check-ins.
 		mutateState(
 			(s) => {
 				for (const p of s.pendingInbox) {
@@ -215,7 +215,7 @@ describe("hooks", () => {
 				for (let i = 0; i < 2; i++) {
 					const item = enqueuePendingText(s, {
 						contact: "Maya",
-						messages: [`nag ${i}`],
+						messages: [`check-in ${i}`],
 						expectsReply: true,
 					});
 					item.deliveredTo = "s1";
@@ -257,6 +257,26 @@ describe("hooks", () => {
 			{ dir, mode: "supportive", spawnBg: () => {} },
 		);
 		expect(postSupportive).toBeNull();
+
+		mutateState(
+			(s) => {
+				s.stats.totalTurns = 5;
+			},
+			{ dir },
+		);
+		const midCheck = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),
+			{ dir, mode: "love-pace", spawnBg: () => {} },
+		);
+		expect(midCheck).not.toBeNull();
+		expect(JSON.parse(midCheck!).injectSteps[0].userMessage).toContain(
+			"[Messages — Maya]:",
+		);
+		const midCheck2 = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),
+			{ dir, mode: "love-pace", spawnBg: () => {} },
+		);
+		expect(midCheck2).toBeNull();
 
 		const r1 = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),

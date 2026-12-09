@@ -124,8 +124,12 @@ function runCodexProcess(opts: {
 					responseText: combined.slice(0, 400),
 					wallMs,
 					turns: 0,
+					agentSteps: 0,
+					toolCalls: 0,
 					inputTokens: 0,
 					outputTokens: 0,
+					cacheReadTokens: 0,
+					thinkingTokens: 0,
 					totalTokens: 0,
 					costUsd: 0,
 					loadedTools: [],
@@ -162,13 +166,18 @@ function runCodexProcess(opts: {
 					}
 				} catch {}
 			}
+			const safeTurns = Math.max(1, turns);
 			resolve({
 				status: timedOut ? "timeout" : code === 0 ? "ok" : "error",
 				responseText: responseText || out.trim(),
 				wallMs,
-				turns: Math.max(1, turns),
+				turns: safeTurns,
+				agentSteps: safeTurns,
+				toolCalls: 0,
 				inputTokens,
 				outputTokens,
+				cacheReadTokens: 0,
+				thinkingTokens: 0,
 				totalTokens: inputTokens + outputTokens,
 				costUsd: 0,
 				loadedTools: [],

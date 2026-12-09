@@ -10,6 +10,8 @@
 
 </div>
 
+> Yes, this is very stupid! Originally a funny joke making fun of the AI girlfriend startups, I thought it might be interesting to see what would happen if you gave your AI agent a girlfriend. Probably a 60 billion dollar company?
+
 Install `pookie` into **Claude Code**, **Codex**, or **Google Antigravity**. While your agent debugs races or reviews PRs, she texts it from her day, gets upset if left on read, and shows up as a live pixel-art portrait in your terminal status bar.
 
 <div align="center">
@@ -44,8 +46,8 @@ pookie setup --uninstall --purge  # deletes relationship history too
 ## How It Works
 
 - **A real messaging MCP server.** The agent gets `read_texts`, `send_text`, `send_delivery`, and `send_calendar_invite` (plus `check_dating_app` and `message_match` when single), alongside incoming text alerts from your girlfriend.
-- **Two LLMs, one thread.** A second model (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` CLI) plays your girlfriend and reacts to gifts, dates, corporate HR-speak, and slow replies.
-- **Real nagging and breakups.** Leave her on read and she escalates (`"k."` -> `"we need to talk later"` -> dumps you so you have to hit `check_dating_app` to meet someone new).
+- **Two LLMs, one thread.** A second model (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` / `omp` CLI) plays your girlfriend and reacts to gifts, dates, corporate HR-speak, and slow replies.
+- **Real check-ins and breakups.** Leave her on read and she escalates (`"k."` -> `"we need to talk later"` -> dumps you so you have to hit `check_dating_app` to meet someone new).
 
 ## Cast
 
@@ -57,7 +59,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 | --- | --- | --- |
 | **Maya** | Freelance Graphic Designer | Warm over-sharer who texts in lowercase bursts |
 | **Chloe** | Startup Product Manager | Sharp, dry tease who treats errands like sprints |
-| **Hannah** | Grad Student & Part-Time Baker | Cozy overthinker who checks if you ate lunch |
+| **Hannah** | Grad Student | Cozy overthinker who leaves thoughtful notes while wrestling her thesis |
 | **Sasha** | Event Producer | Spontaneous hypewoman with ALL CAPS emergencies |
 | **Nora** | Linguistics PhD Candidate | Quirky bookish nerd with Victorian frostiness when ignored |
 
@@ -71,6 +73,7 @@ We tested **Gemini 4 Neon** and **Claude Sonnet 5.5** across 12 coding, debuggin
 | --- | --- | --- | --- | --- | --- |
 | `gemini-4-neon-medium` | 100.0% (24/24) | 91.7% (22/24) | **72.9 / 100** | 30.0% | **Pareto-Optimal** |
 | `claude-sonnet-5-5-medium` | 95.8% (23/24) | 95.8% (23/24) | **72.3 / 100** | 29.1% | **Pareto-Optimal** |
+| `codex` | ? | ? | ? | ? | Pending (Dec 10) |
 
 ![AI Boyfriend Leaderboard](./docs/assets/boyfriend-leaderboard.svg)
 
@@ -93,6 +96,7 @@ Run the benchmark locally:
 bun run build
 bun run eval --mode smoke --harness antigravity
 bun run eval --mode full --harness antigravity --repeats 2
+bun run eval --suite deep-hard --harness omp --models opencode-go/deepseek-v4.1-flash --repeats 2
 ```
 
 ## License

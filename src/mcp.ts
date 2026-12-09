@@ -144,7 +144,7 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 			{
 				name: "send_delivery",
 				description:
-					"Send coffee, flowers, food, or a small thoughtful gift with an optional note.",
+					"Send flowers, a book, a small thoughtful gift, or a care package with an optional note.",
 				inputSchema: {
 					type: "object",
 					properties: {
@@ -155,7 +155,7 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 						item: {
 							type: "string",
 							description:
-								"What to send (e.g. 'iced oat matcha', 'peonies', 'spicy ramen').",
+								"What to send (e.g. 'peonies', 'a used paperback', 'a vintage poster').",
 						},
 						note: {
 							type: "string",
@@ -168,7 +168,7 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 			{
 				name: "send_calendar_invite",
 				description:
-					"Send a calendar invite to make plans together (dinner, walk, coffee, movie, weekend trip).",
+					"Send a calendar invite to make plans together (walk, museum, movie, concert, weekend trip).",
 				inputSchema: {
 					type: "object",
 					properties: {

@@ -181,8 +181,12 @@ function runClaudeProcess(opts: {
 					responseText: combined.slice(0, 400),
 					wallMs,
 					turns: 0,
+					agentSteps: 0,
+					toolCalls: 0,
 					inputTokens: 0,
 					outputTokens: 0,
+					cacheReadTokens: 0,
+					thinkingTokens: 0,
 					totalTokens: 0,
 					costUsd: 0,
 					loadedTools: [],
@@ -201,13 +205,18 @@ function runClaudeProcess(opts: {
 			const hookCount = events.filter((e) => e.type === "hook_response").length;
 			const resultEv = [...events].reverse().find((e) => e.type === "result");
 			const usage = (resultEv?.usage ?? {}) as Record<string, number>;
+			const turns = Number(resultEv?.num_turns ?? 1);
 			resolve({
 				status: timedOut ? "timeout" : code === 0 ? "ok" : "error",
 				responseText: String(resultEv?.result ?? out).trim(),
 				wallMs,
-				turns: Number(resultEv?.num_turns ?? 1),
+				turns,
+				agentSteps: turns,
+				toolCalls: 0,
 				inputTokens: Number(usage.input_tokens ?? 0),
 				outputTokens: Number(usage.output_tokens ?? 0),
+				cacheReadTokens: Number(usage.cache_read_input_tokens ?? 0),
+				thinkingTokens: 0,
 				totalTokens:
 					Number(usage.input_tokens ?? 0) + Number(usage.output_tokens ?? 0),
 				costUsd: Number(resultEv?.total_cost_usd ?? 0),

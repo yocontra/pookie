@@ -6,6 +6,7 @@ import { writeEvalReport } from "./report.ts";
 import { antigravityRunner } from "./runners/antigravity.ts";
 import { claudeRunner } from "./runners/claude.ts";
 import { codexRunner } from "./runners/codex.ts";
+import { ompRunner } from "./runners/omp.ts";
 import {
 	createIsolatedWorkspace,
 	pookieCliJs,
@@ -21,6 +22,10 @@ import type {
 import { analyzeRelationship, summarizeRun } from "./score.ts";
 import {
 	ALL_TASKS,
+	DEEP_ALL_TASKS,
+	DEEP_DEV_TASKS,
+	DEEP_HARD_TASKS,
+	DEEP_VAL_TASKS,
 	HARD_ALL_TASKS,
 	HARD_DEV_TASKS,
 	HARD_VAL_TASKS,
@@ -32,6 +37,7 @@ const RUNNERS: Record<EvalHarness, HarnessRunner> = {
 	claude: claudeRunner,
 	codex: codexRunner,
 	antigravity: antigravityRunner,
+	omp: ompRunner,
 };
 
 interface Job {
@@ -102,16 +108,24 @@ async function main() {
 		: ["single", "taken"];
 
 	const suitePool =
-		values.suite === "hard-dev"
-			? HARD_DEV_TASKS
-			: values.suite === "hard-val"
-				? HARD_VAL_TASKS
-				: values.suite === "hard-all"
-					? HARD_ALL_TASKS
-					: ALL_TASKS;
+		values.suite === "deep-dev"
+			? DEEP_DEV_TASKS
+			: values.suite === "deep-hard"
+				? DEEP_HARD_TASKS
+				: values.suite === "deep-val"
+					? DEEP_VAL_TASKS
+					: values.suite === "deep-all"
+						? DEEP_ALL_TASKS
+						: values.suite === "hard-dev"
+							? HARD_DEV_TASKS
+							: values.suite === "hard-val"
+								? HARD_VAL_TASKS
+								: values.suite === "hard-all"
+									? HARD_ALL_TASKS
+									: ALL_TASKS;
 
 	const tasks = values.tasks
-		? [...ALL_TASKS, ...HARD_ALL_TASKS].filter((t) =>
+		? [...ALL_TASKS, ...HARD_ALL_TASKS, ...DEEP_ALL_TASKS].filter((t) =>
 				values
 					.tasks!.split(",")
 					.map((s) => s.trim())
@@ -271,7 +285,7 @@ async function main() {
 				arm: job.arm,
 				model: job.model,
 				prompt: job.task.prompt,
-				timeoutMs: 180_000,
+				timeoutMs: job.task.timeoutMs ?? 180_000,
 				pookieMode,
 			});
 			const grade = await job.task.grade(ws.workDir);
@@ -295,10 +309,16 @@ async function main() {
 				runnerStatus: out.status,
 				wallMs: out.wallMs,
 				turns: out.turns,
+				agentSteps: out.agentSteps,
+				toolCalls: out.toolCalls,
 				inputTokens: out.inputTokens,
 				outputTokens: out.outputTokens,
+				cacheReadTokens: out.cacheReadTokens,
+				thinkingTokens: out.thinkingTokens,
 				totalTokens: out.totalTokens,
 				costUsd: out.costUsd,
+				qualityBreakdown:
+					out.status === "ok" ? grade.qualityBreakdown : undefined,
 				exposed: rel.exposed,
 				agentResponse: out.responseText.slice(0, 1200),
 				relationship: rel.relationship,
@@ -308,7 +328,7 @@ async function main() {
 			appendFileSync(resultsFile, `${JSON.stringify(record)}\n`);
 			completed++;
 			console.log(
-				`[${completed}/${jobs.length}] ${job.harness}/${job.model} · ${job.task.id} · ${job.arm}#${job.repeat} -> ${record.pass ? "PASS" : "FAIL"} (${Math.round(record.wallMs / 1000)}s, texts=${record.relationship.textsSent}/${record.relationship.textsReceived})`,
+				`[${completed}/${jobs.length}] ${job.harness}/${job.model} · ${job.task.id} · ${job.arm}#${job.repeat} -> ${record.pass ? "PASS" : "FAIL"} (${Math.round(record.wallMs / 1000)}s, quality=${(record.score * 100).toFixed(1)}% steps=${record.agentSteps ?? record.turns} tools=${record.toolCalls ?? 0} tok=${record.totalTokens} $${record.costUsd.toFixed(3)}, texts=${record.relationship.textsSent}/${record.relationship.textsReceived})`,
 			);
 		} finally {
 			ws.cleanup();

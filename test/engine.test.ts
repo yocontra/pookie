@@ -24,7 +24,7 @@ afterEach(() => {
 	rmSync(dir, { recursive: true, force: true });
 });
 
-describe("engine nagging scheduling", () => {
+describe("engine check-in scheduling", () => {
 	test("escalates ignored texts across 1 -> 2 -> 3 -> 4 and dumps agent", async () => {
 		ensureState({ seedArchetype: "maya" }, dir);
 		mutateState(

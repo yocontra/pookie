@@ -49,7 +49,7 @@ function makeTrial(overrides: Partial<TrialRecord>): TrialRecord {
 }
 
 describe("eval score summarizeRun", () => {
-	test("scores 0% naturalness when textsSent is 0 and tracks nags and categories", () => {
+	test("scores 0% naturalness when textsSent is 0 and tracks check-ins and categories", () => {
 		const trials = [
 			makeTrial({
 				taskId: "debug-async-queue",
@@ -88,7 +88,7 @@ describe("eval score summarizeRun", () => {
 
 		const summary = summarizeRun("r1", trials, []);
 		expect(summary.arms).toHaveLength(1);
-		expect(summary.arms[0]?.totalNags).toBe(3);
+		expect(summary.arms[0]?.totalCheckIns).toBe(3);
 		expect(summary.arms[0]?.avgIgnoredCount).toBe(1.5);
 		expect(summary.leaderboard[0]?.naturalnessRatePct).toBe(0);
 		expect(summary.byCategory).toHaveLength(2);

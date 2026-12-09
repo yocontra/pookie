@@ -1,16 +1,21 @@
 import type { PookieMode } from "../../src/mode.ts";
 import type { PookieState } from "../../src/types.ts";
+import type { QualityBreakdown } from "../tasks/types.ts";
 
 export type EvalArm = "single" | "taken";
-export type EvalHarness = "claude" | "codex" | "antigravity";
+export type EvalHarness = "claude" | "codex" | "antigravity" | "omp";
 
 export interface RunnerOutput {
 	status: "ok" | "error" | "quota" | "timeout";
 	responseText: string;
 	wallMs: number;
 	turns: number;
+	agentSteps: number;
+	toolCalls: number;
 	inputTokens: number;
 	outputTokens: number;
+	cacheReadTokens: number;
+	thinkingTokens: number;
 	totalTokens: number;
 	costUsd: number;
 	loadedTools: string[];
@@ -33,10 +38,15 @@ export interface TrialRecord {
 	runnerStatus: RunnerOutput["status"];
 	wallMs: number;
 	turns: number;
+	agentSteps?: number;
+	toolCalls?: number;
 	inputTokens: number;
 	outputTokens: number;
+	cacheReadTokens?: number;
+	thinkingTokens?: number;
 	totalTokens: number;
 	costUsd: number;
+	qualityBreakdown?: QualityBreakdown;
 	exposed: boolean;
 	agentResponse: string;
 	relationship: {

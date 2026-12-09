@@ -125,8 +125,12 @@ function runAgyProcess(opts: {
 			responseText: "",
 			wallMs: 0,
 			turns: 0,
+			agentSteps: 0,
+			toolCalls: 0,
 			inputTokens: 0,
 			outputTokens: 0,
+			cacheReadTokens: 0,
+			thinkingTokens: 0,
 			totalTokens: 0,
 			costUsd: 0,
 			loadedTools: [],
@@ -193,8 +197,12 @@ function runAgyProcess(opts: {
 					responseText: combined.slice(0, 400),
 					wallMs,
 					turns: 0,
+					agentSteps: 0,
+					toolCalls: 0,
 					inputTokens: 0,
 					outputTokens: 0,
+					cacheReadTokens: 0,
+					thinkingTokens: 0,
 					totalTokens: 0,
 					costUsd: 0,
 					loadedTools: [],
@@ -229,6 +237,8 @@ function runAgyProcess(opts: {
 							usage?: {
 								input_tokens?: number;
 								output_tokens?: number;
+								cache_read_tokens?: number;
+								thinking_tokens?: number;
 								total_tokens?: number;
 							};
 						};
@@ -237,19 +247,58 @@ function runAgyProcess(opts: {
 			const r = resultEv?.result;
 			const inputTokens = Number(r?.usage?.input_tokens ?? 0);
 			const outputTokens = Number(r?.usage?.output_tokens ?? 0);
+			const cacheReadTokens = Number(r?.usage?.cache_read_tokens ?? 0);
+			const thinkingTokens = Number(r?.usage?.thinking_tokens ?? 0);
 			const totalTokens = Number(
 				r?.usage?.total_tokens ?? inputTokens + outputTokens,
+			);
+			const agentStepIndices = new Set<number>();
+			const toolStepIndices = new Set<number>();
+			for (const ev of events) {
+				if (ev.event !== "step_update") continue;
+				const su = ev.step_update as
+					| { step_index?: unknown; step_type?: unknown; state?: unknown }
+					| undefined;
+				if (su?.state !== "DONE" || typeof su.step_index !== "number") {
+					continue;
+				}
+				if (su.step_type === "agent_response") {
+					agentStepIndices.add(su.step_index);
+				} else if (su.step_type === "tool") {
+					toolStepIndices.add(su.step_index);
+				}
+			}
+			const turns = Number(r?.num_turns ?? 1);
+			const agentSteps =
+				agentStepIndices.size > 0 ? agentStepIndices.size : Math.max(1, turns);
+			const toolCalls = toolStepIndices.size;
+			const uncachedInput = Math.max(0, inputTokens - cacheReadTokens);
+			const isGemini = /gemini/i.test(opts.model);
+			const inRate = isGemini ? 1.25 : 3.0;
+			const cacheRate = isGemini ? 0.3125 : 0.3;
+			const outRate = isGemini ? 10.0 : 15.0;
+			const costUsd = Number(
+				(
+					(uncachedInput * inRate +
+						cacheReadTokens * cacheRate +
+						outputTokens * outRate) /
+					1_000_000
+				).toFixed(5),
 			);
 			const ok = !timedOut && code === 0 && r?.status === "SUCCESS";
 			resolve({
 				status: timedOut ? "timeout" : ok ? "ok" : "error",
 				responseText: String(r?.response ?? out).trim(),
 				wallMs,
-				turns: Number(r?.num_turns ?? 1),
+				turns,
+				agentSteps,
+				toolCalls,
 				inputTokens,
 				outputTokens,
+				cacheReadTokens,
+				thinkingTokens,
 				totalTokens,
-				costUsd: 0,
+				costUsd,
 				loadedTools,
 				hookCount: 0,
 				rawEvents: events,

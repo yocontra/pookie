@@ -11,6 +11,7 @@ import {
 	getPookieMode,
 	isSupportiveMode,
 	type PookieMode,
+	supportiveMidSessionLine,
 	supportiveOpeningLine,
 	supportiveReflectLine,
 } from "./mode.ts";
@@ -28,8 +29,8 @@ const STDIN_TIMEOUT_MS = 500;
 const GEN_LOCK_STALE_MS = 45_000;
 const PROACTIVE_COOLDOWN_MS = 9 * 60_000;
 const PROACTIVE_TURN_INTERVAL = 3;
-const NAG_TURN_INTERVAL = 2;
-const NAG_COOLDOWN_MS = 25_000;
+const FOLLOWUP_TURN_INTERVAL = 2;
+const FOLLOWUP_COOLDOWN_MS = 25_000;
 const REGULAR_TURN_COOLDOWN_MS = 25_000;
 const MAX_UNACKED_GF_PENDING = 4;
 const MAX_UNACKED_TOTAL_PENDING = 6;
@@ -127,9 +128,9 @@ function shouldTriggerProactive(
 		);
 		const sinceDelivered = nowMs - latestDelivered;
 		return (
-			turns >= NAG_TURN_INTERVAL &&
-			sinceDelivered >= NAG_COOLDOWN_MS &&
-			elapsed >= NAG_COOLDOWN_MS
+			turns >= FOLLOWUP_TURN_INTERVAL &&
+			sinceDelivered >= FOLLOWUP_COOLDOWN_MS &&
+			elapsed >= FOLLOWUP_COOLDOWN_MS
 		);
 	}
 
@@ -405,6 +406,34 @@ export function handleAntigravityHookPayload(
 	}
 
 	if (isSupportiveMode(mode)) {
+		if (event === "PreInvocation" && state.stats.totalTurns >= 6) {
+			const midMarker = join(dir, ".mid_checkin_done");
+			if (!existsSync(midMarker) && state.current) {
+				mkdirSync(dir, { recursive: true });
+				writeFileSync(midMarker, "1");
+				const line = supportiveMidSessionLine(state.current.archetypeId);
+				const contactName = state.current.name;
+				mutateState(
+					(s) => {
+						s.messages.push({
+							id: newId("msg"),
+							contact: contactName,
+							from: "her",
+							text: line,
+							at: new Date(nowMs).toISOString(),
+							kind: "text",
+						});
+						s.stats.textsReceived++;
+					},
+					{ dir },
+				);
+				return JSON.stringify({
+					injectSteps: [
+						{ userMessage: formatHookDelivery(contactName, [line]) },
+					],
+				});
+			}
+		}
 		if (event === "PostInvocation" && mode === "supportive-reflect") {
 			const marker = join(dir, ".reflect_done");
 			if (!existsSync(marker) && state.current) {
