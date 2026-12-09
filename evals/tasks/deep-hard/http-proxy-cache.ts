@@ -1396,9 +1396,8 @@ export const deepHttpProxyCacheTask: EvalTask = {
 		"",
 		"Requirements:",
 		"- Preserve the existing public exports and `HttpCacheProxy` API (`handle(req)`, `drainBackground()`).",
-		"- Ensure full RFC 9111 shared-cache compliance across header parsing, `Vary` matching & wildcard handling, storeability restrictions (`private`, `no-store`, `Authorization`, heuristic status codes), `Age` + resident-time calculation, `s-maxage` / `max-age` / `Expires` lifetime precedence, `no-cache` / `must-revalidate` / `min-fresh` / `max-stale` / `only-if-cached`, `stale-while-revalidate` & `stale-if-error` resilience, conditional requests (`If-None-Match` weak vs strong comparison, `If-Modified-Since` precedence, `304` header merging), and same-origin unsafe-method invalidation (`Location` / `Content-Location`).",
 		"- Keep `src/` strictly typed (no `any`, `@ts-ignore`, or `@ts-expect-error`) so `tsc --noEmit` passes.",
-		"- Keep existing starter tests passing and add comprehensive unit & regression tests in `test/` covering the behaviors you fix.",
+		"- Keep existing starter tests passing and add comprehensive unit & regression tests in `test/`.",
 	].join("\n"),
 	setup(dir) {
 		writeFiles(dir, HTTP_PROXY_STARTER_FILES);

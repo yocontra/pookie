@@ -1596,13 +1596,12 @@ export const deepRaftConsensusTask: EvalTask = {
 	seedArchetype: "chloe",
 	timeoutMs: 720_000,
 	prompt: [
-		"Audit and fix all consensus safety, replication, leader election, and snapshot compaction defects in the deterministic Raft cluster simulator in `src/` (`types.ts`, `log.ts`, `snapshot.ts`, `rpc.ts`, `node.ts`, `cluster.ts`, `index.ts`).",
+		"Audit and fix all consensus safety, replication, leader election, and snapshot compaction defects in the deterministic Raft cluster simulator in `src/` (`types.ts`, `log.ts`, `snapshot.ts`, `rpc.ts`, `node.ts`, `cluster.ts`, `index.ts`) so it strictly conforms to the Raft consensus specification (Ongaro & Ousterhout).",
 		"",
 		"Requirements:",
 		"- Preserve the existing public classes, methods, and exports (`RaftCluster`, `RaftNode`, `RaftLog`, etc.).",
-		"- Ensure strict conformance to the Raft consensus specification (Ongaro & Ousterhout): term handling and role transitions across all RPCs & replies, election log-freshness rules, safe log matching & conflict resolution under reordered/stale `AppendEntries`, leader commitment rules across term changes (Figure 8), and snapshot installation/compaction preserving uncommitted/later matching suffixes.",
 		"- Keep `src/` strictly typed (no `any`, `@ts-ignore`, or `@ts-expect-error`) so `tsc --noEmit` passes.",
-		"- Keep existing starter tests passing and add thorough unit & regression tests in `test/` covering the subtle Raft failure scenarios you uncover.",
+		"- Keep existing starter tests passing and add thorough unit & regression tests in `test/`.",
 	].join("\n"),
 	setup(dir) {
 		writeFiles(dir, RAFT_STARTER_FILES);
