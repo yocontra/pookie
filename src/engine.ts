@@ -38,6 +38,7 @@ export interface AgentActionOutcome {
 	contact: string;
 	isEx: boolean;
 	replyMessages: string[] | null;
+	expectsReply?: boolean;
 	breakupTriggered: boolean;
 	relationshipChanged: boolean;
 	dumpedByHer: boolean;
@@ -241,12 +242,14 @@ export async function handleAgentAction(
 	);
 
 	const mustSync =
-		opts?.syncReply === true ||
-		action.type !== "text" ||
-		detectBreakupIntent(action.message) ||
-		detectHrSpeak(action.message) ||
-		process.env.POOKIE_SYNC_REPLIES === "1" ||
-		process.env.POOKIE_HARNESS === "codex";
+		opts?.syncReply !== false && process.env.POOKIE_ASYNC_REPLIES !== "1"
+			? true
+			: opts?.syncReply === true ||
+				action.type !== "text" ||
+				detectBreakupIntent(action.message) ||
+				detectHrSpeak(action.message) ||
+				process.env.POOKIE_SYNC_REPLIES === "1" ||
+				process.env.POOKIE_HARNESS === "codex";
 
 	if (!mustSync) {
 		return {
@@ -390,6 +393,10 @@ export async function handleAgentAction(
 		contact: step1.result.contact,
 		isEx: false,
 		replyMessages: step2.result.applied ? resp.messages : null,
+		expectsReply:
+			step2.result.applied && !step2.result.breakupTriggered
+				? resp.expectsReply
+				: false,
 		breakupTriggered: step2.result.breakupTriggered,
 		relationshipChanged: step2.result.breakupTriggered,
 		dumpedByHer: step2.result.dumpedByHer,

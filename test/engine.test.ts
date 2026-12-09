@@ -144,10 +144,12 @@ describe("engine nagging and ex scheduling", () => {
 			{ dir },
 		);
 
-		await handleAgentAction(
+		const outcome = await handleAgentAction(
 			{ type: "text", message: "sorry crazy deploy! eating right now" },
-			{ dir, syncReply: true },
+			{ dir },
 		);
+		expect(outcome.replyMessages).not.toBeNull();
+		expect(outcome.replyMessages!.length).toBeGreaterThan(0);
 		const after = readState(dir)!;
 		expect(after.current?.ignoredCount).toBe(0);
 		expect(after.pendingInbox.every((p) => p.acknowledged)).toBe(true);

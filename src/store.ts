@@ -191,16 +191,16 @@ export function createInitialState(opts?: {
 		? getArchetype(opts.seedArchetype)
 		: pickRandomArchetype();
 	const gf = createGirlfriend(profile.id, nowIso);
-	const openingMessages: Message[] = profile.starterOpeningTexts.map(
-		(text) => ({
+	const openingMessages: Message[] = profile.starterOpeningTexts
+		.slice(0, 1)
+		.map((text) => ({
 			id: newId("msg"),
 			contact: gf.name,
 			from: "her",
 			text,
 			at: nowIso,
 			kind: "text",
-		}),
-	);
+		}));
 	return {
 		version: 1,
 		current: gf,
@@ -359,6 +359,7 @@ export function leaseNextPending(
 			);
 			if (!candidate) return null;
 			candidate.deliveredTo = sessionId;
+			candidate.deliveredAt = nowMs;
 			candidate.leasedUntil = nowMs + leaseMs;
 			return { ...candidate, messages: [...candidate.messages] };
 		},

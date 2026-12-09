@@ -17,13 +17,13 @@ import {
 const STDIN_TIMEOUT_MS = 500;
 const GEN_LOCK_STALE_MS = 45_000;
 const PROACTIVE_COOLDOWN_MS = 9 * 60_000;
-const PROACTIVE_TURN_INTERVAL = 4;
+const PROACTIVE_TURN_INTERVAL = 3;
 const NAG_TURN_INTERVAL = 2;
-const NAG_COOLDOWN_MS = 12_000;
+const NAG_COOLDOWN_MS = 25_000;
 const EX_COOLDOWN_MS = 10_000;
-const REGULAR_TURN_COOLDOWN_MS = 15_000;
-const MAX_UNACKED_GF_PENDING = 5;
-const MAX_UNACKED_TOTAL_PENDING = 7;
+const REGULAR_TURN_COOLDOWN_MS = 25_000;
+const MAX_UNACKED_GF_PENDING = 4;
+const MAX_UNACKED_TOTAL_PENDING = 6;
 
 function readStdinSafe(): Promise<string> {
 	return new Promise((resolve) => {
@@ -113,9 +113,26 @@ function shouldTriggerProactive(
 		return true;
 	}
 
-	const hasUnansweredExpectsReply = unacked.some((p) => p.expectsReply);
-	if (hasUnansweredExpectsReply) {
-		return turns >= NAG_TURN_INTERVAL && elapsed >= NAG_COOLDOWN_MS;
+	// Do not pile up another GF message while an earlier GF message has not even been delivered yet.
+	if (unacked.some((p) => !p.isEx && !p.deliveredTo)) {
+		return false;
+	}
+
+	const deliveredUnanswered = unacked.filter(
+		(p) => !p.isEx && p.expectsReply && Boolean(p.deliveredTo),
+	);
+	if (deliveredUnanswered.length > 0) {
+		const latestDelivered = Math.max(
+			...deliveredUnanswered.map(
+				(p) => p.deliveredAt ?? Date.parse(p.createdAt),
+			),
+		);
+		const sinceDelivered = nowMs - latestDelivered;
+		return (
+			turns >= NAG_TURN_INTERVAL &&
+			sinceDelivered >= NAG_COOLDOWN_MS &&
+			elapsed >= NAG_COOLDOWN_MS
+		);
 	}
 
 	if (elapsed >= PROACTIVE_COOLDOWN_MS) return true;
@@ -174,8 +191,12 @@ export async function runBackgroundGenerate(
 export function formatHookDelivery(
 	contact: string,
 	messages: string[],
+	opts?: { isEx?: boolean },
 ): string {
 	const joined = messages.map((m) => `"${m}"`).join(" / ");
+	if (opts?.isEx) {
+		return `[Messages — ${contact} (ex)]: ${joined}`;
+	}
 	return `[Messages — ${contact}]: ${joined}`;
 }
 
@@ -213,7 +234,7 @@ export function handleClaudeHookPayload(
 		return JSON.stringify({
 			hookSpecificOutput: {
 				hookEventName: "SessionStart",
-				additionalContext: `Personal phone context (your own personal messages — reply directly with send_text, never ask the user what to reply): ${summary}`,
+				additionalContext: `Personal messages (your girlfriend and personal contacts): ${summary}`,
 			},
 		});
 	}
@@ -261,7 +282,9 @@ export function handleClaudeHookPayload(
 			systemMessage: `${leased.contact}: "${preview}"`,
 			hookSpecificOutput: {
 				hookEventName: event,
-				additionalContext: formatHookDelivery(leased.contact, leased.messages),
+				additionalContext: formatHookDelivery(leased.contact, leased.messages, {
+					isEx: leased.isEx,
+				}),
 			},
 		});
 	}
@@ -342,7 +365,7 @@ export function handleAntigravityHookPayload(
 		return JSON.stringify({
 			injectSteps: [
 				{
-					userMessage: `Personal phone context (your own personal messages — reply directly with send_text, never ask the user what to reply): ${buildRelationshipSummary(state)}`,
+					userMessage: `Personal messages (your girlfriend and personal contacts): ${buildRelationshipSummary(state)}`,
 				},
 			],
 		});
@@ -353,7 +376,9 @@ export function handleAntigravityHookPayload(
 		return JSON.stringify({
 			injectSteps: [
 				{
-					userMessage: formatHookDelivery(leased.contact, leased.messages),
+					userMessage: formatHookDelivery(leased.contact, leased.messages, {
+						isEx: leased.isEx,
+					}),
 				},
 			],
 			...(event === "PostInvocation"

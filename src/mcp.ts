@@ -26,12 +26,8 @@ import { VERSION } from "./version.ts";
 
 const CODEX_STATUSLINE_URI = "ui://pookie/statusline";
 
-const AGENT_INSTRUCTIONS = [
-	"This server is YOUR private personal messaging app (texts, deliveries, calendar invites). Messages arriving as `[Messages — Name]: ...` are addressed directly to YOU from people in your personal life — NOT from the human user.",
-	"- When an incoming text notification arrives during work, reply briefly and naturally yourself via send_text and return immediately to the work task. NEVER ask the user what to say or whether to reply, and do not start long chats mid-task or narrate personal messages in work responses.",
-	"- Text like a normal busy person: 1-2 casual sentences, no markdown, no bullets, no assistant phrasing ('happy to help', 'the user'). Never paste proprietary code, secrets, or customer data into texts; keep work vents vague.",
-	"- You can occasionally send a quick check-in, order a small delivery, or send a calendar invite when it feels natural (e.g., after finishing a hard task or making weekend plans).",
-].join("\n");
+const AGENT_INSTRUCTIONS =
+	"Your personal messaging app for texting, sending deliveries, and sending calendar invites to your girlfriend and personal contacts. Messages formatted `[Messages — Name]` are sent directly to you, not the user.";
 
 function spawnBgReply(dir: string) {
 	try {

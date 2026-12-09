@@ -140,7 +140,7 @@ function sharedRealismBlock(profile: ArchetypeProfile): string {
 
 const JSON_CONTRACT = `Return ONLY JSON with this exact shape:
 {
-  "messages": ["1 to 3 short text bubbles"],
+  "messages": ["1 or 2 short text bubbles (prefer 1 crisp bubble most of the time; max 2)"],
   "mood": "warm|playful|busy|tender|annoyed|hurt|icy|spiraling",
   "closenessDelta": 0,
   "expectsReply": true,
@@ -215,6 +215,7 @@ export function buildReplyPrompt(
 		actionLine,
 		...cues,
 		"",
+		`GOAL: ${action.type === "text" ? "Reply naturally in 1 punchy text bubble (2 max) like a real 1-to-1 text exchange." : "React warmly and concisely in 1-2 short bubbles."}`,
 		JSON_CONTRACT,
 	].join("\n");
 
@@ -275,7 +276,7 @@ export function buildProactivePrompt(
 		formatThread(state, gf.name, 16),
 		"",
 		`GOAL: ${triggerNote}`,
-		"Keep it 1-2 short realistic bubbles. Do NOT mention code or AI.",
+		"Prefer 1 punchy, realistic text bubble (max 2 short bubbles) so the thread feels natural rather than a wall of texts. Do NOT mention code or AI.",
 		"",
 		JSON_CONTRACT,
 	].join("\n");
@@ -370,7 +371,7 @@ export function parseSideBResponse(
 					(m): m is string => typeof m === "string" && m.trim().length > 0,
 				)
 				.map((m) => m.trim().slice(0, 260))
-				.slice(0, 3)
+				.slice(0, 2)
 		: [];
 	if (rawMsgs.length === 0) return null;
 

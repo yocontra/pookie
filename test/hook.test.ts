@@ -138,12 +138,12 @@ describe("hooks", () => {
 		expect(code).toBe(0);
 	});
 
-	test("triggers nagging for unanswered expectsReply text and stops at 5 GF pending", () => {
+	test("gates nagging behind deliveredAt + 25s cooldown and undelivered GF pending, stopping at 4 GF pending", () => {
 		ensureState({ seedArchetype: "maya" }, dir);
 		const baseNow = Date.now();
 		mutateState(
 			(s) => {
-				s.lastProactiveAt = new Date(baseNow - 20_000).toISOString();
+				s.lastProactiveAt = new Date(baseNow - 30_000).toISOString();
 				if (s.current) s.current.turnsSinceText = 1;
 				enqueuePendingText(s, {
 					contact: "Maya",
@@ -155,8 +155,6 @@ describe("hooks", () => {
 			{ dir },
 		);
 
-		// Note: PostToolUse increments turnsSinceText -> 2; leasing consumes the item,
-		// so on the NEXT turn (turnsSinceText -> 3) with still-unacked item, nag spawns!
 		let spawns = 0;
 		const payload = JSON.stringify({
 			hook_event_name: "PostToolUse",
@@ -164,6 +162,7 @@ describe("hooks", () => {
 			tool_name: "Read",
 			tool_input: {},
 		});
+		// 1) First turn delivers the pending text; does not spawn a nag.
 		handleClaudeHookPayload(payload, {
 			dir,
 			nowMs: baseNow,
@@ -171,23 +170,63 @@ describe("hooks", () => {
 		});
 		expect(spawns).toBe(0);
 
+		// 2) 10s after delivery (< 25s NAG_COOLDOWN_MS): still does not bomb with a nag.
 		handleClaudeHookPayload(payload, {
 			dir,
-			nowMs: baseNow + 1_000,
+			nowMs: baseNow + 10_000,
+			spawnBg: () => spawns++,
+		});
+		expect(spawns).toBe(0);
+
+		// 3) 30s after delivery (>= 25s cooldown and >= 2 turns): triggers one nag.
+		handleClaudeHookPayload(payload, {
+			dir,
+			nowMs: baseNow + 30_000,
 			spawnBg: () => spawns++,
 		});
 		expect(spawns).toBe(1);
 
-		// Fill GF pending to 5 unacked items: should stop triggering further nags.
+		// 4) If an undelivered GF item sits in pendingInbox (and on Stop), never queue another.
+		spawns = 0;
 		mutateState(
 			(s) => {
-				for (let i = 0; i < 4; i++) {
-					enqueuePendingText(s, {
+				enqueuePendingText(s, {
+					contact: "Maya",
+					isEx: false,
+					messages: ["hello??"],
+					expectsReply: true,
+				});
+			},
+			{ dir },
+		);
+		handleClaudeHookPayload(
+			JSON.stringify({ hook_event_name: "Stop", session_id: "s1" }),
+			{
+				dir,
+				nowMs: baseNow + 90_000,
+				spawnBg: () => spawns++,
+			},
+		);
+		expect(spawns).toBe(0);
+
+		// 5) Fill GF pending to 4 unacked delivered items: stops triggering further nags.
+		mutateState(
+			(s) => {
+				for (const p of s.pendingInbox) {
+					p.deliveredTo = "s1";
+					p.deliveredAt = baseNow;
+					p.leasedUntil = baseNow + 180_000;
+				}
+				for (let i = 0; i < 2; i++) {
+					const item = enqueuePendingText(s, {
 						contact: "Maya",
 						isEx: false,
 						messages: [`nag ${i}`],
 						expectsReply: true,
 					});
+					item.deliveredTo = "s1";
+					item.deliveredAt = baseNow;
+					item.leasedUntil = baseNow + 180_000;
 				}
 			},
 			{ dir },
@@ -195,7 +234,7 @@ describe("hooks", () => {
 		spawns = 0;
 		handleClaudeHookPayload(payload, {
 			dir,
-			nowMs: baseNow + 20_000,
+			nowMs: baseNow + 90_000,
 			spawnBg: () => spawns++,
 		});
 		expect(spawns).toBe(0);

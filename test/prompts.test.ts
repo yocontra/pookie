@@ -49,9 +49,14 @@ describe("prompts", () => {
 		expect(parsed!.messages).toEqual(["wait really??", "omg"]);
 
 		const neg = parseSideBResponse(
-			JSON.stringify({ messages: ["k."], mood: "icy", closenessDelta: -50 }),
+			JSON.stringify({
+				messages: ["k.", "second", "third should be capped"],
+				mood: "icy",
+				closenessDelta: -50,
+			}),
 		);
 		expect(neg!.closenessDelta).toBe(-12);
+		expect(neg!.messages).toEqual(["k.", "second"]);
 	});
 
 	test("quiet hours triggers late-night prompt rules", () => {

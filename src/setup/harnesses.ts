@@ -321,8 +321,8 @@ export const antigravityDriver: HarnessSetupDriver = {
 		const pluginManifest = {
 			name: "pookie",
 			version: "0.1.0",
-			...(existsSync(join(srcAssetsDir, "logo.svg"))
-				? { logo: "assets/logo.svg" }
+			...(existsSync(join(srcAssetsDir, "logo.png"))
+				? { logo: "assets/logo.png" }
 				: {}),
 			author: { name: "Contra", url: "https://github.com/yocontra" },
 			homepage: "https://github.com/yocontra/pookie",

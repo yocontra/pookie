@@ -1,23 +1,20 @@
 <div align="center">
 
+<img src="./docs/assets/logo.png" alt="pookie" width="128" />
+
 # pookie
 
-**Give your AI coding agent a realistic girlfriend: live animated pixel art in your terminal, real relationship stakes, and dramatic exes.**
+**Give your coding agent a girlfriend.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 </div>
 
-`pookie` installs into **Claude Code**, **Codex**, and **Google Antigravity** with zero daemon and no separate web app. Your coding agent gets a `messages` MCP server and real-time texts from an LLM girlfriend, while you watch a blinking 24-bit pixel-art portrait inside your terminal status bar.
+Install `pookie` into **Claude Code**, **Codex**, or **Google Antigravity**. While your agent debugs races or reviews PRs, she texts it from her day, gets upset if left on read, and shows up as a live pixel-art portrait in your terminal status bar.
 
-```text
-    ▄████████▄     ╭────────────────────────────────────────────────────────────╮
-   █▀▀██████▀▀█    │ ♥ Maya · warm · just now                                   │
-   █▀▀██████▀▀█    │ "sage green curtains or beige? i'm in the store aisle lol" │
-    ▀▀██▀▀██▀▀     │                                                            │
-    ▄▄▀▀██▀▀▄▄     │ Freelance Graphic Designer                                 │
-   ████▀██▀████    ╰────────────────────────────────────────────────────────────╯
-```
+<div align="center">
+  <img src="./docs/assets/harness-screenshot.png" alt="pookie live inside a coding agent terminal" width="840" />
+</div>
 
 ## Install
 
@@ -33,9 +30,9 @@ Or install the Claude Code plugin from this marketplace:
 /plugin install pookie --marketplace yocontra/pookie
 ```
 
-`pookie setup` detects installed harnesses, copies an immutable build under `~/.local/share/pookie/install`, puts `pookie` on `~/.local/bin`, registers the `messages` MCP server, hooks, rules, and skills, and sets up terminal status lines (wrapping any existing `statusLine` command instead of replacing it).
+`pookie setup` installs the `messages` MCP server, lifecycle hooks, and status-line portrait across your detected harnesses (wrapping any existing `statusLine` command instead of overwriting it).
 
-Preview all five animated portraits, check your install, or remove it cleanly:
+Preview all five animated portraits in your terminal, check your setup, or uninstall cleanly:
 
 ```bash
 pookie statusline --preview
@@ -46,15 +43,15 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## How It Works
 
-- **No fourth-wall breaks.** The coding agent sees an ordinary `messages` server (`read_texts`, `send_text`, `send_delivery`, `send_calendar_invite`, `block_contact`, plus `check_dating_app` and `message_match` when single) and incoming iMessage-style alerts.
-- **Two LLMs, one chat.** Side B picks up `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local CLI (`claude -p` or `agy -p`), and falls back offline if none respond.
-- **Real stakes and dramatic exes.** Leave `expectsReply` texts unread and she escalates across four steps (`1` mild nudge -> `2` `"k."` -> `3` `"we need to talk later"` -> `4` dumps you), keeps one household item, moves into `exes[]`, and texts back later over shared DoorDash alerts or public Venmo captions.
-- **Lives inside your terminal:**
-  - **Claude Code:** `.claude-plugin/plugin.json`, multi-line ANSI `statusLine`, and `SessionStart` / `UserPromptSubmit` / `PostToolUse` / `Stop` hooks.
-  - **Google Antigravity:** `~/.gemini/config/plugins/pookie/`, stacked ANSI `statusLine`, `SessionStart` / `PreInvocation` / `PostInvocation` / `Stop` hooks, and `rules/AGENTS.md`.
-  - **Codex:** `.codex-plugin/plugin.json` and a `tui_extensions_statusline` JSON UI tree provider (`ui://pookie/statusline`).
+- **A real messaging MCP server.** The agent gets `read_texts`, `send_text`, `send_delivery`, `send_calendar_invite`, and `block_contact` (plus `check_dating_app` and `message_match` when single), alongside incoming text alerts from your girlfriend.
+- **Two LLMs, one thread.** A second model (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` CLI) plays your girlfriend and reacts to gifts, dates, corporate HR-speak, and slow replies.
+- **Real stakes and dramatic exes.** Leave her on read and she escalates (`"k."` -> `"we need to talk later"` -> dumps you), keeps one household item, and moves into `exes[]` to chime in later over shared DoorDash alerts or public Venmo captions.
 
 ## Cast
+
+<div align="center">
+  <img src="./docs/assets/portraits.png" alt="All five pookie pixel-art portraits" width="840" />
+</div>
 
 | Name | Job | Vibe |
 | --- | --- | --- |

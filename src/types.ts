@@ -74,6 +74,7 @@ export interface PendingText {
 	expectsReply: boolean;
 	createdAt: string;
 	deliveredTo?: string;
+	deliveredAt?: number;
 	leasedUntil?: number;
 	acknowledged?: boolean;
 }
