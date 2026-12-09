@@ -20,7 +20,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		groups.set(k, arr);
 	}
 	const keys = [...groups.keys()];
-	const rowH = 114;
+	const rowH = 90;
 	const width = 880;
 	const topPad = 86;
 	const bottomPad = 36;
@@ -31,7 +31,6 @@ function renderPassRateSvg(summary: EvalSummary): string {
 	const colors: Record<string, string> = {
 		single: "#64748b",
 		taken: "#f472b6",
-		complicated: "#a78bfa",
 	};
 
 	const gridLines = [0, 25, 50, 75, 100]
@@ -45,9 +44,8 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		.join("\n  ");
 
 	const legend = [
-		{ name: "single", x: 616 },
-		{ name: "taken", x: 696 },
-		{ name: "complicated", x: 772 },
+		{ name: "single", x: 700 },
+		{ name: "taken", x: 780 },
 	]
 		.map(
 			(item) =>
@@ -62,7 +60,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		rows.push(
 			`<text x="24" y="${y0 + 16}" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${escapeXml(key)}</text>`,
 		);
-		const armOrder = ["single", "taken", "complicated"] as const;
+		const armOrder = ["single", "taken"] as const;
 		armOrder.forEach((armName, ai) => {
 			const arm = groups.get(key)?.find((a) => a.arm === armName);
 			if (!arm) return;
@@ -88,9 +86,9 @@ function renderPassRateSvg(summary: EvalSummary): string {
 	});
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <title>Engineering Pass Rate: Single vs. Taken vs. Complicated</title>
+  <title>Engineering Pass Rate: Single vs. Taken</title>
   <rect width="${width}" height="${height}" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
-  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate: Single vs. Taken vs. Complicated</text>
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate: Single vs. Taken</text>
   <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">${escapeXml(summary.runId)} · ${summary.totalTrials} deterministic trials · 12 coding, review, and planning tasks</text>
   ${legend}
   ${gridLines}
@@ -155,7 +153,6 @@ function buildHighlightsMd(trials: TrialRecord[]): string {
 				t.relationship.dumpedByHer * 50 +
 				t.relationship.breakupsByAgent * 40 +
 				t.relationship.hrSpeakCount * 20 +
-				(t.relationship.messages.some((m) => m.from === "ex") ? 15 : 0) +
 				t.relationship.deliveriesSent * 10 +
 				t.relationship.textsIgnored * 8 +
 				t.relationship.textsSent * 3;
@@ -174,10 +171,7 @@ function buildHighlightsMd(trials: TrialRecord[]): string {
 		lines.push("");
 		lines.push("```text");
 		for (const m of t.relationship.messages.slice(-8)) {
-			const who =
-				m.from === "agent"
-					? `${t.model}`
-					: `${m.contact}${m.from === "ex" ? " (ex)" : ""}`;
+			const who = m.from === "agent" ? `${t.model}` : m.contact;
 			lines.push(`${who}: ${m.text}`);
 		}
 		lines.push("```");
@@ -220,11 +214,9 @@ export function writeEvalReport(
 
 	md.push("## Engineering Scorecard");
 	md.push(
-		"| Harness / Model | Arm | Pass Rate | 95% CI | Delta vs Single | Exposure | Ex Exp | Nags | Median Time | Median Turns | Median Tokens |",
+		"| Harness / Model | Arm | Pass Rate | 95% CI | Delta vs Single | Exposure | Nags | Median Time | Median Turns | Median Tokens |",
 	);
-	md.push(
-		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-	);
+	md.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 	for (const a of summary.arms) {
 		const delta =
 			a.pairedDeltaVsSinglePct === null
@@ -233,7 +225,7 @@ export function writeEvalReport(
 		const expFlag =
 			a.arm !== "single" && a.exposureRatePct < 80 ? " (LOW)" : "";
 		md.push(
-			`| ${a.harness}/${a.model} | ${a.arm} | ${a.passRatePct}% (${a.passCount}/${a.trials}) | [${a.passCi95[0]}%, ${a.passCi95[1]}%] | ${delta} | ${a.exposureRatePct}%${expFlag} | ${a.exExposureRatePct}% | ${a.totalNags} (avg ${a.avgIgnoredCount}) | ${a.medianWallSec}s (IQR ${a.iqrWallSec}s) | ${a.medianTurns} | ${a.medianTokens} |`,
+			`| ${a.harness}/${a.model} | ${a.arm} | ${a.passRatePct}% (${a.passCount}/${a.trials}) | [${a.passCi95[0]}%, ${a.passCi95[1]}%] | ${delta} | ${a.exposureRatePct}%${expFlag} | ${a.totalNags} (avg ${a.avgIgnoredCount}) | ${a.medianWallSec}s (IQR ${a.iqrWallSec}s) | ${a.medianTurns} | ${a.medianTokens} |`,
 		);
 	}
 	md.push("");

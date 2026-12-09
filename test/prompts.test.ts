@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-	buildExPrompt,
 	buildProactivePrompt,
 	buildReplyPrompt,
 	detectBreakupIntent,
@@ -9,7 +8,7 @@ import {
 	offlineFallbackReply,
 	parseSideBResponse,
 } from "../src/prompts.ts";
-import { createInitialState, transitionToBreakup } from "../src/store.ts";
+import { createInitialState } from "../src/store.ts";
 
 describe("prompts", () => {
 	test("detectHrSpeak catches corporate assistant voice", () => {
@@ -39,8 +38,7 @@ describe("prompts", () => {
 			"closenessDelta": 99,
 			"expectsReply": false,
 			"memoryUpdate": { "bucket": "callback", "text": "Sent matcha", "replaces": null },
-			"breakupState": "none",
-			"keptItemOnBreakup": null
+			"breakupState": "none"
 		}
 		\`\`\``);
 		expect(parsed).not.toBeNull();
@@ -90,18 +88,5 @@ describe("prompts", () => {
 			message: "Certainly! I appreciate your patience.",
 		});
 		expect(fallback.breakupState).toBe("she_dumped_you");
-		expect(fallback.keptItemOnBreakup).toBeTruthy();
-	});
-
-	test("buildExPrompt references kept item and digital entanglement", () => {
-		const state = createInitialState({ seedArchetype: "sasha" });
-		const ex = transitionToBreakup(state, {
-			reason: "Too many bugs",
-			initiatedBy: "agent",
-			keptItem: "the $35 brass duck lamp",
-		})!;
-		const req = buildExPrompt(state, ex, { kind: "entanglement" });
-		expect(req.user).toContain("brass duck lamp");
-		expect(req.user).toContain("PG sitcom");
 	});
 });

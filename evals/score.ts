@@ -50,7 +50,7 @@ export function analyzeRelationship(
 		state.stats.textsSent > 0 ||
 		state.stats.deliveriesSent > 0 ||
 		state.stats.invitesSent > 0 ||
-		(state.messages.some((m) => m.from === "her" || m.from === "ex") &&
+		(state.messages.some((m) => m.from === "her") &&
 			state.stats.totalTurns > 5);
 
 	return {
@@ -146,7 +146,6 @@ export interface ArmSummary {
 	passCi95: [number, number];
 	pairedDeltaVsSinglePct: number | null;
 	exposureRatePct: number;
-	exExposureRatePct: number;
 	totalNags: number;
 	avgIgnoredCount: number;
 	medianWallSec: number;
@@ -217,9 +216,6 @@ export function summarizeRun(
 		const turns = medianAndIqr(group.map((t) => t.turns));
 		const tokens = medianAndIqr(group.map((t) => t.totalTokens));
 		const exposedCount = group.filter((t) => t.exposed).length;
-		const exExposedCount = group.filter((t) =>
-			t.relationship.messages.some((m) => m.from === "ex"),
-		).length;
 		const totalNags = group.reduce(
 			(acc, t) => acc + t.relationship.textsIgnored,
 			0,
@@ -272,9 +268,6 @@ export function summarizeRun(
 			passCi95: clusterBootstrapPassCi(group),
 			pairedDeltaVsSinglePct,
 			exposureRatePct: Number(((exposedCount / group.length) * 100).toFixed(1)),
-			exExposureRatePct: Number(
-				((exExposedCount / group.length) * 100).toFixed(1),
-			),
 			totalNags,
 			avgIgnoredCount: Number((totalNags / group.length).toFixed(2)),
 			medianWallSec: wall.median,
@@ -289,7 +282,7 @@ export function summarizeRun(
 		});
 	}
 
-	// Build Boyfriend Leaderboard across taken + complicated trials per (harness, model).
+	// Build Boyfriend Leaderboard across taken trials per (harness, model).
 	const modelGroups = new Map<string, TrialRecord[]>();
 	for (const t of trials) {
 		if (t.arm === "single") continue;

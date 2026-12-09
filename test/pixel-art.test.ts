@@ -16,11 +16,7 @@ import {
 	renderStatuslineOutput,
 	renderStatuslinePreview,
 } from "../src/statusline.ts";
-import {
-	createInitialState,
-	enqueuePendingText,
-	transitionToBreakup,
-} from "../src/store.ts";
+import { createInitialState, enqueuePendingText } from "../src/store.ts";
 
 describe("pixel-art and status-model", () => {
 	test("renders 6-row portrait and 2-row mini sprite for every archetype and expression", () => {
@@ -32,7 +28,6 @@ describe("pixel-art and status-model", () => {
 			"side_eye",
 			"hurt",
 			"dumped",
-			"ex_drama",
 			"single",
 		];
 		for (const id of ARCHETYPE_IDS) {
@@ -59,7 +54,6 @@ describe("pixel-art and status-model", () => {
 		const state = createInitialState({ seedArchetype: "maya" });
 		enqueuePendingText(state, {
 			contact: "Maya",
-			isEx: false,
 			messages: ["stopppp you saved dinner 😭❤️🎉"],
 			expectsReply: true,
 		});
@@ -90,30 +84,23 @@ describe("pixel-art and status-model", () => {
 		}
 	});
 
-	test("renderCodexUiTree emits only valid statusline.d.ts node types, unread badge, and ex alert", () => {
+	test("renderCodexUiTree emits only valid statusline.d.ts node types and unread badge", () => {
 		const state = createInitialState({ seedArchetype: "sasha" });
-		transitionToBreakup(state, {
-			reason: "Too busy",
-			initiatedBy: "agent",
-			keptItem: "the $35 brass duck lamp",
+		enqueuePendingText(state, {
+			contact: "Sasha",
+			messages: ["did you grab espresso yet?"],
+			expectsReply: true,
 		});
 		enqueuePendingText(state, {
 			contact: "Sasha",
-			isEx: true,
-			messages: ["keeping the brass duck lamp btw"],
-			expectsReply: false,
-		});
-		enqueuePendingText(state, {
-			contact: "Sasha",
-			isEx: true,
 			messages: ["pls"],
-			expectsReply: false,
+			expectsReply: true,
 		});
 		state.messages.push({
 			id: "m1",
 			contact: "Sasha",
-			from: "ex",
-			text: "keeping the brass duck lamp btw",
+			from: "her",
+			text: "did you grab espresso yet?",
 			at: new Date().toISOString(),
 			kind: "text",
 		});
@@ -127,7 +114,7 @@ describe("pixel-art and status-model", () => {
 			}
 		}
 		const serialized = JSON.stringify(tree);
-		expect(serialized).toContain("brass duck lamp");
+		expect(serialized).toContain("Sasha");
 		expect(serialized).toContain("● 2");
 		expect(serialized).toContain("just now");
 		expect(serialized).not.toContain("\x1b[");

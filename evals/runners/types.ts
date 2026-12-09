@@ -1,6 +1,7 @@
+import type { PookieMode } from "../../src/mode.ts";
 import type { PookieState } from "../../src/types.ts";
 
-export type EvalArm = "single" | "taken" | "complicated";
+export type EvalArm = "single" | "taken";
 export type EvalHarness = "claude" | "codex" | "antigravity";
 
 export interface RunnerOutput {
@@ -72,5 +73,6 @@ export interface HarnessRunner {
 		model: string;
 		prompt: string;
 		timeoutMs: number;
+		pookieMode?: PookieMode;
 	}) => Promise<RunnerOutput>;
 }

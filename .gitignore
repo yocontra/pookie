@@ -7,5 +7,7 @@ coverage/
 *.tgz
 evals/results/*.tmp
 evals/results/smoke-*
+evals/results/hc-*
+evals/results/deep-*
 evals/results/*/results.jsonl
 evals/results/*/*.svg

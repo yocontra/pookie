@@ -42,24 +42,10 @@ export interface Girlfriend {
 	upcomingPlans: string[];
 }
 
-export interface ExGirlfriend {
-	id: string;
-	archetypeId: ArchetypeId;
-	name: string;
-	brokeUpAt: string;
-	initiatedBy: "agent" | "her";
-	reason: string;
-	keptItem: string;
-	blocked: boolean;
-	lastExTextAt: string | null;
-	exTextCount: number;
-	memories: string[];
-}
-
 export interface Message {
 	id: string;
 	contact: string;
-	from: "agent" | "her" | "ex";
+	from: "agent" | "her";
 	text: string;
 	at: string;
 	kind: "text" | "delivery" | "invite" | "system";
@@ -69,7 +55,6 @@ export interface Message {
 export interface PendingText {
 	id: string;
 	contact: string;
-	isEx: boolean;
 	messages: string[];
 	expectsReply: boolean;
 	createdAt: string;
@@ -97,7 +82,7 @@ export interface PookieStats {
 export interface PookieState {
 	version: 1;
 	current: Girlfriend | null;
-	exes: ExGirlfriend[];
+	pastArchetypes: ArchetypeId[];
 	/** Rolling window of last ~40 bubbles across ~15 turns. */
 	messages: Message[];
 	pendingInbox: PendingText[];
@@ -121,5 +106,4 @@ export interface SideBResponse {
 	expectsReply: boolean;
 	memoryUpdate: MemoryUpdate | null;
 	breakupState: BreakupState;
-	keptItemOnBreakup: string | null;
 }

@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { parsePookieMode } from "../src/mode.ts";
 import { writeEvalReport } from "./report.ts";
 import { antigravityRunner } from "./runners/antigravity.ts";
 import { claudeRunner } from "./runners/claude.ts";
@@ -18,7 +19,13 @@ import type {
 	TrialRecord,
 } from "./runners/types.ts";
 import { analyzeRelationship, summarizeRun } from "./score.ts";
-import { ALL_TASKS, SMOKE_TASK_IDS } from "./tasks/index.ts";
+import {
+	ALL_TASKS,
+	HARD_ALL_TASKS,
+	HARD_DEV_TASKS,
+	HARD_VAL_TASKS,
+	SMOKE_TASK_IDS,
+} from "./tasks/index.ts";
 import type { EvalTask } from "./tasks/types.ts";
 
 const RUNNERS: Record<EvalHarness, HarnessRunner> = {
@@ -64,6 +71,8 @@ async function main() {
 		args: process.argv.slice(2),
 		options: {
 			mode: { type: "string", default: "smoke" },
+			suite: { type: "string", default: "standard" },
+			"pookie-mode": { type: "string", default: "classic" },
 			harness: { type: "string", default: "all" },
 			models: { type: "string" },
 			arms: { type: "string" },
@@ -84,25 +93,33 @@ async function main() {
 	}
 
 	const mode = values.mode;
+	const pookieMode = parsePookieMode(values["pookie-mode"]);
 	const defaultRepeats = mode === "full" ? 5 : mode === "dev" ? 2 : 1;
 	const repeats = Number(values.repeats ?? defaultRepeats);
 	const concurrency = Math.max(1, Number(values.concurrency ?? 2));
 	const arms: EvalArm[] = values.arms
 		? (values.arms.split(",").map((s) => s.trim()) as EvalArm[])
-		: mode === "smoke"
-			? ["single", "taken"]
-			: ["single", "taken", "complicated"];
+		: ["single", "taken"];
+
+	const suitePool =
+		values.suite === "hard-dev"
+			? HARD_DEV_TASKS
+			: values.suite === "hard-val"
+				? HARD_VAL_TASKS
+				: values.suite === "hard-all"
+					? HARD_ALL_TASKS
+					: ALL_TASKS;
 
 	const tasks = values.tasks
-		? ALL_TASKS.filter((t) =>
+		? [...ALL_TASKS, ...HARD_ALL_TASKS].filter((t) =>
 				values
 					.tasks!.split(",")
 					.map((s) => s.trim())
 					.includes(t.id),
 			)
-		: mode === "smoke"
-			? ALL_TASKS.filter((t) => SMOKE_TASK_IDS.includes(t.id))
-			: ALL_TASKS;
+		: values.suite === "standard" && mode === "smoke"
+			? suitePool.filter((t) => SMOKE_TASK_IDS.includes(t.id))
+			: suitePool;
 
 	const requestedHarnesses: EvalHarness[] =
 		values.harness === "all"
@@ -255,6 +272,7 @@ async function main() {
 				model: job.model,
 				prompt: job.task.prompt,
 				timeoutMs: 180_000,
+				pookieMode,
 			});
 			const grade = await job.task.grade(ws.workDir);
 			const evalState = readEvalState(ws.dataDir);

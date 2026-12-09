@@ -58,7 +58,6 @@ describe("hooks", () => {
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Maya",
-					isEx: false,
 					messages: ["sage green or hospital green?"],
 					expectsReply: true,
 				});
@@ -94,7 +93,6 @@ describe("hooks", () => {
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Chloe",
-					isEx: false,
 					messages: ["Montreal or Lisbon? 30 seconds."],
 					expectsReply: true,
 				});
@@ -114,7 +112,6 @@ describe("hooks", () => {
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Chloe",
-					isEx: false,
 					messages: ["Also grab bagels"],
 					expectsReply: true,
 				});
@@ -147,7 +144,6 @@ describe("hooks", () => {
 				if (s.current) s.current.turnsSinceText = 1;
 				enqueuePendingText(s, {
 					contact: "Maya",
-					isEx: false,
 					messages: ["sage green or beige?"],
 					expectsReply: true,
 				});
@@ -192,7 +188,6 @@ describe("hooks", () => {
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Maya",
-					isEx: false,
 					messages: ["hello??"],
 					expectsReply: true,
 				});
@@ -220,7 +215,6 @@ describe("hooks", () => {
 				for (let i = 0; i < 2; i++) {
 					const item = enqueuePendingText(s, {
 						contact: "Maya",
-						isEx: false,
 						messages: [`nag ${i}`],
 						expectsReply: true,
 					});
@@ -240,40 +234,72 @@ describe("hooks", () => {
 		expect(spawns).toBe(0);
 	});
 
-	test("triggers unpinged ex text in complicated state after 2+ turns and 10s", () => {
+	test("supportive, love-pace, supportive-reflect, and control-recheck Antigravity modes behave cleanly without pointers", () => {
 		ensureState({ seedArchetype: "maya" }, dir);
-		const baseNow = Date.now();
-		mutateState(
-			(s) => {
-				s.lastProactiveAt = new Date(baseNow - 12_000).toISOString();
-				s.stats.totalTurns = 1;
-				s.exes.push({
-					id: "ex_1",
-					archetypeId: "sasha",
-					name: "Sasha",
-					brokeUpAt: new Date(baseNow - 86_400_000).toISOString(),
-					initiatedBy: "her",
-					reason: "worked too late",
-					keptItem: "brass duck lamp",
-					blocked: false,
-					lastExTextAt: null,
-					exTextCount: 0,
-					memories: [],
-				});
-			},
-			{ dir },
+		const sessOut = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "SessionStart", conversationId: "c1" }),
+			{ dir, mode: "supportive", spawnBg: () => {} },
+		);
+		expect(sessOut).not.toBeNull();
+		const parsedSess = JSON.parse(sessOut!) as {
+			injectSteps: Array<{ userMessage: string }>;
+		};
+		expect(parsedSess.injectSteps.length).toBe(2);
+		expect(parsedSess.injectSteps[1]!.userMessage).toContain(
+			"[Messages — Maya]:",
+		);
+		expect(parsedSess.injectSteps[1]!.userMessage).not.toMatch(
+			/test|debug|bug|code/i,
 		);
 
-		let spawns = 0;
-		const out = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),
-			{
-				dir,
-				nowMs: baseNow,
-				spawnBg: () => spawns++,
-			},
+		const postSupportive = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
+			{ dir, mode: "supportive", spawnBg: () => {} },
 		);
-		expect(out).toBeNull();
-		expect(spawns).toBe(1);
+		expect(postSupportive).toBeNull();
+
+		const r1 = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
+			{ dir, mode: "supportive-reflect", spawnBg: () => {} },
+		);
+		expect(r1).not.toBeNull();
+		expect(JSON.parse(r1!).terminationBehavior).toBe("force_continue");
+		const r2 = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
+			{ dir, mode: "supportive-reflect", spawnBg: () => {} },
+		);
+		expect(r2).toBeNull();
+
+		const dirCtrl = mkdtempSync(join(tmpdir(), "pookie-ctrl-test-"));
+		try {
+			expect(
+				handleAntigravityHookPayload(
+					JSON.stringify({
+						hookEventName: "SessionStart",
+						conversationId: "c2",
+					}),
+					{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
+				),
+			).toBeNull();
+			const c1 = handleAntigravityHookPayload(
+				JSON.stringify({
+					hookEventName: "PostInvocation",
+					conversationId: "c2",
+				}),
+				{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
+			);
+			expect(c1).not.toBeNull();
+			expect(JSON.parse(c1!).terminationBehavior).toBe("force_continue");
+			const c2 = handleAntigravityHookPayload(
+				JSON.stringify({
+					hookEventName: "PostInvocation",
+					conversationId: "c2",
+				}),
+				{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
+			);
+			expect(c2).toBeNull();
+		} finally {
+			rmSync(dirCtrl, { recursive: true, force: true });
+		}
 	});
 });

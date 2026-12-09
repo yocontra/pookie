@@ -133,8 +133,6 @@ export function renderStatuslinePreview(): string {
 				"sage green curtains or beige? i'm standing in the aisle lol",
 			unreadCount: 1,
 			isTyping: false,
-			exAlert: null,
-			exCount: 0,
 		},
 		{
 			isSingle: false,
@@ -147,8 +145,6 @@ export function renderStatuslinePreview(): string {
 			latestBubble: "k. I'll take silence as forfeiting dinner veto rights.",
 			unreadCount: 2,
 			isTyping: false,
-			exAlert: null,
-			exCount: 0,
 		},
 		{
 			isSingle: false,
@@ -161,13 +157,11 @@ export function renderStatuslinePreview(): string {
 			latestBubble: "wait STOP focaccia just came out and soup is simmering :)",
 			unreadCount: 0,
 			isTyping: false,
-			exAlert: null,
-			exCount: 0,
 		},
 		{
 			isSingle: false,
 			archetypeId: "sasha" as const,
-			expression: "ex_drama" as const,
+			expression: "happy" as const,
 			name: "Sasha",
 			job: "Event Producer",
 			mood: "playful" as const,
@@ -176,11 +170,6 @@ export function renderStatuslinePreview(): string {
 				"carnitas arrived!! get over here before taco #3 disappears",
 			unreadCount: 1,
 			isTyping: false,
-			exAlert: {
-				name: "Maya",
-				text: "did you really venmo her for 'brain juice' in public??",
-			},
-			exCount: 1,
 		},
 		{
 			isSingle: false,
@@ -194,8 +183,6 @@ export function renderStatuslinePreview(): string {
 				"I will guard the shallots from becoming an archaeological artifact.",
 			unreadCount: 0,
 			isTyping: true,
-			exAlert: null,
-			exCount: 0,
 		},
 	];
 	return `${samples.map((m, i) => renderAnsiWidget(m, { width: 88, frameIndex: i }).join("\n")).join("\n\n")}\n`;

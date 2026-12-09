@@ -4,12 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateBackgroundMessage, handleAgentAction } from "../src/engine.ts";
 import {
-	createInitialState,
 	enqueuePendingText,
 	ensureState,
 	mutateState,
 	readState,
-	transitionToBreakup,
 } from "../src/store.ts";
 
 let dir: string;
@@ -26,14 +24,13 @@ afterEach(() => {
 	rmSync(dir, { recursive: true, force: true });
 });
 
-describe("engine nagging and ex scheduling", () => {
+describe("engine nagging scheduling", () => {
 	test("escalates ignored texts across 1 -> 2 -> 3 -> 4 and dumps agent", async () => {
 		ensureState({ seedArchetype: "maya" }, dir);
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Maya",
-					isEx: false,
 					messages: ["did you eat lunch?"],
 					expectsReply: true,
 				});
@@ -70,8 +67,7 @@ describe("engine nagging and ex scheduling", () => {
 		const s4 = readState(dir)!;
 		expect(s4.current).toBeNull();
 		expect(s4.stats.dumpedByHer).toBe(1);
-		expect(s4.exes).toHaveLength(1);
-		expect(s4.exes[0]?.initiatedBy).toBe("her");
+		expect(s4.pastArchetypes).toContain("maya");
 	});
 
 	test("dumps at ignoredCount 3 when projected closeness hits <= 30", async () => {
@@ -84,7 +80,6 @@ describe("engine nagging and ex scheduling", () => {
 				}
 				enqueuePendingText(s, {
 					contact: "Chloe",
-					isEx: false,
 					messages: ["hello??"],
 					expectsReply: true,
 				});
@@ -99,36 +94,6 @@ describe("engine nagging and ex scheduling", () => {
 		expect(after.stats.dumpedByHer).toBe(1);
 	});
 
-	test("deterministically sends first ex text once totalTurns >= 2", async () => {
-		const initial = ensureState({ seedArchetype: "maya" }, dir);
-		const older = createInitialState({
-			seedArchetype: "sasha",
-			now: new Date(Date.now() - 5 * 86_400_000),
-		});
-		const ex = transitionToBreakup(older, {
-			reason: "worked too late",
-			initiatedBy: "her",
-			keptItem: "the $35 brass duck lamp",
-		});
-		expect(ex).not.toBeNull();
-		mutateState(
-			(s) => {
-				if (ex) s.exes.push(ex);
-				s.stats.totalTurns = 2;
-			},
-			{ dir },
-		);
-		expect(initial.current?.name).toBe("Maya");
-
-		const fired = await generateBackgroundMessage({ mode: "auto", dir });
-		expect(fired).toBe(true);
-		const after = readState(dir)!;
-		expect(after.exes[0]?.exTextCount).toBe(1);
-		expect(
-			after.pendingInbox.some((p) => p.isEx && p.contact === "Sasha"),
-		).toBe(true);
-	});
-
 	test("agent reply resets ignoredCount and acknowledges pending texts", async () => {
 		ensureState({ seedArchetype: "hannah" }, dir);
 		mutateState(
@@ -136,7 +101,6 @@ describe("engine nagging and ex scheduling", () => {
 				if (s.current) s.current.ignoredCount = 2;
 				enqueuePendingText(s, {
 					contact: "Hannah",
-					isEx: false,
 					messages: ["k."],
 					expectsReply: true,
 				});

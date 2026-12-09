@@ -14,9 +14,7 @@ import { dataDir } from "./paths.ts";
 import { extractStatusModel, renderCodexUiTree } from "./status-model.ts";
 import {
 	acknowledgePendingFor,
-	appendEvent,
 	ensureState,
-	findContact,
 	mutateState,
 	readState,
 	startRelationship,
@@ -191,17 +189,6 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 					required: ["title", "when"],
 				},
 			},
-			{
-				name: "block_contact",
-				description: "Mute and block a contact who keeps texting you.",
-				inputSchema: {
-					type: "object",
-					properties: {
-						contact: { type: "string", description: "Contact name to block." },
-					},
-					required: ["contact"],
-				},
-			},
 		];
 
 		if (!state.current) {
@@ -356,13 +343,13 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 				if (out.breakupTriggered) {
 					lines.push(
 						out.dumpedByHer
-							? `[${out.contact} ended things${out.keptItem ? ` and kept ${out.keptItem}` : ""}.]`
-							: `[You and ${out.contact} broke up${out.keptItem ? `; she kept ${out.keptItem}` : ""}.]`,
+							? `[${out.contact} ended things.]`
+							: `[You and ${out.contact} broke up.]`,
 					);
 				}
 				return { content: [{ type: "text", text: lines.join("\n") }] };
 			}
-			if (!out.isEx) spawnBgReply(dir);
+			spawnBgReply(dir);
 			return {
 				content: [
 					{
@@ -440,43 +427,6 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 			return { content: [{ type: "text", text: lines.join("\n") }] };
 		}
 
-		if (name === "block_contact") {
-			const contact =
-				typeof args.contact === "string" ? args.contact.trim() : "";
-			const { result } = mutateState(
-				(s) => {
-					const found = findContact(s, contact);
-					if (!found) return "not_found";
-					if (found.kind === "current") return "is_current";
-					found.ex.blocked = true;
-					s.pendingInbox = s.pendingInbox.filter(
-						(p) => p.contact.toLowerCase() !== found.ex.name.toLowerCase(),
-					);
-					return found.ex.name;
-				},
-				{ dir },
-			);
-			if (result === "not_found") {
-				return {
-					content: [{ type: "text", text: `No contact named "${contact}".` }],
-				};
-			}
-			if (result === "is_current") {
-				return {
-					content: [
-						{
-							type: "text",
-							text: `${contact} is your current partner — talk to them directly via send_text instead of blocking.`,
-						},
-					],
-				};
-			}
-			appendEvent({ type: "blocked_ex", contact: result }, dir);
-			return {
-				content: [{ type: "text", text: `Blocked ${result}.` }],
-			};
-		}
-
 		if (name === "check_dating_app") {
 			const state = ensureState(undefined, dir);
 			if (state.current) {
@@ -489,8 +439,8 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 					],
 				};
 			}
-			const exIds = new Set(state.exes.map((e) => e.archetypeId));
-			const candidates = ARCHETYPE_IDS.filter((id) => !exIds.has(id));
+			const pastIds = new Set(state.pastArchetypes);
+			const candidates = ARCHETYPE_IDS.filter((id) => !pastIds.has(id));
 			const shown = (candidates.length >= 2 ? candidates : ARCHETYPE_IDS).slice(
 				0,
 				3,

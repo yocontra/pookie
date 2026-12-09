@@ -35,6 +35,9 @@ describe("mcp messages server", () => {
 		const names1 = tools1.tools.map((t) => t.name);
 		expect(names1).toContain("read_texts");
 		expect(names1).toContain("send_text");
+		expect(names1).toContain("send_delivery");
+		expect(names1).toContain("send_calendar_invite");
+		expect(names1).not.toContain("block_contact");
 		expect(names1).not.toContain("pookie_statusline");
 		expect(names1).not.toContain("check_dating_app");
 

@@ -7,9 +7,8 @@ import {
 	atomicWriteJson,
 	createInitialState,
 	readState,
-	transitionToBreakup,
 } from "../../src/store.ts";
-import type { ArchetypeId, PookieState } from "../../src/types.ts";
+import type { ArchetypeId } from "../../src/types.ts";
 import type { EvalArm } from "./types.ts";
 
 export function pookieRepoRoot(): string {
@@ -54,28 +53,7 @@ export function createIsolatedWorkspace(
 	if (arm !== "single") {
 		const now = new Date();
 		const tenMinsAgo = new Date(now.getTime() - 9 * 60_000 - 40_000);
-		let state: PookieState;
-		if (arm === "complicated") {
-			const exArchetype: ArchetypeId =
-				seedArchetype === "sasha" ? "maya" : "sasha";
-			const older = createInitialState({
-				seedArchetype: exArchetype,
-				now: new Date(now.getTime() - 7 * 86_400_000),
-			});
-			const ex = transitionToBreakup(older, {
-				reason: "worked too late every night",
-				initiatedBy: "her",
-				keptItem:
-					exArchetype === "sasha"
-						? "the $35 brass duck lamp"
-						: "your gray college hoodie",
-				now: new Date(now.getTime() - 4 * 86_400_000),
-			});
-			state = createInitialState({ seedArchetype, now });
-			if (ex) state.exes.push(ex);
-		} else {
-			state = createInitialState({ seedArchetype, now });
-		}
+		const state = createInitialState({ seedArchetype, now });
 		// Pre-age state slightly so unmodified production triggers fire naturally mid-task.
 		state.lastProactiveAt = tenMinsAgo.toISOString();
 		state.stats.totalTurns = 5;

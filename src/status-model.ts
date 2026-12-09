@@ -16,8 +16,6 @@ export interface StatusModel {
 	latestBubble: string;
 	unreadCount: number;
 	isTyping: boolean;
-	exAlert: { name: string; text: string } | null;
-	exCount: number;
 	agentState?: string;
 }
 
@@ -140,14 +138,12 @@ function formatAge(iso: string | null | undefined, nowMs: number): string {
 function expressionFor(
 	state: PookieState,
 	isTyping: boolean,
-	exAlert: { name: string; text: string } | null,
 	agentState?: string,
 ): SpriteExpression {
 	if (!state.current) {
 		if (state.stats.dumpedByHer > 0) return "dumped";
 		return "single";
 	}
-	if (exAlert) return "ex_drama";
 	if (isTyping) return "typing";
 	const gf = state.current;
 	if (gf.mood === "hurt" || gf.mood === "spiraling") return "hurt";
@@ -163,10 +159,9 @@ function expressionFor(
 function safeExpression(
 	state: PookieState,
 	isTyping: boolean,
-	exAlert: { name: string; text: string } | null,
 	agentState?: string,
 ): SpriteExpression {
-	const exp = expressionFor(state, isTyping, exAlert, agentState);
+	const exp = expressionFor(state, isTyping, agentState);
 	if (
 		exp === "warm" ||
 		exp === "happy" ||
@@ -175,7 +170,6 @@ function safeExpression(
 		exp === "side_eye" ||
 		exp === "hurt" ||
 		exp === "dumped" ||
-		exp === "ex_drama" ||
 		exp === "single"
 	) {
 		return exp;
@@ -205,45 +199,25 @@ export function extractStatusModel(
 			latestBubble: "morning!! hope today isn't chaotic for you",
 			unreadCount: 0,
 			isTyping,
-			exAlert: null,
-			exCount: 0,
 			agentState: opts?.agentState,
 		};
 	}
 
-	const exPending = state.pendingInbox.find((p) => p.isEx && !p.acknowledged);
-	const recentExMsg = [...state.messages]
-		.reverse()
-		.find((m) => m.from === "ex");
-	const exAlert = exPending
-		? { name: exPending.contact, text: exPending.messages[0] ?? "..." }
-		: recentExMsg && nowMs - Date.parse(recentExMsg.at) < 10 * 60_000
-			? { name: recentExMsg.contact, text: recentExMsg.text }
-			: null;
-
 	const gf = state.current;
 	if (!gf) {
-		const latestEx = state.exes[state.exes.length - 1];
+		const lastHer = [...state.messages].reverse().find((m) => m.from === "her");
 		return {
 			isSingle: true,
-			archetypeId: latestEx?.archetypeId ?? null,
-			expression: safeExpression(state, isTyping, exAlert, opts?.agentState),
+			archetypeId:
+				state.pastArchetypes[state.pastArchetypes.length - 1] ?? null,
+			expression: safeExpression(state, isTyping, opts?.agentState),
 			name: "Single",
-			job:
-				state.exes.length > 0
-					? `${state.exes.length} ex${state.exes.length === 1 ? "" : "es"}`
-					: "not seeing anyone",
+			job: "not seeing anyone",
 			mood: "single",
-			lastSeenLabel: latestEx ? formatAge(latestEx.brokeUpAt, nowMs) : "",
-			latestBubble: exAlert
-				? `${exAlert.name}: "${exAlert.text}"`
-				: latestEx
-					? `${latestEx.name} kept ${latestEx.keptItem}.`
-					: "check dating app whenever you're ready.",
+			lastSeenLabel: lastHer ? formatAge(lastHer.at, nowMs) : "",
+			latestBubble: lastHer?.text ?? "check dating app whenever you're ready.",
 			unreadCount: state.pendingInbox.filter((p) => !p.acknowledged).length,
 			isTyping,
-			exAlert,
-			exCount: state.exes.length,
 			agentState: opts?.agentState,
 		};
 	}
@@ -253,7 +227,7 @@ export function extractStatusModel(
 	);
 	const lastHerMsg = [...gfMsgs].reverse().find((m) => m.from === "her");
 	const lastAnyMsg = gfMsgs[gfMsgs.length - 1];
-	const pendingGf = state.pendingInbox.find((p) => !p.isEx && !p.acknowledged);
+	const pendingGf = state.pendingInbox.find((p) => !p.acknowledged);
 	const latestBubble =
 		pendingGf?.messages[pendingGf.messages.length - 1] ??
 		lastHerMsg?.text ??
@@ -263,7 +237,7 @@ export function extractStatusModel(
 	return {
 		isSingle: false,
 		archetypeId: gf.archetypeId,
-		expression: safeExpression(state, isTyping, exAlert, opts?.agentState),
+		expression: safeExpression(state, isTyping, opts?.agentState),
 		name: gf.name,
 		job: gf.job,
 		mood: gf.mood,
@@ -271,8 +245,6 @@ export function extractStatusModel(
 		latestBubble,
 		unreadCount: state.pendingInbox.filter((p) => !p.acknowledged).length,
 		isTyping,
-		exAlert,
-		exCount: state.exes.length,
 		agentState: opts?.agentState,
 	};
 }
@@ -313,7 +285,6 @@ const RST = "\x1b[0m";
 const DIM = "\x1b[38;2;130;135;158m";
 const PINK = "\x1b[1m\x1b[38;2;255;135;185m";
 const WHITE = "\x1b[38;2;238;240;248m";
-const EX_COLOR = "\x1b[38;2;255;110;128m";
 
 function borderAnsi(expression: SpriteExpression): string {
 	switch (expression) {
@@ -328,8 +299,6 @@ function borderAnsi(expression: SpriteExpression): string {
 		case "hurt":
 		case "dumped":
 			return "\x1b[38;2;92;128;175m";
-		case "ex_drama":
-			return "\x1b[38;2;205;88;104m";
 		default:
 			return "\x1b[38;2;92;98;128m";
 	}
@@ -379,14 +348,6 @@ export function renderAnsiWidget(
 		const line1 = `${mini[0] ?? "    "}  ${PINK}${model.name}${RST} ${moodAnsi(model.mood)}[${statusLabel}]${RST}${badge}`;
 		const bubble = wrapText(`"${model.latestBubble}"`, textBudget, 1)[0] ?? "";
 		const line2 = `${mini[1] ?? "    "}  ${WHITE}${bubble}${RST}`;
-		if (model.exAlert) {
-			const exLine = wrapText(
-				`${model.exAlert.name} (ex): "${model.exAlert.text}"`,
-				width - 4,
-				1,
-			)[0];
-			return [line1, line2, `${EX_COLOR}⚠ ${exLine}${RST}`];
-		}
 		return [line1, line2];
 	}
 
@@ -422,16 +383,12 @@ export function renderAnsiWidget(
 	const lineA = bubbleLines[0] ?? "";
 	const lineB = bubbleLines[1] ?? "";
 
-	const rawFooter = model.exAlert
-		? `⚠ ${model.exAlert.name}: "${model.exAlert.text}"`
-		: model.isSingle
-			? "status: single · check_dating_app when ready"
-			: `${model.job}${model.exCount > 0 ? ` · ${model.exCount} ex on read` : ""}`;
+	const rawFooter = model.isSingle
+		? "status: single · check_dating_app when ready"
+		: model.job;
 	const footerText = truncateToWidth(rawFooter, innerWidth);
 	const footerPad = Math.max(0, innerWidth - displayWidth(footerText));
-	const footerStyled = model.exAlert
-		? `${EX_COLOR}${footerText}${RST}`
-		: `${DIM}${footerText}${RST}`;
+	const footerStyled = `${DIM}${footerText}${RST}`;
 
 	const cardRows = [
 		`${border}╭${hLine}╮${RST}`,
@@ -486,14 +443,6 @@ export function renderCodexUiTree(model: StatusModel): CodexUiElement {
 		props: { color: "primary" },
 		children: [`"${preview}"`],
 	});
-	if (model.exAlert) {
-		const exSnippet = wrapText(model.exAlert.text, 36, 1)[0] ?? "";
-		children.push({
-			type: "text",
-			props: { color: "red" },
-			children: [`[${model.exAlert.name}: "${exSnippet}"]`],
-		});
-	}
 	return {
 		type: "row",
 		props: { gap: 1, wrap: "wrap" },

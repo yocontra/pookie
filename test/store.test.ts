@@ -68,7 +68,6 @@ describe("store", () => {
 			(s) => {
 				enqueuePendingText(s, {
 					contact: "Sasha",
-					isEx: false,
 					messages: ["EMERGENCY brass duck lamp"],
 					expectsReply: true,
 				});
@@ -99,21 +98,18 @@ describe("store", () => {
 		expect(state.pendingInbox.length).toBe(0);
 	});
 
-	test("breakup moves girlfriend to exes and startRelationship picks someone new", () => {
+	test("breakup moves archetype to pastArchetypes and startRelationship picks someone new", () => {
 		ensureState({ seedArchetype: "maya" }, dir);
 		const { state: afterBreakup } = mutateState(
 			(s) =>
 				transitionToBreakup(s, {
 					reason: "Talked like HR",
 					initiatedBy: "her",
-					keptItem: "your gray college hoodie",
 				}),
 			{ dir },
 		);
 		expect(afterBreakup.current).toBeNull();
-		expect(afterBreakup.exes.length).toBe(1);
-		expect(afterBreakup.exes[0]?.name).toBe("Maya");
-		expect(afterBreakup.exes[0]?.keptItem).toBe("your gray college hoodie");
+		expect(afterBreakup.pastArchetypes).toEqual(["maya"]);
 		expect(afterBreakup.stats.dumpedByHer).toBe(1);
 
 		const { state: afterNew } = mutateState((s) => startRelationship(s), {

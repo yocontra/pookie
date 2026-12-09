@@ -72,7 +72,7 @@ export async function runDoctor(
 
 	const state = readState(dir);
 	console.log(
-		`• data dir: ${dir}${state?.current ? ` (partner: ${state.current.name}, mood: ${state.current.mood}, exes: ${state.exes.length})` : state ? ` (single, exes: ${state.exes.length})` : " (uninitialized)"}`,
+		`• data dir: ${dir}${state?.current ? ` (partner: ${state.current.name}, mood: ${state.current.mood})` : state ? " (single)" : " (uninitialized)"}`,
 	);
 
 	const sideB = detectSideBStatus(home);

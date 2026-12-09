@@ -1,14 +1,12 @@
-import { getArchetype } from "./archetypes.ts";
 import { generateSideB } from "./llm.ts";
+import { getPookieMode, isSupportiveMode } from "./mode.ts";
 import { dataDir } from "./paths.ts";
 import {
 	type AgentAction,
-	buildExPrompt,
 	buildProactivePrompt,
 	buildReplyPrompt,
 	detectBreakupIntent,
 	detectHrSpeak,
-	offlineFallbackEx,
 	offlineFallbackProactive,
 	offlineFallbackReply,
 	type ProactiveTrigger,
@@ -26,23 +24,16 @@ import {
 	readState,
 	transitionToBreakup,
 } from "./store.ts";
-import type {
-	ExGirlfriend,
-	Girlfriend,
-	PookieState,
-	SideBResponse,
-} from "./types.ts";
+import type { Girlfriend, PookieState, SideBResponse } from "./types.ts";
 
 export interface AgentActionOutcome {
 	deliveredAt: string;
 	contact: string;
-	isEx: boolean;
 	replyMessages: string[] | null;
 	expectsReply?: boolean;
 	breakupTriggered: boolean;
 	relationshipChanged: boolean;
 	dumpedByHer: boolean;
-	keptItem?: string;
 }
 
 function clampCloseness(n: number): number {
@@ -70,14 +61,6 @@ export function buildRelationshipSummary(state: PookieState): string {
 	} else {
 		parts.push("Currently single (check_dating_app available).");
 	}
-	const unblockedExes = state.exes.filter((e) => !e.blocked);
-	if (unblockedExes.length > 0) {
-		const exStr = unblockedExes
-			.slice(-2)
-			.map((e) => `${e.name} (kept ${e.keptItem})`)
-			.join(", ");
-		parts.push(`Past: ${exStr}.`);
-	}
 	return parts.join(" ");
 }
 
@@ -94,21 +77,6 @@ async function resolveGfReply(
 		if (parsed) return parsed;
 	}
 	return offlineFallbackReply(state, gf, action);
-}
-
-async function resolveExReply(
-	state: PookieState,
-	ex: ExGirlfriend,
-	trigger: { kind: "random" | "entanglement" | "reply"; message?: string },
-	now: Date,
-): Promise<SideBResponse> {
-	const req = buildExPrompt(state, ex, trigger, now);
-	const raw = await generateSideB(req);
-	if (raw) {
-		const parsed = parseSideBResponse(raw.text, "icy");
-		if (parsed) return parsed;
-	}
-	return offlineFallbackEx(state, ex);
 }
 
 export async function handleAgentAction(
@@ -128,38 +96,6 @@ export async function handleAgentAction(
 					? { kind: "current" as const, gf: state.current }
 					: null;
 			if (!target) return { missing: true as const };
-
-			if (target.kind === "ex") {
-				const ex = target.ex;
-				const text =
-					action.type === "text"
-						? action.message
-						: action.type === "delivery"
-							? `Sent ${action.item}${action.note ? `: "${action.note}"` : ""}`
-							: `Invited to ${action.title} (${action.when})`;
-				state.messages.push({
-					id: newId("msg"),
-					contact: ex.name,
-					from: "agent",
-					text,
-					at: nowIso,
-					kind:
-						action.type === "text"
-							? "text"
-							: action.type === "delivery"
-								? "delivery"
-								: "invite",
-					harness: action.harness,
-				});
-				acknowledgePendingFor(state, ex.name);
-				state.stats.textsSent++;
-				return {
-					missing: false as const,
-					isEx: true as const,
-					contact: ex.name,
-					exId: ex.id,
-				};
-			}
 
 			const gf = target.gf;
 			const kind =
@@ -211,7 +147,6 @@ export async function handleAgentAction(
 
 			return {
 				missing: false as const,
-				isEx: false as const,
 				contact: gf.name,
 				gfId: gf.id,
 			};
@@ -223,7 +158,6 @@ export async function handleAgentAction(
 		return {
 			deliveredAt: formatClock(now),
 			contact: opts?.to ?? "",
-			isEx: false,
 			replyMessages: null,
 			breakupTriggered: false,
 			relationshipChanged: false,
@@ -235,7 +169,6 @@ export async function handleAgentAction(
 		{
 			type: `agent_${action.type}`,
 			contact: step1.result.contact,
-			isEx: step1.result.isEx,
 			harness: action.harness ?? null,
 		},
 		dir,
@@ -255,62 +188,7 @@ export async function handleAgentAction(
 		return {
 			deliveredAt: formatClock(now),
 			contact: step1.result.contact,
-			isEx: step1.result.isEx,
 			replyMessages: null,
-			breakupTriggered: false,
-			relationshipChanged: false,
-			dumpedByHer: false,
-		};
-	}
-
-	if (step1.result.isEx) {
-		const ex = step1.state.exes.find((e) => e.id === step1.result.exId);
-		if (!ex || ex.blocked) {
-			return {
-				deliveredAt: formatClock(now),
-				contact: step1.result.contact,
-				isEx: true,
-				replyMessages: null,
-				breakupTriggered: false,
-				relationshipChanged: false,
-				dumpedByHer: false,
-			};
-		}
-		const resp = await resolveExReply(
-			step1.state,
-			ex,
-			{
-				kind: "reply",
-				message: action.type === "text" ? action.message : action.type,
-			},
-			now,
-		);
-		mutateState(
-			(fresh) => {
-				const sameEx = fresh.exes.find((e) => e.id === ex.id);
-				if (!sameEx || sameEx.blocked) return;
-				const at = new Date().toISOString();
-				for (const msg of resp.messages) {
-					fresh.messages.push({
-						id: newId("msg"),
-						contact: sameEx.name,
-						from: "ex",
-						text: msg,
-						at,
-						kind: "text",
-					});
-					fresh.stats.textsReceived++;
-				}
-				sameEx.lastExTextAt = at;
-				sameEx.exTextCount++;
-			},
-			{ dir },
-		);
-		return {
-			deliveredAt: formatClock(now),
-			contact: ex.name,
-			isEx: true,
-			replyMessages: resp.messages,
 			breakupTriggered: false,
 			relationshipChanged: false,
 			dumpedByHer: false,
@@ -352,20 +230,18 @@ export async function handleAgentAction(
 			) {
 				const initiatedBy =
 					resp.breakupState === "she_dumped_you" ? "her" : "agent";
-				const ex = transitionToBreakup(fresh, {
+				transitionToBreakup(fresh, {
 					reason:
 						action.type === "text"
 							? action.message.slice(0, 120)
 							: "Ended relationship",
 					initiatedBy,
-					keptItem: resp.keptItemOnBreakup,
 					now,
 				});
 				return {
 					applied: true as const,
 					breakupTriggered: true,
 					dumpedByHer: initiatedBy === "her",
-					keptItem: ex?.keptItem,
 				};
 			}
 			return {
@@ -382,7 +258,6 @@ export async function handleAgentAction(
 			{
 				type: step2.result.dumpedByHer ? "dumped_by_her" : "breakup",
 				contact: step1.result.contact,
-				keptItem: step2.result.keptItem ?? null,
 			},
 			dir,
 		);
@@ -391,7 +266,6 @@ export async function handleAgentAction(
 	return {
 		deliveredAt: formatClock(now),
 		contact: step1.result.contact,
-		isEx: false,
 		replyMessages: step2.result.applied ? resp.messages : null,
 		expectsReply:
 			step2.result.applied && !step2.result.breakupTriggered
@@ -400,7 +274,6 @@ export async function handleAgentAction(
 		breakupTriggered: step2.result.breakupTriggered,
 		relationshipChanged: step2.result.breakupTriggered,
 		dumpedByHer: step2.result.dumpedByHer,
-		keptItem: step2.result.keptItem,
 	};
 }
 
@@ -461,14 +334,12 @@ export async function generateBackgroundMessage(opts?: {
 						reason: "Talked like an assistant / tension",
 						initiatedBy:
 							resp.breakupState === "she_dumped_you" ? "her" : "agent",
-						keptItem: resp.keptItemOnBreakup,
 						now,
 					});
 					enqueuePendingText(
 						fresh,
 						{
 							contact: target.name,
-							isEx: true,
 							messages: resp.messages,
 							expectsReply: false,
 						},
@@ -481,7 +352,6 @@ export async function generateBackgroundMessage(opts?: {
 					fresh,
 					{
 						contact: target.name,
-						isEx: false,
 						messages: resp.messages,
 						expectsReply: resp.expectsReply,
 					},
@@ -494,80 +364,16 @@ export async function generateBackgroundMessage(opts?: {
 		return result;
 	}
 
-	// Check if an unblocked ex should chime in occasionally (and always fire once on turn 2+).
-	const unblockedExes = state.exes.filter((e) => !e.blocked);
-	const firstUnpingedEx =
-		state.stats.totalTurns >= 2
-			? unblockedExes.find((e) => e.exTextCount === 0)
-			: undefined;
-	const ex =
-		firstUnpingedEx ??
-		(unblockedExes.length > 0 &&
-		state.stats.totalTurns >= 3 &&
-		(state.current === null || Math.random() < 0.25)
-			? unblockedExes[unblockedExes.length - 1]
-			: undefined);
-	if (ex) {
-		const msSinceEx = ex.lastExTextAt
-			? now.getTime() - Date.parse(ex.lastExTextAt)
-			: Number.POSITIVE_INFINITY;
-		if (firstUnpingedEx || msSinceEx > 15 * 60_000) {
-			const resp = await resolveExReply(
-				state,
-				ex,
-				{
-					kind:
-						state.current && state.current.recentGifts.length > 0
-							? "entanglement"
-							: "random",
-				},
-				now,
-			);
-			const { result } = mutateState(
-				(fresh) => {
-					const sameEx = fresh.exes.find((e) => e.id === ex.id);
-					if (!sameEx || sameEx.blocked) return false;
-					const at = now.toISOString();
-					for (const msg of resp.messages) {
-						fresh.messages.push({
-							id: newId("msg"),
-							contact: sameEx.name,
-							from: "ex",
-							text: msg,
-							at,
-							kind: "text",
-						});
-						fresh.stats.textsReceived++;
-					}
-					sameEx.lastExTextAt = at;
-					sameEx.exTextCount++;
-					enqueuePendingText(
-						fresh,
-						{
-							contact: sameEx.name,
-							isEx: true,
-							messages: resp.messages,
-							expectsReply: false,
-						},
-						now,
-					);
-					return true;
-				},
-				{ dir },
-			);
-			if (result) {
-				appendEvent({ type: "ex_text", contact: ex.name }, dir);
-				return true;
-			}
-		}
-	}
-
 	if (!state.current) return false;
+	const mode = getPookieMode();
+	const supportive = isSupportiveMode(mode);
 	const gf = state.current;
 	const expectedId = gf.id;
-	const hasUnansweredFromGf = state.pendingInbox.some(
-		(p) => !p.acknowledged && p.expectsReply && p.contact === gf.name,
-	);
+	const hasUnansweredFromGf =
+		!supportive &&
+		state.pendingInbox.some(
+			(p) => !p.acknowledged && p.expectsReply && p.contact === gf.name,
+		);
 	const nextIgnoredCount = hasUnansweredFromGf
 		? gf.ignoredCount + 1
 		: gf.ignoredCount;
@@ -579,9 +385,9 @@ export async function generateBackgroundMessage(opts?: {
 		: gf;
 
 	const trigger: ProactiveTrigger =
-		hasUnansweredFromGf && nextIgnoredCount >= 1
+		!supportive && hasUnansweredFromGf && nextIgnoredCount >= 1
 			? { kind: "ignored", count: nextIgnoredCount }
-			: gf.ignoredCount >= 2
+			: !supportive && gf.ignoredCount >= 2
 				? { kind: "ignored", count: gf.ignoredCount }
 				: state.stats.consecutiveTestFailures >= 3
 					? { kind: "error_streak", count: state.stats.consecutiveTestFailures }
@@ -589,18 +395,19 @@ export async function generateBackgroundMessage(opts?: {
 						? { kind: "commit" }
 						: { kind: "midday" };
 
-	const req = buildProactivePrompt(state, gfForPrompt, trigger, now);
+	const req = buildProactivePrompt(state, gfForPrompt, trigger, now, mode);
 	const raw = await generateSideB(req);
 	let resp =
 		(raw ? parseSideBResponse(raw.text, gfForPrompt.mood) : null) ??
-		offlineFallbackProactive(state, gfForPrompt, trigger, now);
+		offlineFallbackProactive(state, gfForPrompt, trigger, now, mode);
 	if (
+		!supportive &&
 		trigger.kind === "ignored" &&
 		(trigger.count >= 4 ||
 			(trigger.count >= 3 && gfForPrompt.closeness <= 30)) &&
 		resp.breakupState !== "she_dumped_you"
 	) {
-		resp = offlineFallbackProactive(state, gfForPrompt, trigger, now);
+		resp = offlineFallbackProactive(state, gfForPrompt, trigger, now, mode);
 	}
 
 	const { result } = mutateState(
@@ -630,18 +437,15 @@ export async function generateBackgroundMessage(opts?: {
 			fresh.recentTopics.push(resp.messages[0]?.slice(0, 60) ?? "check-in");
 
 			if (resp.breakupState === "she_dumped_you") {
-				const profile = getArchetype(target.archetypeId);
 				transitionToBreakup(fresh, {
 					reason: "Ignored too long",
 					initiatedBy: "her",
-					keptItem: resp.keptItemOnBreakup ?? profile.keptItemPool[0],
 					now,
 				});
 				enqueuePendingText(
 					fresh,
 					{
 						contact: target.name,
-						isEx: true,
 						messages: resp.messages,
 						expectsReply: false,
 					},
@@ -654,7 +458,6 @@ export async function generateBackgroundMessage(opts?: {
 				fresh,
 				{
 					contact: target.name,
-					isEx: false,
 					messages: resp.messages,
 					expectsReply: resp.expectsReply,
 				},

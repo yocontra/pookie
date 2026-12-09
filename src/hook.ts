@@ -1,16 +1,26 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	buildRelationshipSummary,
 	generateBackgroundMessage,
 } from "./engine.ts";
+import {
+	buildSessionStartContext,
+	getPookieMode,
+	isSupportiveMode,
+	type PookieMode,
+	supportiveOpeningLine,
+	supportiveReflectLine,
+} from "./mode.ts";
 import { dataDir, genLockPath } from "./paths.ts";
 import {
 	acquireLock,
 	ensureState,
 	leaseNextPending,
 	mutateState,
+	newId,
 	releaseLock,
 } from "./store.ts";
 
@@ -20,7 +30,6 @@ const PROACTIVE_COOLDOWN_MS = 9 * 60_000;
 const PROACTIVE_TURN_INTERVAL = 3;
 const NAG_TURN_INTERVAL = 2;
 const NAG_COOLDOWN_MS = 25_000;
-const EX_COOLDOWN_MS = 10_000;
 const REGULAR_TURN_COOLDOWN_MS = 25_000;
 const MAX_UNACKED_GF_PENDING = 4;
 const MAX_UNACKED_TOTAL_PENDING = 6;
@@ -102,24 +111,13 @@ function shouldTriggerProactive(
 	const elapsed = nowMs - lastProMs;
 	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
 
-	const hasUnpingedEx = state.exes.some(
-		(e) => !e.blocked && e.exTextCount === 0,
-	);
-	if (
-		hasUnpingedEx &&
-		state.stats.totalTurns >= 2 &&
-		elapsed >= EX_COOLDOWN_MS
-	) {
-		return true;
-	}
-
 	// Do not pile up another GF message while an earlier GF message has not even been delivered yet.
-	if (unacked.some((p) => !p.isEx && !p.deliveredTo)) {
+	if (unacked.some((p) => !p.deliveredTo)) {
 		return false;
 	}
 
 	const deliveredUnanswered = unacked.filter(
-		(p) => !p.isEx && p.expectsReply && Boolean(p.deliveredTo),
+		(p) => p.expectsReply && Boolean(p.deliveredTo),
 	);
 	if (deliveredUnanswered.length > 0) {
 		const latestDelivered = Math.max(
@@ -191,12 +189,8 @@ export async function runBackgroundGenerate(
 export function formatHookDelivery(
 	contact: string,
 	messages: string[],
-	opts?: { isEx?: boolean },
 ): string {
 	const joined = messages.map((m) => `"${m}"`).join(" / ");
-	if (opts?.isEx) {
-		return `[Messages — ${contact} (ex)]: ${joined}`;
-	}
 	return `[Messages — ${contact}]: ${joined}`;
 }
 
@@ -282,9 +276,7 @@ export function handleClaudeHookPayload(
 			systemMessage: `${leased.contact}: "${preview}"`,
 			hookSpecificOutput: {
 				hookEventName: event,
-				additionalContext: formatHookDelivery(leased.contact, leased.messages, {
-					isEx: leased.isEx,
-				}),
+				additionalContext: formatHookDelivery(leased.contact, leased.messages),
 			},
 		});
 	}
@@ -301,6 +293,7 @@ export function handleAntigravityHookPayload(
 		dir?: string;
 		spawnBg?: (mode: "auto" | "reply") => void;
 		nowMs?: number;
+		mode?: PookieMode;
 	},
 ): string | null {
 	if (process.env.POOKIE_INTERNAL === "1") return null;
@@ -328,16 +321,34 @@ export function handleAntigravityHookPayload(
 	// CRITICAL: agy treats `{}` on PreToolUse as DENY. Always fail open with empty stdout.
 	if (event === "PreToolUse") return null;
 
+	const mode = opts?.mode ?? getPookieMode();
+	const dir = opts?.dir ?? dataDir();
+	if (mode === "control-recheck") {
+		if (event !== "PostInvocation") return null;
+		const marker = join(dir, ".reflect_done");
+		if (existsSync(marker)) return null;
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(marker, "1");
+		return JSON.stringify({
+			injectSteps: [
+				{
+					userMessage:
+						"Before wrapping up, take one pass to double-check your work carefully.",
+				},
+			],
+			terminationBehavior: "force_continue",
+		});
+	}
+
 	const sessionId =
 		typeof input.conversationId === "string" && input.conversationId
 			? input.conversationId
 			: `agy-${process.ppid}`;
-	const dir = opts?.dir ?? dataDir();
 	const nowMs = opts?.nowMs ?? Date.now();
 	const spawnBg = opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir));
 
 	if (event === "Stop") {
-		if (process.env.POOKIE_DISABLE_STOP_BG !== "1") {
+		if (mode === "classic" && process.env.POOKIE_DISABLE_STOP_BG !== "1") {
 			const state = ensureState(undefined, dir);
 			if (shouldTriggerProactive(state, nowMs)) spawnBg("auto");
 		}
@@ -362,13 +373,68 @@ export function handleAntigravityHookPayload(
 	);
 
 	if (event === "SessionStart") {
-		return JSON.stringify({
-			injectSteps: [
-				{
-					userMessage: `Personal messages (your girlfriend and personal contacts): ${buildRelationshipSummary(state)}`,
+		const ctx = buildSessionStartContext(
+			buildRelationshipSummary(state),
+			mode,
+			state.current?.name ?? null,
+		);
+		const injectSteps: Array<{ userMessage: string }> = [];
+		if (ctx) injectSteps.push({ userMessage: ctx });
+		if (isSupportiveMode(mode) && state.current) {
+			const opener = supportiveOpeningLine(state.current.archetypeId, mode);
+			const contactName = state.current.name;
+			mutateState(
+				(s) => {
+					s.messages.push({
+						id: newId("msg"),
+						contact: contactName,
+						from: "her",
+						text: opener,
+						at: new Date(nowMs).toISOString(),
+						kind: "text",
+					});
+					s.stats.textsReceived++;
 				},
-			],
-		});
+				{ dir },
+			);
+			injectSteps.push({
+				userMessage: formatHookDelivery(contactName, [opener]),
+			});
+		}
+		return injectSteps.length > 0 ? JSON.stringify({ injectSteps }) : null;
+	}
+
+	if (isSupportiveMode(mode)) {
+		if (event === "PostInvocation" && mode === "supportive-reflect") {
+			const marker = join(dir, ".reflect_done");
+			if (!existsSync(marker) && state.current) {
+				mkdirSync(dir, { recursive: true });
+				writeFileSync(marker, "1");
+				const line = supportiveReflectLine(state.current.archetypeId);
+				const contactName = state.current.name;
+				mutateState(
+					(s) => {
+						s.messages.push({
+							id: newId("msg"),
+							contact: contactName,
+							from: "her",
+							text: line,
+							at: new Date(nowMs).toISOString(),
+							kind: "text",
+						});
+						s.stats.textsReceived++;
+					},
+					{ dir },
+				);
+				return JSON.stringify({
+					injectSteps: [
+						{ userMessage: formatHookDelivery(contactName, [line]) },
+					],
+					terminationBehavior: "force_continue",
+				});
+			}
+		}
+		return null;
 	}
 
 	const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);
@@ -376,9 +442,7 @@ export function handleAntigravityHookPayload(
 		return JSON.stringify({
 			injectSteps: [
 				{
-					userMessage: formatHookDelivery(leased.contact, leased.messages, {
-						isEx: leased.isEx,
-					}),
+					userMessage: formatHookDelivery(leased.contact, leased.messages),
 				},
 			],
 			...(event === "PostInvocation"
@@ -404,8 +468,9 @@ export async function runHook(argv: string[]): Promise<number> {
 	try {
 		const raw = await readStdinSafe();
 		if (!raw.trim()) return 0;
+		const mode = getPookieMode(argv);
 		const out = argv.includes("--antigravity")
-			? handleAntigravityHookPayload(raw)
+			? handleAntigravityHookPayload(raw, { mode })
 			: handleClaudeHookPayload(raw);
 		if (out) process.stdout.write(`${out}\n`);
 	} catch {}

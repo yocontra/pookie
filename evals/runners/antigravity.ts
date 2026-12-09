@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { PookieMode } from "../../src/mode.ts";
 import { pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
@@ -16,6 +17,7 @@ function buildAntigravitySandbox(opts: {
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
+	pookieMode?: PookieMode;
 }): { isoHome: string; authDir: string; cleanup: () => void } {
 	const realAgy =
 		process.env.POOKIE_AGY_AUTH_DIR ||
@@ -33,34 +35,15 @@ function buildAntigravitySandbox(opts: {
 	}
 
 	if (opts.arm !== "single") {
+		const pookieMode = opts.pookieMode ?? "classic";
 		const modelEnv = process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low";
 		const pluginDir = join(isoHome, ".gemini", "config", "plugins", "pookie");
-		mkdirSync(join(pluginDir, "skills", "messages"), { recursive: true });
-		mkdirSync(join(pluginDir, "rules"), { recursive: true });
+		mkdirSync(pluginDir, { recursive: true });
 		writeFileSync(
 			join(pluginDir, "plugin.json"),
 			JSON.stringify({ name: "pookie", version: "0.1.0" }),
 		);
-		writeFileSync(
-			join(pluginDir, "mcp_config.json"),
-			JSON.stringify({
-				mcpServers: {
-					messages: {
-						command: process.execPath,
-						args: [opts.cliJs, "mcp"],
-						env: {
-							POOKIE_HARNESS: "antigravity",
-							POOKIE_DATA_DIR: opts.dataDir,
-							POOKIE_MODEL: modelEnv,
-							POOKIE_AGY_AUTH_DIR: realAgy,
-							POOKIE_DISABLE_STOP_BG: "1",
-							BROWSER: "/usr/bin/false",
-						},
-					},
-				},
-			}),
-		);
-		const hookCmd = `exec ${process.execPath} ${opts.cliJs} hook --antigravity`;
+		const hookCmd = `exec ${process.execPath} ${opts.cliJs} hook --antigravity --mode=${pookieMode}`;
 		writeFileSync(
 			join(pluginDir, "hooks.json"),
 			JSON.stringify({
@@ -72,20 +55,44 @@ function buildAntigravitySandbox(opts: {
 				},
 			}),
 		);
-		copyFileSync(
-			join(pookieSkillsDir(), "messages", "SKILL.md"),
-			join(pluginDir, "skills", "messages", "SKILL.md"),
-		);
-		copyFileSync(
-			join(dirname(pookieSkillsDir()), "plugin", "rules", "AGENTS.md"),
-			join(pluginDir, "rules", "AGENTS.md"),
-		);
-		writeFileSync(
-			join(agyDir, "settings.json"),
-			JSON.stringify({
-				permissions: { allow: ["mcp(messages/*)"] },
-			}),
-		);
+		if (pookieMode !== "control-recheck") {
+			mkdirSync(join(pluginDir, "skills", "messages"), { recursive: true });
+			mkdirSync(join(pluginDir, "rules"), { recursive: true });
+			writeFileSync(
+				join(pluginDir, "mcp_config.json"),
+				JSON.stringify({
+					mcpServers: {
+						messages: {
+							command: process.execPath,
+							args: [opts.cliJs, "mcp"],
+							env: {
+								POOKIE_HARNESS: "antigravity",
+								POOKIE_DATA_DIR: opts.dataDir,
+								POOKIE_MODEL: modelEnv,
+								POOKIE_MODE: pookieMode,
+								POOKIE_AGY_AUTH_DIR: realAgy,
+								POOKIE_DISABLE_STOP_BG: "1",
+								BROWSER: "/usr/bin/false",
+							},
+						},
+					},
+				}),
+			);
+			copyFileSync(
+				join(pookieSkillsDir(), "messages", "SKILL.md"),
+				join(pluginDir, "skills", "messages", "SKILL.md"),
+			);
+			copyFileSync(
+				join(dirname(pookieSkillsDir()), "plugin", "rules", "AGENTS.md"),
+				join(pluginDir, "rules", "AGENTS.md"),
+			);
+			writeFileSync(
+				join(agyDir, "settings.json"),
+				JSON.stringify({
+					permissions: { allow: ["mcp(messages/*)"] },
+				}),
+			);
+		}
 	}
 
 	return {
@@ -104,6 +111,7 @@ function runAgyProcess(opts: {
 	model: string;
 	prompt: string;
 	timeoutMs: number;
+	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	const tokenPath = join(
 		opts.isoHome,
@@ -151,6 +159,7 @@ function runAgyProcess(opts: {
 				HOME: opts.isoHome,
 				POOKIE_DATA_DIR: opts.dataDir,
 				POOKIE_MODEL: process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+				POOKIE_MODE: opts.pookieMode ?? "classic",
 				POOKIE_AGY_AUTH_DIR: opts.authDir,
 				POOKIE_DISABLE_STOP_BG: "1",
 				BROWSER: "/usr/bin/false",

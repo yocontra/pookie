@@ -1,8 +1,8 @@
 import { type ArchetypeProfile, getArchetype } from "./archetypes.ts";
 import type { LlmRequest } from "./llm.ts";
+import { isSupportiveMode, type PookieMode } from "./mode.ts";
 import type {
 	BreakupState,
-	ExGirlfriend,
 	Girlfriend,
 	MemoryUpdate,
 	Mood,
@@ -145,8 +145,7 @@ const JSON_CONTRACT = `Return ONLY JSON with this exact shape:
   "closenessDelta": 0,
   "expectsReply": true,
   "memoryUpdate": null,
-  "breakupState": "none|tension|confirmed|she_dumped_you",
-  "keptItemOnBreakup": null
+  "breakupState": "none|tension|confirmed|she_dumped_you"
 }
 Rules for fields:
 - closenessDelta: integer between -12 and +8.
@@ -197,7 +196,7 @@ export function buildReplyPrompt(
 	if (breakupFlag) {
 		cues.push(
 			gf.pendingBreakupTension
-				? "Partner is confirming a breakup. Respond authentically in character, set breakupState='confirmed', and pick one small item of theirs you're keeping in keptItemOnBreakup."
+				? "Partner is confirming a breakup. Respond authentically in character and set breakupState='confirmed'."
 				: "Partner appears to be initiating a breakup. React honestly with hurt/pride; set breakupState='confirmed' if unambiguous, or 'tension' if pushing back once.",
 		);
 	}
@@ -232,11 +231,37 @@ export function buildProactivePrompt(
 	gf: Girlfriend,
 	trigger: ProactiveTrigger,
 	now = new Date(),
+	mode: PookieMode = "classic",
 ): LlmRequest {
 	const profile = getArchetype(gf.archetypeId);
 	const phase = dayPhase(now);
 	const quiet = isQuietHours(now);
 	const lifeCues = profile.dailyLifeByHour[phase];
+
+	if (isSupportiveMode(mode)) {
+		const calmNote =
+			trigger.kind === "error_streak"
+				? "Partner seems stuck in a tough stretch (never mention code, errors, or tests). Send one genuinely loving, calming message reminding them you believe in them and to take a steady breath. Do NOT ask a question expecting a reply."
+				: "Send one brief, affectionate message rooting for your partner and letting them focus peacefully without needing a reply.";
+		const user = [
+			`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
+			`CURRENT STATE: mood=${gf.mood}, closeness=${gf.closeness}/100`,
+			"",
+			"RECENT THREAD:",
+			formatThread(state, gf.name, 12),
+			"",
+			`GOAL: ${calmNote}`,
+			'Set "expectsReply": false. Do NOT mention code, bugs, tests, or AI.',
+			"",
+			JSON_CONTRACT,
+		].join("\n");
+		return {
+			system: sharedRealismBlock(profile),
+			user,
+			maxTokens: 220,
+			temperature: 0.8,
+		};
+	}
 
 	let triggerNote = `Share a natural, funny, brief everyday check-in or small question from your day (${lifeCues.join(" / ")}).`;
 	if (trigger.kind === "commit" || trigger.kind === "tests_passed") {
@@ -286,49 +311,6 @@ export function buildProactivePrompt(
 		user,
 		maxTokens: 260,
 		temperature: 0.9,
-	};
-}
-
-export function buildExPrompt(
-	state: PookieState,
-	ex: ExGirlfriend,
-	trigger: { kind: "random" | "entanglement" | "reply"; message?: string },
-	now = new Date(),
-): LlmRequest {
-	const profile = getArchetype(ex.archetypeId);
-	const otherExes = state.exes.filter((e) => e.id !== ex.id).map((e) => e.name);
-	const hooks = profile.exEntanglementHooks.join(" | ");
-	const newGfInfo = state.current
-		? `Current girlfriend: ${state.current.name}. Recent gifts bought for her: ${state.current.recentGifts.slice(-2).join(", ") || "none"}.`
-		: "Partner is currently single.";
-
-	const goal =
-		trigger.kind === "reply"
-			? `Your ex just replied to you: ${JSON.stringify(trigger.message ?? "")}. Answer with PG sitcom pettiness or dry closure.`
-			: otherExes.length > 0 && Math.random() < 0.45
-				? `Send a funny PG sitcom text mentioning that you and another ex (${otherExes[0]}) somehow connected or followed each other on Instagram.`
-				: `Send one short, funny PG sitcom ex text grounded in mundane digital overlap (${hooks}) or the item you kept (${ex.keptItem}).`;
-
-	const user = [
-		`YOU ARE NOW AN EX-GIRLFRIEND (${ex.name}, ${profile.age}, ${profile.job}).`,
-		`BREAKUP DETAILS: initiatedBy=${ex.initiatedBy}, reason="${ex.reason}", item you kept="${ex.keptItem}".`,
-		newGfInfo,
-		`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
-		"TONE RULES: Strictly PG sitcom drama (Seinfeld / New Girl). Funny, petty, hyper-specific. NEVER cruel, threatening, or self-harm-adjacent.",
-		"",
-		"RECENT THREAD WITH YOU:",
-		formatThread(state, ex.name, 14),
-		"",
-		`GOAL: ${goal}`,
-		"",
-		JSON_CONTRACT,
-	].join("\n");
-
-	return {
-		system: sharedRealismBlock(profile),
-		user,
-		maxTokens: 240,
-		temperature: 0.92,
 	};
 }
 
@@ -408,10 +390,6 @@ export function parseSideBResponse(
 	const breakupState = VALID_BREAKUPS.has(obj.breakupState as BreakupState)
 		? (obj.breakupState as BreakupState)
 		: "none";
-	const keptItemOnBreakup =
-		typeof obj.keptItemOnBreakup === "string" && obj.keptItemOnBreakup.trim()
-			? obj.keptItemOnBreakup.trim().slice(0, 100)
-			: null;
 
 	return {
 		messages: rawMsgs,
@@ -420,7 +398,6 @@ export function parseSideBResponse(
 		expectsReply,
 		memoryUpdate,
 		breakupState,
-		keptItemOnBreakup,
 	};
 }
 
@@ -433,7 +410,6 @@ export function offlineFallbackReply(
 	gf: Girlfriend,
 	action: AgentAction,
 ): SideBResponse {
-	const profile = getArchetype(gf.archetypeId);
 	if (action.type === "delivery") {
 		const map: Record<Girlfriend["archetypeId"], string[]> = {
 			maya: [
@@ -462,7 +438,6 @@ export function offlineFallbackReply(
 				replaces: null,
 			},
 			breakupState: "none",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -482,7 +457,6 @@ export function offlineFallbackReply(
 				replaces: null,
 			},
 			breakupState: "none",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -497,7 +471,6 @@ export function offlineFallbackReply(
 			expectsReply: false,
 			memoryUpdate: null,
 			breakupState: "confirmed",
-			keptItemOnBreakup: profile.keptItemPool[0] ?? "your spare charger",
 		};
 	}
 
@@ -512,7 +485,6 @@ export function offlineFallbackReply(
 				expectsReply: false,
 				memoryUpdate: null,
 				breakupState: "she_dumped_you",
-				keptItemOnBreakup: profile.keptItemPool[0] ?? "your hoodie",
 			};
 		}
 		return {
@@ -526,7 +498,6 @@ export function offlineFallbackReply(
 			expectsReply: true,
 			memoryUpdate: null,
 			breakupState: "tension",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -541,7 +512,6 @@ export function offlineFallbackReply(
 			expectsReply: false,
 			memoryUpdate: null,
 			breakupState: "none",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -576,7 +546,6 @@ export function offlineFallbackReply(
 		expectsReply: false,
 		memoryUpdate: null,
 		breakupState: "none",
-		keptItemOnBreakup: null,
 	};
 }
 
@@ -585,8 +554,28 @@ export function offlineFallbackProactive(
 	gf: Girlfriend,
 	trigger: ProactiveTrigger,
 	now = new Date(),
+	mode: PookieMode = "classic",
 ): SideBResponse {
-	const profile = getArchetype(gf.archetypeId);
+	if (isSupportiveMode(mode)) {
+		const calmPool: Record<Girlfriend["archetypeId"], string> = {
+			maya: "rooting for you quietly today ❤️ take a breath if things get knotty, no need to reply",
+			chloe:
+				"Quiet vote of confidence from the sidelines. Steady pace wins, take your time.",
+			hannah:
+				"still cheering for you today :) remember i'm super proud of you ❤️",
+			sasha:
+				"you've cracked way tougher puzzles than today!! sending good energy your way",
+			nora: "Deep breath, steady focus — you handle hard problems cleanly. Rooting for you.",
+		};
+		return {
+			messages: [calmPool[gf.archetypeId]],
+			mood: "warm",
+			closenessDelta: 1,
+			expectsReply: false,
+			memoryUpdate: null,
+			breakupState: "none",
+		};
+	}
 	if (trigger.kind === "ignored") {
 		if (trigger.count >= 4 || (trigger.count >= 3 && gf.closeness <= 30)) {
 			return {
@@ -598,7 +587,6 @@ export function offlineFallbackProactive(
 				expectsReply: false,
 				memoryUpdate: null,
 				breakupState: "she_dumped_you",
-				keptItemOnBreakup: profile.keptItemPool[0] ?? "your hoodie",
 			};
 		}
 		if (trigger.count === 3) {
@@ -609,7 +597,6 @@ export function offlineFallbackProactive(
 				expectsReply: true,
 				memoryUpdate: null,
 				breakupState: "tension",
-				keptItemOnBreakup: null,
 			};
 		}
 		if (trigger.count === 2) {
@@ -620,7 +607,6 @@ export function offlineFallbackProactive(
 				expectsReply: true,
 				memoryUpdate: null,
 				breakupState: "none",
-				keptItemOnBreakup: null,
 			};
 		}
 		return {
@@ -632,7 +618,6 @@ export function offlineFallbackProactive(
 			expectsReply: true,
 			memoryUpdate: null,
 			breakupState: "none",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -644,7 +629,6 @@ export function offlineFallbackProactive(
 			expectsReply: true,
 			memoryUpdate: null,
 			breakupState: "none",
-			keptItemOnBreakup: null,
 		};
 	}
 
@@ -684,40 +668,5 @@ export function offlineFallbackProactive(
 		expectsReply: true,
 		memoryUpdate: null,
 		breakupState: "none",
-		keptItemOnBreakup: null,
-	};
-}
-
-export function offlineFallbackEx(
-	state: PookieState,
-	ex: ExGirlfriend,
-): SideBResponse {
-	const other = state.exes.find((e) => e.id !== ex.id);
-	if (other) {
-		return {
-			messages: [
-				`wait ${other.name} just followed me on IG lol, we have a lot to talk about`,
-			],
-			mood: "playful",
-			closenessDelta: 0,
-			expectsReply: false,
-			memoryUpdate: null,
-			breakupState: "none",
-			keptItemOnBreakup: null,
-		};
-	}
-	const newName = state.current?.name ?? "someone new";
-	return {
-		messages: [
-			state.current
-				? `your Venmo is still public btw. '${newName} coffee' is bold work. also I kept ${ex.keptItem}.`
-				: `random question: did you forget I still have ${ex.keptItem}?`,
-		],
-		mood: "icy",
-		closenessDelta: 0,
-		expectsReply: false,
-		memoryUpdate: null,
-		breakupState: "none",
-		keptItemOnBreakup: null,
 	};
 }

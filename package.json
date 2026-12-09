@@ -1,7 +1,7 @@
 {
 	"name": "pookie-ai",
 	"version": "0.1.0",
-	"description": "Give your AI coding agent a realistic girlfriend with live pixel art in your terminal, real stakes, and dramatic exes.",
+	"description": "Give your AI coding agent a realistic girlfriend with live pixel art in your terminal and real texting stakes.",
 	"keywords": [
 		"mcp",
 		"mcp-server",

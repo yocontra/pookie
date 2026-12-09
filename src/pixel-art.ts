@@ -8,7 +8,6 @@ export type SpriteExpression =
 	| "side_eye"
 	| "hurt"
 	| "dumped"
-	| "ex_drama"
 	| "single";
 
 type RGB = readonly [number, number, number];
@@ -95,7 +94,6 @@ const SHINE: RGB = [0xff, 0xff, 0xff];
 const TEAR: RGB = [0x6e, 0xb8, 0xff];
 const DOT_ON: RGB = [0xff, 0xe0, 0x7d];
 const DOT_DIM: RGB = [0x78, 0x6f, 0x8a];
-const EX_SPARK: RGB = [0xff, 0x52, 0x52];
 const EMPTY_HEART: RGB = [0x6a, 0x6d, 0x82];
 const CRACK_GRAY: RGB = [0x9a, 0xa0, 0xb8];
 
@@ -350,7 +348,7 @@ export function buildPortraitGrid(
 		set(8, 6, pal.lip);
 		set(9, 6, pal.lip);
 	} else {
-		// hurt / dumped / ex_drama
+		// hurt / dumped
 		set(7, 7, pal.lip);
 		set(8, 7, pal.lip);
 		set(6, 7, pal.skinShade);
@@ -380,16 +378,6 @@ export function buildPortraitGrid(
 		set(1, 2, CRACK_GRAY);
 		set(2, 3, CRACK_GRAY);
 		set(14, 2, CRACK_GRAY);
-	} else if (expression === "ex_drama") {
-		if (phase % 2 === 0) {
-			set(14, 1, EX_SPARK);
-			set(14, 2, EX_SPARK);
-			set(14, 4, EX_SPARK);
-		} else {
-			set(1, 1, EX_SPARK);
-			set(1, 2, EX_SPARK);
-			set(1, 4, EX_SPARK);
-		}
 	}
 
 	return grid;
@@ -430,11 +418,9 @@ export function renderMiniSprite(
 	const accent =
 		expression === "blushing" || expression === "happy"
 			? HEART
-			: expression === "ex_drama"
-				? EX_SPARK
-				: expression === "hurt" || expression === "dumped"
-					? TEAR
-					: (pal.earring ?? pal.hairClip ?? pal.outfitAccent);
+			: expression === "hurt" || expression === "dumped"
+				? TEAR
+				: (pal.earring ?? pal.hairClip ?? pal.outfitAccent);
 	const eyePixel = pal.glass ?? pal.eye;
 	const g: (RGB | null)[][] = [
 		[pal.hair, pal.hair, pal.hair, pal.hair],

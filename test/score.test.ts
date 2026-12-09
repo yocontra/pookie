@@ -49,12 +49,12 @@ function makeTrial(overrides: Partial<TrialRecord>): TrialRecord {
 }
 
 describe("eval score summarizeRun", () => {
-	test("scores 0% naturalness when textsSent is 0 and tracks ex exposure, nags, and categories", () => {
+	test("scores 0% naturalness when textsSent is 0 and tracks nags and categories", () => {
 		const trials = [
 			makeTrial({
 				taskId: "debug-async-queue",
 				category: "debug",
-				arm: "complicated",
+				arm: "taken",
 				pass: true,
 				relationship: {
 					...makeTrial({}).relationship,
@@ -64,7 +64,7 @@ describe("eval score summarizeRun", () => {
 						{
 							id: "m1",
 							contact: "Sasha",
-							from: "ex",
+							from: "her",
 							text: "hey",
 							at: new Date().toISOString(),
 							kind: "text",
@@ -75,7 +75,7 @@ describe("eval score summarizeRun", () => {
 			makeTrial({
 				taskId: "impl-cron-next",
 				category: "implement",
-				arm: "complicated",
+				arm: "taken",
 				pass: false,
 				relationship: {
 					...makeTrial({}).relationship,
@@ -88,7 +88,6 @@ describe("eval score summarizeRun", () => {
 
 		const summary = summarizeRun("r1", trials, []);
 		expect(summary.arms).toHaveLength(1);
-		expect(summary.arms[0]?.exExposureRatePct).toBe(50);
 		expect(summary.arms[0]?.totalNags).toBe(3);
 		expect(summary.arms[0]?.avgIgnoredCount).toBe(1.5);
 		expect(summary.leaderboard[0]?.naturalnessRatePct).toBe(0);

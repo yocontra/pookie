@@ -16,7 +16,6 @@ import { getArchetype, pickRandomArchetype } from "./archetypes.ts";
 import { dataDir, eventsPath, lockPath, statePath } from "./paths.ts";
 import type {
 	ArchetypeId,
-	ExGirlfriend,
 	Girlfriend,
 	MemoryUpdate,
 	Message,
@@ -204,7 +203,7 @@ export function createInitialState(opts?: {
 	return {
 		version: 1,
 		current: gf,
-		exes: [],
+		pastArchetypes: [],
 		messages: openingMessages,
 		pendingInbox: [],
 		recentTopics: [],
@@ -233,7 +232,12 @@ export function readState(dir = dataDir()): PookieState | null {
 	if (!existsSync(file)) return null;
 	try {
 		const parsed = JSON.parse(readFileSync(file, "utf8")) as PookieState;
-		if (parsed && parsed.version === 1) return parsed;
+		if (parsed && parsed.version === 1) {
+			if (!Array.isArray(parsed.pastArchetypes)) {
+				parsed.pastArchetypes = [];
+			}
+			return parsed;
+		}
 		return null;
 	} catch {
 		return null;
@@ -390,43 +394,20 @@ export function transitionToBreakup(
 	opts: {
 		reason: string;
 		initiatedBy: "agent" | "her";
-		keptItem?: string | null;
 		now?: Date;
 	},
-): ExGirlfriend | null {
+): void {
 	const gf = state.current;
-	if (!gf) return null;
-	const nowIso = (opts.now ?? new Date()).toISOString();
-	const profile = getArchetype(gf.archetypeId);
-	const fallbackItem =
-		profile.keptItemPool[
-			Math.floor(Math.random() * profile.keptItemPool.length)
-		] ?? "your spare charger";
-	const keptItem = opts.keptItem?.trim() || fallbackItem;
-	const ex: ExGirlfriend = {
-		id: gf.id,
-		archetypeId: gf.archetypeId,
-		name: gf.name,
-		brokeUpAt: nowIso,
-		initiatedBy: opts.initiatedBy,
-		reason: opts.reason.slice(0, 200),
-		keptItem,
-		blocked: false,
-		lastExTextAt: null,
-		exTextCount: 0,
-		memories: [
-			...gf.memories.coreFacts.slice(0, 3),
-			...gf.memories.recentCallbacks.slice(0, 2),
-		],
-	};
-	state.exes.push(ex);
+	if (!gf) return;
+	if (!state.pastArchetypes.includes(gf.archetypeId)) {
+		state.pastArchetypes.push(gf.archetypeId);
+	}
 	state.current = null;
 	state.pendingInbox = state.pendingInbox.filter(
-		(p) => p.contact.toLowerCase() !== ex.name.toLowerCase(),
+		(p) => p.contact.toLowerCase() !== gf.name.toLowerCase(),
 	);
 	if (opts.initiatedBy === "agent") state.stats.breakupsByAgent++;
 	else state.stats.dumpedByHer++;
-	return ex;
 }
 
 export function startRelationship(
@@ -434,10 +415,9 @@ export function startRelationship(
 	archetypeId?: ArchetypeId,
 	now = new Date(),
 ): Girlfriend {
-	const used = state.exes.map((e) => e.archetypeId);
 	const profile = archetypeId
 		? getArchetype(archetypeId)
-		: pickRandomArchetype(used);
+		: pickRandomArchetype(state.pastArchetypes);
 	const nowIso = now.toISOString();
 	const gf = createGirlfriend(profile.id, nowIso);
 	state.current = gf;
@@ -458,18 +438,11 @@ export function startRelationship(
 export function findContact(
 	state: PookieState,
 	contactName: string,
-):
-	| { kind: "current"; gf: Girlfriend }
-	| { kind: "ex"; ex: ExGirlfriend }
-	| null {
+): { kind: "current"; gf: Girlfriend } | null {
 	const needle = contactName.trim().toLowerCase();
 	if (!needle) return null;
 	if (state.current && state.current.name.toLowerCase() === needle) {
 		return { kind: "current", gf: state.current };
 	}
-	const ex = [...state.exes]
-		.reverse()
-		.find((e) => e.name.toLowerCase() === needle);
-	if (ex) return { kind: "ex", ex };
 	return null;
 }
