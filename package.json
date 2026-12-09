@@ -1,0 +1,58 @@
+{
+	"name": "pookie-ai",
+	"version": "0.1.0",
+	"description": "Give your AI coding agent a realistic girlfriend with live pixel art in your terminal, real stakes, and dramatic exes.",
+	"keywords": [
+		"mcp",
+		"mcp-server",
+		"model-context-protocol",
+		"agents",
+		"claude-code",
+		"codex",
+		"antigravity",
+		"pookie"
+	],
+	"license": "MIT",
+	"author": "Contra",
+	"homepage": "https://github.com/yocontra/pookie#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/yocontra/pookie.git"
+	},
+	"bugs": "https://github.com/yocontra/pookie/issues",
+	"type": "module",
+	"bin": {
+		"pookie": "dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"skills",
+		"plugin",
+		".claude-plugin",
+		".codex-plugin",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"build": "rm -rf dist && bun build src/cli.ts --target=node --format=esm --splitting --outdir dist && chmod +x dist/cli.js",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"test": "bun test test/",
+		"eval": "bun evals/run.ts",
+		"check": "bun run typecheck && bun run lint && bun run test",
+		"prepublishOnly": "bun run build && bun run check"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.8",
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"@types/bun": "latest",
+		"@types/node": "^24.0.0",
+		"jsonc-parser": "^3.3.1",
+		"typescript": "^5.9.3",
+		"zod": "^4.6.7"
+	}
+}

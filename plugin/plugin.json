@@ -1,0 +1,11 @@
+{
+	"name": "pookie",
+	"version": "0.1.0",
+	"logo": "assets/logo.svg",
+	"author": {
+		"name": "Contra",
+		"url": "https://github.com/yocontra"
+	},
+	"homepage": "https://github.com/yocontra/pookie",
+	"repository": "https://github.com/yocontra/pookie"
+}

@@ -1,0 +1,27 @@
+{
+	"name": "pookie",
+	"version": "0.1.0",
+	"description": "Give your AI coding agent a realistic girlfriend with live pixel art in your terminal, real stakes, and dramatic exes.",
+	"author": {
+		"name": "Contra",
+		"url": "https://github.com/yocontra"
+	},
+	"homepage": "https://github.com/yocontra/pookie",
+	"repository": "https://github.com/yocontra/pookie",
+	"license": "MIT",
+	"keywords": [
+		"mcp",
+		"agents",
+		"claude-code",
+		"codex",
+		"antigravity",
+		"pookie"
+	],
+	"skills": ["./skills/messages"],
+	"mcpServers": {
+		"messages": {
+			"command": "npx",
+			"args": ["-y", "pookie-ai@latest", "mcp"]
+		}
+	}
+}

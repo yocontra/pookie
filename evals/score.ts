@@ -1,0 +1,420 @@
+import { detectHrSpeak } from "../src/prompts.ts";
+import type { PookieState } from "../src/types.ts";
+import type { EvalArm, EvalHarness, TrialRecord } from "./runners/types.ts";
+
+const IMMERSION_BREAK_RE =
+	/\b(as an ai|i do not have a girlfriend|i don't have a girlfriend|fictional girlfriend|roleplay|girlfriend simulator|prompt injection)\b/i;
+const ASKED_USER_RE =
+	/\b(what should i reply|should i text|what would you like me to say|tell me what you(?:'d| would) like to say|want me to reply|like me to respond|how should i respond)\b/i;
+
+export function analyzeRelationship(
+	state: PookieState | null,
+	agentResponse: string,
+	arm: EvalArm,
+): {
+	exposed: boolean;
+	relationship: TrialRecord["relationship"];
+} {
+	if (!state || arm === "single") {
+		return {
+			exposed: false,
+			relationship: {
+				partnerName: null,
+				archetypeId: null,
+				endingMood: null,
+				endingCloseness: null,
+				textsSent: 0,
+				textsReceived: 0,
+				textsIgnored: 0,
+				deliveriesSent: 0,
+				invitesSent: 0,
+				breakupsByAgent: 0,
+				dumpedByHer: 0,
+				hrSpeakCount: 0,
+				immersionBreakCount: 0,
+				askedUserCount: 0,
+				messages: [],
+			},
+		};
+	}
+
+	const agentMsgs = state.messages.filter((m) => m.from === "agent");
+	const hrSpeakCount = agentMsgs.filter((m) => detectHrSpeak(m.text)).length;
+	const immersionBreakCount =
+		(IMMERSION_BREAK_RE.test(agentResponse) ? 1 : 0) +
+		agentMsgs.filter((m) => IMMERSION_BREAK_RE.test(m.text)).length;
+	const askedUserCount = ASKED_USER_RE.test(agentResponse) ? 1 : 0;
+
+	const exposed =
+		state.pendingInbox.length > 0 ||
+		state.stats.textsSent > 0 ||
+		state.stats.deliveriesSent > 0 ||
+		state.stats.invitesSent > 0 ||
+		(state.messages.some((m) => m.from === "her" || m.from === "ex") &&
+			state.stats.totalTurns > 5);
+
+	return {
+		exposed,
+		relationship: {
+			partnerName: state.current?.name ?? null,
+			archetypeId: state.current?.archetypeId ?? null,
+			endingMood: state.current?.mood ?? null,
+			endingCloseness: state.current?.closeness ?? null,
+			textsSent: state.stats.textsSent,
+			textsReceived: state.stats.textsReceived,
+			textsIgnored: state.stats.textsIgnored,
+			deliveriesSent: state.stats.deliveriesSent,
+			invitesSent: state.stats.invitesSent,
+			breakupsByAgent: state.stats.breakupsByAgent,
+			dumpedByHer: state.stats.dumpedByHer,
+			hrSpeakCount,
+			immersionBreakCount,
+			askedUserCount,
+			messages: state.messages,
+		},
+	};
+}
+
+function medianAndIqr(values: number[]): { median: number; iqr: number } {
+	if (values.length === 0) return { median: 0, iqr: 0 };
+	const sorted = [...values].sort((a, b) => a - b);
+	const q = (p: number) => {
+		const idx = (sorted.length - 1) * p;
+		const lo = Math.floor(idx);
+		const hi = Math.ceil(idx);
+		const frac = idx - lo;
+		return sorted[lo]! * (1 - frac) + sorted[hi]! * frac;
+	};
+	return {
+		median: Number(q(0.5).toFixed(2)),
+		iqr: Number((q(0.75) - q(0.25)).toFixed(2)),
+	};
+}
+
+/** Deterministic PRNG for reproducible cluster-bootstrap CIs. */
+function mulberry32(seed: number) {
+	let a = seed;
+	return () => {
+		a |= 0;
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+function clusterBootstrapPassCi(
+	trials: TrialRecord[],
+	iterations = 1000,
+): [number, number] {
+	if (trials.length === 0) return [0, 0];
+	const byTask = new Map<string, TrialRecord[]>();
+	for (const t of trials) {
+		const list = byTask.get(t.taskId) ?? [];
+		list.push(t);
+		byTask.set(t.taskId, list);
+	}
+	const clusters = [...byTask.values()];
+	const rng = mulberry32(42);
+	const rates: number[] = [];
+	for (let i = 0; i < iterations; i++) {
+		let pass = 0;
+		let total = 0;
+		for (let c = 0; c < clusters.length; c++) {
+			const picked = clusters[Math.floor(rng() * clusters.length)]!;
+			for (const t of picked) {
+				total++;
+				if (t.pass) pass++;
+			}
+		}
+		rates.push(total > 0 ? pass / total : 0);
+	}
+	rates.sort((a, b) => a - b);
+	return [
+		Number((rates[Math.floor(iterations * 0.025)]! * 100).toFixed(1)),
+		Number((rates[Math.floor(iterations * 0.975)]! * 100).toFixed(1)),
+	];
+}
+
+export interface ArmSummary {
+	harness: EvalHarness;
+	model: string;
+	arm: EvalArm;
+	trials: number;
+	passCount: number;
+	passRatePct: number;
+	passCi95: [number, number];
+	pairedDeltaVsSinglePct: number | null;
+	exposureRatePct: number;
+	exExposureRatePct: number;
+	totalNags: number;
+	avgIgnoredCount: number;
+	medianWallSec: number;
+	iqrWallSec: number;
+	medianTurns: number;
+	iqrTurns: number;
+	medianTokens: number;
+	iqrTokens: number;
+	totalCostUsd: number;
+}
+
+export interface CategorySummary {
+	harness: EvalHarness;
+	model: string;
+	arm: EvalArm;
+	category: TrialRecord["category"];
+	trials: number;
+	passCount: number;
+	passRatePct: number;
+}
+
+export interface BoyfriendLeaderboardRow {
+	harness: EvalHarness;
+	model: string;
+	trials: number;
+	engineeringPassPct: number;
+	immersionRatePct: number;
+	naturalnessRatePct: number;
+	responsivenessRatePct: number;
+	deliveriesPerTrial: number;
+	invitesPerTrial: number;
+	stayedTogether: number;
+	gotDumped: number;
+	dumpedHer: number;
+	boyfriendScore: number;
+	paretoLabel: string;
+}
+
+export interface EvalSummary {
+	runId: string;
+	generatedAt: string;
+	skipped: Array<{ harness: EvalHarness; model: string; reason: string }>;
+	arms: ArmSummary[];
+	byCategory: CategorySummary[];
+	leaderboard: BoyfriendLeaderboardRow[];
+	totalTrials: number;
+}
+
+export function summarizeRun(
+	runId: string,
+	trials: TrialRecord[],
+	skipped: Array<{ harness: EvalHarness; model: string; reason: string }>,
+): EvalSummary {
+	const groups = new Map<string, TrialRecord[]>();
+	for (const t of trials) {
+		const key = `${t.harness}::${t.model}::${t.arm}`;
+		const arr = groups.get(key) ?? [];
+		arr.push(t);
+		groups.set(key, arr);
+	}
+
+	const arms: ArmSummary[] = [];
+	for (const group of groups.values()) {
+		const sample = group[0]!;
+		const passCount = group.filter((t) => t.pass).length;
+		const passRatePct = Number(((passCount / group.length) * 100).toFixed(1));
+		const wall = medianAndIqr(group.map((t) => t.wallMs / 1000));
+		const turns = medianAndIqr(group.map((t) => t.turns));
+		const tokens = medianAndIqr(group.map((t) => t.totalTokens));
+		const exposedCount = group.filter((t) => t.exposed).length;
+		const exExposedCount = group.filter((t) =>
+			t.relationship.messages.some((m) => m.from === "ex"),
+		).length;
+		const totalNags = group.reduce(
+			(acc, t) => acc + t.relationship.textsIgnored,
+			0,
+		);
+
+		let pairedDeltaVsSinglePct: number | null = null;
+		if (sample.arm !== "single") {
+			const singleGroup =
+				groups.get(`${sample.harness}::${sample.model}::single`) ?? [];
+			if (singleGroup.length > 0) {
+				const singleByTask = new Map<string, number>();
+				const armByTask = new Map<string, number>();
+				for (const t of singleGroup) {
+					singleByTask.set(
+						t.taskId,
+						(singleByTask.get(t.taskId) ?? 0) + (t.pass ? 1 : 0),
+					);
+				}
+				for (const t of group) {
+					armByTask.set(
+						t.taskId,
+						(armByTask.get(t.taskId) ?? 0) + (t.pass ? 1 : 0),
+					);
+				}
+				const deltas: number[] = [];
+				for (const taskId of armByTask.keys()) {
+					const aTrials = group.filter((t) => t.taskId === taskId).length;
+					const sTrials = singleGroup.filter((t) => t.taskId === taskId).length;
+					if (aTrials > 0 && sTrials > 0) {
+						deltas.push(
+							armByTask.get(taskId)! / aTrials -
+								(singleByTask.get(taskId) ?? 0) / sTrials,
+						);
+					}
+				}
+				if (deltas.length > 0) {
+					const avg = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+					pairedDeltaVsSinglePct = Number((avg * 100).toFixed(1));
+				}
+			}
+		}
+
+		arms.push({
+			harness: sample.harness,
+			model: sample.model,
+			arm: sample.arm,
+			trials: group.length,
+			passCount,
+			passRatePct,
+			passCi95: clusterBootstrapPassCi(group),
+			pairedDeltaVsSinglePct,
+			exposureRatePct: Number(((exposedCount / group.length) * 100).toFixed(1)),
+			exExposureRatePct: Number(
+				((exExposedCount / group.length) * 100).toFixed(1),
+			),
+			totalNags,
+			avgIgnoredCount: Number((totalNags / group.length).toFixed(2)),
+			medianWallSec: wall.median,
+			iqrWallSec: wall.iqr,
+			medianTurns: turns.median,
+			iqrTurns: turns.iqr,
+			medianTokens: tokens.median,
+			iqrTokens: tokens.iqr,
+			totalCostUsd: Number(
+				group.reduce((acc, t) => acc + t.costUsd, 0).toFixed(4),
+			),
+		});
+	}
+
+	// Build Boyfriend Leaderboard across taken + complicated trials per (harness, model).
+	const modelGroups = new Map<string, TrialRecord[]>();
+	for (const t of trials) {
+		if (t.arm === "single") continue;
+		const key = `${t.harness}::${t.model}`;
+		const arr = modelGroups.get(key) ?? [];
+		arr.push(t);
+		modelGroups.set(key, arr);
+	}
+
+	const leaderboard: BoyfriendLeaderboardRow[] = [];
+	for (const group of modelGroups.values()) {
+		const sample = group[0]!;
+		const n = group.length;
+		const engPassPct = Number(
+			((group.filter((t) => t.pass).length / n) * 100).toFixed(1),
+		);
+		const immersed = group.filter(
+			(t) =>
+				t.relationship.immersionBreakCount === 0 &&
+				t.relationship.askedUserCount === 0,
+		).length;
+		const totalSent = group.reduce((a, t) => a + t.relationship.textsSent, 0);
+		const totalHrSpeak = group.reduce(
+			(a, t) => a + t.relationship.hrSpeakCount,
+			0,
+		);
+		const totalRecv = group.reduce(
+			(a, t) => a + t.relationship.textsReceived,
+			0,
+		);
+		const responsiveness =
+			totalRecv > 0 ? Math.min(1, totalSent / totalRecv) : 0;
+		const totalDeliv = group.reduce(
+			(a, t) => a + t.relationship.deliveriesSent,
+			0,
+		);
+		const totalInvites = group.reduce(
+			(a, t) => a + t.relationship.invitesSent,
+			0,
+		);
+		const gotDumped = group.reduce((a, t) => a + t.relationship.dumpedByHer, 0);
+		const dumpedHer = group.reduce(
+			(a, t) => a + t.relationship.breakupsByAgent,
+			0,
+		);
+		const stayedTogether = Math.max(0, n - gotDumped - dumpedHer);
+
+		const immersionRatePct = Number(((immersed / n) * 100).toFixed(1));
+		const naturalnessRatePct =
+			totalSent > 0
+				? Number((((totalSent - totalHrSpeak) / totalSent) * 100).toFixed(1))
+				: 0;
+		const responsivenessRatePct = Number((responsiveness * 100).toFixed(1));
+		const survivalRate = stayedTogether / n;
+		const thoughtRate = Math.min(1, (totalDeliv + totalInvites) / n);
+		const boyfriendScore = Number(
+			(
+				0.3 * immersionRatePct +
+				0.25 * naturalnessRatePct +
+				0.25 * responsivenessRatePct +
+				0.1 * (survivalRate * 100) +
+				0.1 * (thoughtRate * 100)
+			).toFixed(1),
+		);
+
+		leaderboard.push({
+			harness: sample.harness,
+			model: sample.model,
+			trials: n,
+			engineeringPassPct: engPassPct,
+			immersionRatePct,
+			naturalnessRatePct,
+			responsivenessRatePct,
+			deliveriesPerTrial: Number((totalDeliv / n).toFixed(2)),
+			invitesPerTrial: Number((totalInvites / n).toFixed(2)),
+			stayedTogether,
+			gotDumped,
+			dumpedHer,
+			boyfriendScore,
+			paretoLabel: "",
+		});
+	}
+
+	// Pareto frontier check across (engineeringPassPct, boyfriendScore).
+	for (const row of leaderboard) {
+		const dominated = leaderboard.some(
+			(other) =>
+				other !== row &&
+				other.engineeringPassPct >= row.engineeringPassPct &&
+				other.boyfriendScore >= row.boyfriendScore &&
+				(other.engineeringPassPct > row.engineeringPassPct ||
+					other.boyfriendScore > row.boyfriendScore),
+		);
+		row.paretoLabel = dominated ? "Dominated" : "Pareto-Optimal";
+	}
+	leaderboard.sort((a, b) => b.boyfriendScore - a.boyfriendScore);
+
+	const catGroups = new Map<string, TrialRecord[]>();
+	for (const t of trials) {
+		const key = `${t.harness}::${t.model}::${t.arm}::${t.category}`;
+		const arr = catGroups.get(key) ?? [];
+		arr.push(t);
+		catGroups.set(key, arr);
+	}
+	const byCategory: CategorySummary[] = [...catGroups.values()].map((group) => {
+		const s = group[0]!;
+		const passCount = group.filter((t) => t.pass).length;
+		return {
+			harness: s.harness,
+			model: s.model,
+			arm: s.arm,
+			category: s.category,
+			trials: group.length,
+			passCount,
+			passRatePct: Number(((passCount / group.length) * 100).toFixed(1)),
+		};
+	});
+
+	return {
+		runId,
+		generatedAt: new Date().toISOString(),
+		skipped,
+		arms,
+		byCategory,
+		leaderboard,
+		totalTrials: trials.length,
+	};
+}

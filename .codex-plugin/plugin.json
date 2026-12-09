@@ -1,0 +1,19 @@
+{
+	"name": "pookie",
+	"description": "Give your coding agent a realistic girlfriend and live status line.",
+	"version": "0.1.0",
+	"author": {
+		"name": "Contra",
+		"url": "https://github.com/yocontra"
+	},
+	"homepage": "https://github.com/yocontra/pookie",
+	"repository": "https://github.com/yocontra/pookie",
+	"license": "MIT",
+	"skills": "./skills/messages",
+	"mcpServers": {
+		"messages": {
+			"command": "npx",
+			"args": ["-y", "pookie-ai@latest", "mcp", "--codex"]
+		}
+	}
+}

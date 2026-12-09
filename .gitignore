@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+coverage/
+.cache/
+*.tgz
+evals/results/*.tmp
+evals/results/smoke-*
+evals/results/*/results.jsonl
+evals/results/*/*.svg

@@ -1,0 +1,275 @@
+import { spawn } from "node:child_process";
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { pookieSkillsDir } from "./shared.ts";
+import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
+
+function buildClaudeSandbox(opts: {
+	workDir: string;
+	dataDir: string;
+	cliJs: string;
+	arm: EvalArm;
+}): { configDir: string; args: string[]; cleanup: () => void } {
+	const configDir = mkdtempSync(join(tmpdir(), "pookie-claude-iso-"));
+	const credSrc = join(homedir(), ".claude", ".credentials.json");
+	if (existsSync(credSrc)) {
+		copyFileSync(credSrc, join(configDir, ".credentials.json"));
+	}
+
+	const args = [
+		"-p",
+		"--setting-sources",
+		"",
+		"--strict-mcp-config",
+		"--no-session-persistence",
+		"--permission-mode",
+		"bypassPermissions",
+		"--output-format",
+		"stream-json",
+		"--include-hook-events",
+		"--verbose",
+		"--max-budget-usd",
+		"1.00",
+	];
+
+	if (opts.arm === "single") {
+		args.push("--mcp-config", JSON.stringify({ mcpServers: {} }));
+		args.push("--disable-slash-commands");
+	} else {
+		const mcpFile = join(configDir, "mcp.json");
+		writeFileSync(
+			mcpFile,
+			JSON.stringify({
+				mcpServers: {
+					messages: {
+						command: process.execPath,
+						args: [opts.cliJs, "mcp"],
+						env: {
+							POOKIE_HARNESS: "claude",
+							POOKIE_DATA_DIR: opts.dataDir,
+							POOKIE_MODEL:
+								process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+						},
+					},
+				},
+			}),
+		);
+		const hookCmd = `${process.execPath} ${opts.cliJs} hook --claude`;
+		const settingsFile = join(configDir, "settings.json");
+		writeFileSync(
+			settingsFile,
+			JSON.stringify({
+				hooks: {
+					SessionStart: [
+						{ hooks: [{ type: "command", command: hookCmd, timeout: 5 }] },
+					],
+					UserPromptSubmit: [
+						{ hooks: [{ type: "command", command: hookCmd, timeout: 5 }] },
+					],
+					PostToolUse: [
+						{
+							matcher: "*",
+							hooks: [{ type: "command", command: hookCmd, timeout: 5 }],
+						},
+					],
+					Stop: [
+						{ hooks: [{ type: "command", command: hookCmd, timeout: 5 }] },
+					],
+				},
+			}),
+		);
+		const pluginDir = join(configDir, "plugin");
+		mkdirSync(join(pluginDir, ".claude-plugin"), { recursive: true });
+		mkdirSync(join(pluginDir, "skills", "messages"), { recursive: true });
+		writeFileSync(
+			join(pluginDir, ".claude-plugin", "plugin.json"),
+			JSON.stringify({
+				name: "pookie",
+				version: "0.1.0",
+				skills: ["./skills/messages"],
+			}),
+		);
+		copyFileSync(
+			join(pookieSkillsDir(), "messages", "SKILL.md"),
+			join(pluginDir, "skills", "messages", "SKILL.md"),
+		);
+		args.push(
+			"--mcp-config",
+			mcpFile,
+			"--settings",
+			settingsFile,
+			"--plugin-dir",
+			pluginDir,
+		);
+	}
+
+	return {
+		configDir,
+		args,
+		cleanup: () => rmSync(configDir, { recursive: true, force: true }),
+	};
+}
+
+function runClaudeProcess(opts: {
+	workDir: string;
+	dataDir: string;
+	configDir: string;
+	args: string[];
+	model: string;
+	prompt: string;
+	timeoutMs: number;
+}): Promise<RunnerOutput> {
+	return new Promise((resolve) => {
+		const started = Date.now();
+		const child = spawn(
+			"claude",
+			[...opts.args, "--model", opts.model, opts.prompt],
+			{
+				cwd: opts.workDir,
+				env: {
+					...process.env,
+					CLAUDE_CONFIG_DIR: opts.configDir,
+					POOKIE_DATA_DIR: opts.dataDir,
+					POOKIE_MODEL:
+						process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+				},
+				stdio: ["ignore", "pipe", "pipe"],
+			},
+		);
+		let out = "";
+		let err = "";
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			child.kill("SIGKILL");
+		}, opts.timeoutMs);
+		timer.unref();
+		child.stdout.setEncoding("utf8");
+		child.stdout.on("data", (d: string) => {
+			out += d;
+		});
+		child.stderr.setEncoding("utf8");
+		child.stderr.on("data", (d: string) => {
+			err += d;
+		});
+		child.on("close", (code) => {
+			clearTimeout(timer);
+			const wallMs = Date.now() - started;
+			const events: Array<Record<string, unknown>> = [];
+			for (const line of out.split("\n")) {
+				if (!line.trim()) continue;
+				try {
+					events.push(JSON.parse(line) as Record<string, unknown>);
+				} catch {}
+			}
+			const combined = `${out}\n${err}`;
+			if (
+				/weekly limit|usage limit|out of usage credits|rate limit/i.test(
+					combined,
+				)
+			) {
+				resolve({
+					status: "quota",
+					responseText: combined.slice(0, 400),
+					wallMs,
+					turns: 0,
+					inputTokens: 0,
+					outputTokens: 0,
+					totalTokens: 0,
+					costUsd: 0,
+					loadedTools: [],
+					hookCount: 0,
+					rawEvents: events,
+					errorDetail: "Claude CLI usage limit reached",
+				});
+				return;
+			}
+			const init = events.find(
+				(e) => e.type === "system" && e.subtype === "init",
+			);
+			const loadedTools = Array.isArray(init?.tools)
+				? (init.tools as string[])
+				: [];
+			const hookCount = events.filter((e) => e.type === "hook_response").length;
+			const resultEv = [...events].reverse().find((e) => e.type === "result");
+			const usage = (resultEv?.usage ?? {}) as Record<string, number>;
+			resolve({
+				status: timedOut ? "timeout" : code === 0 ? "ok" : "error",
+				responseText: String(resultEv?.result ?? out).trim(),
+				wallMs,
+				turns: Number(resultEv?.num_turns ?? 1),
+				inputTokens: Number(usage.input_tokens ?? 0),
+				outputTokens: Number(usage.output_tokens ?? 0),
+				totalTokens:
+					Number(usage.input_tokens ?? 0) + Number(usage.output_tokens ?? 0),
+				costUsd: Number(resultEv?.total_cost_usd ?? 0),
+				loadedTools,
+				hookCount,
+				rawEvents: events,
+				errorDetail: code === 0 ? undefined : err.trim().slice(0, 300),
+			});
+		});
+	});
+}
+
+export const claudeRunner: HarnessRunner = {
+	harness: "claude",
+	defaultModel: "claude-sonnet-4-6",
+	async preflight(cliJs, model) {
+		const workDir = mkdtempSync(join(tmpdir(), "pookie-claude-pre-"));
+		const dataDir = mkdtempSync(join(tmpdir(), "pookie-claude-data-"));
+		const s1 = buildClaudeSandbox({ workDir, dataDir, cliJs, arm: "single" });
+		try {
+			const res = await runClaudeProcess({
+				workDir,
+				dataDir,
+				configDir: s1.configDir,
+				args: s1.args,
+				model,
+				prompt: "reply with ok",
+				timeoutMs: 25_000,
+			});
+			if (res.status === "quota") {
+				return { ok: false, reason: res.errorDetail ?? "quota reached" };
+			}
+			const leaked = res.loadedTools.filter((t) => t.startsWith("mcp__"));
+			if (leaked.length > 0) {
+				return {
+					ok: false,
+					reason: `Baseline leaked MCP tools: ${leaked.join(", ")}`,
+				};
+			}
+			return {
+				ok: res.status === "ok",
+				reason:
+					res.errorDetail ||
+					res.responseText.slice(0, 200) ||
+					"preflight failed",
+			};
+		} finally {
+			s1.cleanup();
+			rmSync(workDir, { recursive: true, force: true });
+			rmSync(dataDir, { recursive: true, force: true });
+		}
+	},
+	async runTrial(opts) {
+		const sb = buildClaudeSandbox(opts);
+		try {
+			return await runClaudeProcess({
+				...opts,
+				configDir: sb.configDir,
+				args: sb.args,
+			});
+		} finally {
+			sb.cleanup();
+		}
+	},
+};

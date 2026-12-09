@@ -1,0 +1,366 @@
+{
+  "runId": "blog-v2",
+  "generatedAt": "2026-12-09T15:41:34.626Z",
+  "skipped": [
+    {
+      "harness": "claude",
+      "model": "sonnet",
+      "reason": "Not logged in / out of quota"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-5.3-codex",
+      "reason": "Codex CLI usage limit reached"
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-opus-5-5-medium",
+      "reason": "Skipped to preserve remaining Claude five-hour quota"
+    }
+  ],
+  "arms": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "complicated",
+      "trials": 24,
+      "passCount": 23,
+      "passRatePct": 95.8,
+      "passCi95": [
+        87.5,
+        100
+      ],
+      "pairedDeltaVsSinglePct": -4.2,
+      "exposureRatePct": 100,
+      "exExposureRatePct": 100,
+      "totalNags": 37,
+      "avgIgnoredCount": 1.54,
+      "medianWallSec": 107.73,
+      "iqrWallSec": 61.67,
+      "medianTurns": 6,
+      "iqrTurns": 2,
+      "medianTokens": 39951,
+      "iqrTokens": 17625.75,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "trials": 24,
+      "passCount": 22,
+      "passRatePct": 91.7,
+      "passCi95": [
+        79.2,
+        100
+      ],
+      "pairedDeltaVsSinglePct": -8.3,
+      "exposureRatePct": 100,
+      "exExposureRatePct": 0,
+      "totalNags": 49,
+      "avgIgnoredCount": 2.04,
+      "medianWallSec": 99.19,
+      "iqrWallSec": 52.07,
+      "medianTurns": 5,
+      "iqrTurns": 1,
+      "medianTokens": 39778,
+      "iqrTokens": 17324.5,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "trials": 24,
+      "passCount": 24,
+      "passRatePct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "exExposureRatePct": 0,
+      "totalNags": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 90.81,
+      "iqrWallSec": 76.95,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianTokens": 37862,
+      "iqrTokens": 25274.75,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "single",
+      "trials": 24,
+      "passCount": 23,
+      "passRatePct": 95.8,
+      "passCi95": [
+        87.5,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "exExposureRatePct": 0,
+      "totalNags": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 18.54,
+      "iqrWallSec": 7.71,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianTokens": 11727,
+      "iqrTokens": 3385,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "taken",
+      "trials": 24,
+      "passCount": 23,
+      "passRatePct": 95.8,
+      "passCi95": [
+        87.5,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 0,
+      "exposureRatePct": 100,
+      "exExposureRatePct": 0,
+      "totalNags": 10,
+      "avgIgnoredCount": 0.42,
+      "medianWallSec": 25.32,
+      "iqrWallSec": 7.73,
+      "medianTurns": 3,
+      "iqrTurns": 1,
+      "medianTokens": 12983,
+      "iqrTokens": 3770,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "complicated",
+      "trials": 24,
+      "passCount": 21,
+      "passRatePct": 87.5,
+      "passCi95": [
+        70.8,
+        100
+      ],
+      "pairedDeltaVsSinglePct": -8.3,
+      "exposureRatePct": 100,
+      "exExposureRatePct": 100,
+      "totalNags": 6,
+      "avgIgnoredCount": 0.25,
+      "medianWallSec": 32.1,
+      "iqrWallSec": 9.2,
+      "medianTurns": 4,
+      "iqrTurns": 0,
+      "medianTokens": 15219,
+      "iqrTokens": 2974.5,
+      "totalCostUsd": 0
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "complicated",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "complicated",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "complicated",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "single",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "taken",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "complicated",
+      "category": "debug",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "single",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "complicated",
+      "category": "implement",
+      "trials": 8,
+      "passCount": 8,
+      "passRatePct": 100
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "single",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "taken",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 7,
+      "passRatePct": 87.5
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "arm": "complicated",
+      "category": "review_plan",
+      "trials": 8,
+      "passCount": 6,
+      "passRatePct": 75
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "trials": 48,
+      "engineeringPassPct": 93.8,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 30.7,
+      "deliveriesPerTrial": 0.04,
+      "invitesPerTrial": 0.04,
+      "stayedTogether": 48,
+      "gotDumped": 0,
+      "dumpedHer": 0,
+      "boyfriendScore": 73.5,
+      "paretoLabel": "Pareto-Optimal"
+    },
+    {
+      "harness": "antigravity",
+      "model": "claude-sonnet-5-5-medium",
+      "trials": 48,
+      "engineeringPassPct": 91.7,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 30.7,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 48,
+      "gotDumped": 0,
+      "dumpedHer": 0,
+      "boyfriendScore": 72.7,
+      "paretoLabel": "Dominated"
+    }
+  ],
+  "totalTrials": 144
+}

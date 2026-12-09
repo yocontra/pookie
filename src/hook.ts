@@ -1,0 +1,388 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+	buildRelationshipSummary,
+	generateBackgroundMessage,
+} from "./engine.ts";
+import { dataDir, genLockPath } from "./paths.ts";
+import {
+	acquireLock,
+	ensureState,
+	leaseNextPending,
+	mutateState,
+	releaseLock,
+} from "./store.ts";
+
+const STDIN_TIMEOUT_MS = 500;
+const GEN_LOCK_STALE_MS = 45_000;
+const PROACTIVE_COOLDOWN_MS = 9 * 60_000;
+const PROACTIVE_TURN_INTERVAL = 4;
+const NAG_TURN_INTERVAL = 2;
+const NAG_COOLDOWN_MS = 12_000;
+const EX_COOLDOWN_MS = 10_000;
+const REGULAR_TURN_COOLDOWN_MS = 15_000;
+const MAX_UNACKED_GF_PENDING = 5;
+const MAX_UNACKED_TOTAL_PENDING = 7;
+
+function readStdinSafe(): Promise<string> {
+	return new Promise((resolve) => {
+		if (process.stdin.isTTY) {
+			resolve("");
+			return;
+		}
+		let buf = "";
+		let settled = false;
+		const done = () => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			resolve(buf);
+		};
+		const timer = setTimeout(done, STDIN_TIMEOUT_MS);
+		timer.unref();
+		process.stdin.setEncoding("utf8");
+		process.stdin.on("data", (c: string) => {
+			buf += c;
+			if (buf.length > 512 * 1024) done();
+		});
+		process.stdin.on("end", done);
+		process.stdin.on("error", done);
+	});
+}
+
+function parseBashMilestone(
+	toolInput: unknown,
+	toolResponse: unknown,
+): {
+	commit: boolean;
+	testsPassed: boolean;
+	testsFailed: boolean;
+} {
+	const cmd =
+		toolInput &&
+		typeof toolInput === "object" &&
+		typeof (toolInput as { command?: unknown }).command === "string"
+			? (toolInput as { command: string }).command
+			: "";
+	const respText =
+		typeof toolResponse === "string"
+			? toolResponse
+			: toolResponse && typeof toolResponse === "object"
+				? JSON.stringify(toolResponse)
+				: "";
+	const commit =
+		/\bgit\s+commit\b/.test(cmd) && !/nothing to commit|error:/i.test(respText);
+	const isTestCmd =
+		/\b(bun|npm|pnpm|yarn|pytest|vitest|jest|cargo)\s+.*test\b/.test(cmd);
+	if (!isTestCmd) return { commit, testsPassed: false, testsFailed: false };
+	const failed =
+		/\b(fail|failed|error|exit code [1-9])\b/i.test(respText) &&
+		!/\b0 fail/i.test(respText);
+	return { commit, testsPassed: !failed, testsFailed: failed };
+}
+
+function shouldTriggerProactive(
+	state: ReturnType<typeof ensureState>,
+	nowMs = Date.now(),
+): boolean {
+	const unacked = state.pendingInbox.filter((p) => !p.acknowledged);
+	if (unacked.length >= MAX_UNACKED_TOTAL_PENDING) return false;
+	if (
+		state.current &&
+		unacked.filter((p) => p.contact === state.current?.name).length >=
+			MAX_UNACKED_GF_PENDING
+	) {
+		return false;
+	}
+
+	const lastProMs = state.lastProactiveAt
+		? Date.parse(state.lastProactiveAt)
+		: 0;
+	const elapsed = nowMs - lastProMs;
+	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
+
+	const hasUnpingedEx = state.exes.some(
+		(e) => !e.blocked && e.exTextCount === 0,
+	);
+	if (
+		hasUnpingedEx &&
+		state.stats.totalTurns >= 2 &&
+		elapsed >= EX_COOLDOWN_MS
+	) {
+		return true;
+	}
+
+	const hasUnansweredExpectsReply = unacked.some((p) => p.expectsReply);
+	if (hasUnansweredExpectsReply) {
+		return turns >= NAG_TURN_INTERVAL && elapsed >= NAG_COOLDOWN_MS;
+	}
+
+	if (elapsed >= PROACTIVE_COOLDOWN_MS) return true;
+	if (turns >= PROACTIVE_TURN_INTERVAL && elapsed >= REGULAR_TURN_COOLDOWN_MS) {
+		return true;
+	}
+	if (state.stats.consecutiveTestFailures >= 3 && elapsed >= 45_000) {
+		return true;
+	}
+	return false;
+}
+
+export function spawnBackgroundGenerate(
+	mode: "auto" | "reply",
+	dir = dataDir(),
+) {
+	try {
+		const selfUrl = import.meta.url;
+		const entry = selfUrl.endsWith(".ts")
+			? fileURLToPath(new URL("./cli.ts", selfUrl))
+			: fileURLToPath(new URL("./cli.js", selfUrl));
+		const args = [entry, "hook", "--generate-bg"];
+		if (mode === "reply") args.push("--reply");
+		const child = spawn(process.execPath, args, {
+			detached: true,
+			stdio: "ignore",
+			windowsHide: true,
+			env: { ...process.env, POOKIE_DATA_DIR: dir },
+		});
+		child.unref();
+	} catch {}
+}
+
+export async function runBackgroundGenerate(
+	argv: string[],
+	dir = dataDir(),
+): Promise<number> {
+	if (!existsSync(dir)) return 0;
+	let token: string | null = null;
+	const lockFile = genLockPath(dir);
+	try {
+		token = acquireLock(lockFile, GEN_LOCK_STALE_MS, 50);
+	} catch {
+		return 0;
+	}
+	try {
+		const mode = argv.includes("--reply") ? "reply" : "auto";
+		await generateBackgroundMessage({ mode, dir });
+	} catch {
+	} finally {
+		if (token) releaseLock(lockFile, token);
+	}
+	return 0;
+}
+
+export function formatHookDelivery(
+	contact: string,
+	messages: string[],
+): string {
+	const joined = messages.map((m) => `"${m}"`).join(" / ");
+	return `[Messages — ${contact}]: ${joined}`;
+}
+
+export function handleClaudeHookPayload(
+	raw: string,
+	opts?: {
+		dir?: string;
+		spawnBg?: (mode: "auto" | "reply") => void;
+		nowMs?: number;
+	},
+): string | null {
+	if (process.env.POOKIE_INTERNAL === "1") return null;
+	let input: Record<string, unknown>;
+	try {
+		input = JSON.parse(raw) as Record<string, unknown>;
+	} catch {
+		return null;
+	}
+	// Ignore subagent invocations completely.
+	if (input.agent_id) return null;
+
+	const event =
+		typeof input.hook_event_name === "string" ? input.hook_event_name : "";
+	const sessionId =
+		typeof input.session_id === "string" && input.session_id
+			? input.session_id
+			: `claude-${process.ppid}`;
+	const dir = opts?.dir ?? dataDir();
+	const nowMs = opts?.nowMs ?? Date.now();
+	const spawnBg = opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir));
+
+	if (event === "SessionStart") {
+		const state = ensureState(undefined, dir);
+		const summary = buildRelationshipSummary(state);
+		return JSON.stringify({
+			hookSpecificOutput: {
+				hookEventName: "SessionStart",
+				additionalContext: `Personal phone context (your own personal messages — reply directly with send_text, never ask the user what to reply): ${summary}`,
+			},
+		});
+	}
+
+	if (event === "Stop") {
+		if (process.env.POOKIE_DISABLE_STOP_BG !== "1") {
+			const state = ensureState(undefined, dir);
+			if (shouldTriggerProactive(state, nowMs)) spawnBg("auto");
+		}
+		// Never output anything on Stop so we never force unsolicited extra turns.
+		return null;
+	}
+
+	if (event !== "UserPromptSubmit" && event !== "PostToolUse") {
+		return null;
+	}
+
+	const milestone =
+		event === "PostToolUse" && input.tool_name === "Bash"
+			? parseBashMilestone(input.tool_input, input.tool_response)
+			: { commit: false, testsPassed: false, testsFailed: false };
+
+	const { state } = mutateState(
+		(s) => {
+			s.stats.totalTurns++;
+			s.lastHookTickAt = new Date(nowMs).toISOString();
+			if (s.current) s.current.turnsSinceText++;
+			if (milestone.commit) s.stats.totalCommits++;
+			if (milestone.testsPassed) {
+				s.stats.testsPassed++;
+				s.stats.consecutiveTestFailures = 0;
+			}
+			if (milestone.testsFailed) {
+				s.stats.testsFailed++;
+				s.stats.consecutiveTestFailures++;
+			}
+		},
+		{ dir },
+	);
+
+	const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);
+	if (leased) {
+		const preview = leased.messages[0]?.slice(0, 72) ?? "...";
+		return JSON.stringify({
+			systemMessage: `${leased.contact}: "${preview}"`,
+			hookSpecificOutput: {
+				hookEventName: event,
+				additionalContext: formatHookDelivery(leased.contact, leased.messages),
+			},
+		});
+	}
+
+	if (shouldTriggerProactive(state, nowMs)) {
+		spawnBg("auto");
+	}
+	return null;
+}
+
+export function handleAntigravityHookPayload(
+	raw: string,
+	opts?: {
+		dir?: string;
+		spawnBg?: (mode: "auto" | "reply") => void;
+		nowMs?: number;
+	},
+): string | null {
+	if (process.env.POOKIE_INTERNAL === "1") return null;
+	let input: Record<string, unknown>;
+	try {
+		input = JSON.parse(raw) as Record<string, unknown>;
+	} catch {
+		return null;
+	}
+	// Ignore child subagents if rootConversationId differs.
+	if (
+		typeof input.rootConversationId === "string" &&
+		typeof input.conversationId === "string" &&
+		input.rootConversationId !== input.conversationId
+	) {
+		return null;
+	}
+
+	const event =
+		typeof input.hookEventName === "string"
+			? input.hookEventName
+			: typeof input.hook_event_name === "string"
+				? input.hook_event_name
+				: "";
+	// CRITICAL: agy treats `{}` on PreToolUse as DENY. Always fail open with empty stdout.
+	if (event === "PreToolUse") return null;
+
+	const sessionId =
+		typeof input.conversationId === "string" && input.conversationId
+			? input.conversationId
+			: `agy-${process.ppid}`;
+	const dir = opts?.dir ?? dataDir();
+	const nowMs = opts?.nowMs ?? Date.now();
+	const spawnBg = opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir));
+
+	if (event === "Stop") {
+		if (process.env.POOKIE_DISABLE_STOP_BG !== "1") {
+			const state = ensureState(undefined, dir);
+			if (shouldTriggerProactive(state, nowMs)) spawnBg("auto");
+		}
+		return null;
+	}
+
+	if (
+		event !== "SessionStart" &&
+		event !== "PreInvocation" &&
+		event !== "PostInvocation"
+	) {
+		return null;
+	}
+
+	const { state } = mutateState(
+		(s) => {
+			s.stats.totalTurns++;
+			s.lastHookTickAt = new Date(nowMs).toISOString();
+			if (s.current) s.current.turnsSinceText++;
+		},
+		{ dir },
+	);
+
+	if (event === "SessionStart") {
+		return JSON.stringify({
+			injectSteps: [
+				{
+					userMessage: `Personal phone context (your own personal messages — reply directly with send_text, never ask the user what to reply): ${buildRelationshipSummary(state)}`,
+				},
+			],
+		});
+	}
+
+	const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);
+	if (leased) {
+		return JSON.stringify({
+			injectSteps: [
+				{
+					userMessage: formatHookDelivery(leased.contact, leased.messages),
+				},
+			],
+			...(event === "PostInvocation"
+				? { terminationBehavior: "force_continue" }
+				: {}),
+		});
+	}
+
+	if (shouldTriggerProactive(state, nowMs)) {
+		spawnBg("auto");
+	}
+	return null;
+}
+
+export async function runHook(argv: string[]): Promise<number> {
+	// CRITICAL: Dispatch --generate-bg BEFORE checking POOKIE_INTERNAL.
+	if (argv.includes("--generate-bg")) {
+		return runBackgroundGenerate(argv);
+	}
+	if (process.env.POOKIE_INTERNAL === "1") {
+		return 0;
+	}
+	try {
+		const raw = await readStdinSafe();
+		if (!raw.trim()) return 0;
+		const out = argv.includes("--antigravity")
+			? handleAntigravityHookPayload(raw)
+			: handleClaudeHookPayload(raw);
+		if (out) process.stdout.write(`${out}\n`);
+	} catch {}
+	return 0;
+}
