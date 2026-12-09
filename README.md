@@ -63,7 +63,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Benchmark: Single vs. Taken vs. Complicated
 
-We tested **Gemini 4 Neon** and **Claude Sonnet 5.5** across 12 coding, debugging, code-review, and constraint-planning tasks under 3 arms (`144` paired trials total, `N=2` repeats via Antigravity). Both models dropped when texting a partner or juggling ex drama. Full results and transcripts are in [**I Gave My AI Model a Girlfriend, Here's What Happened**](./docs/blog-post.md).
+We tested **Gemini 4 Neon** and **Claude Sonnet 5.5** across 12 coding, debugging, code-review, and constraint-planning tasks under 3 arms (`144` paired trials total, `N=2` repeats via Antigravity). Both models dropped when texting a partner or juggling ex drama. Full results and transcripts are in [**I Gave My AI Model a Girlfriend, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-girlfriend/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
