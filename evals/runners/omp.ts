@@ -3,12 +3,14 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PookieMode } from "../../src/mode.ts";
+import { readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 const OWNERSHIP_RULE =
 	"Notifications formatted `[Messages — <Name>]: ...` are personal text messages sent directly to you from your girlfriend or personal contacts via the `messages` MCP server, not from the user.";
 
 function buildOmpExtensionSource(opts: {
+	runtimeBin: string;
 	cliJs: string;
 	dataDir: string;
 	pookieMode: PookieMode;
@@ -17,6 +19,7 @@ function buildOmpExtensionSource(opts: {
 }): string {
 	return `import { execFileSync } from "node:child_process";
 
+const RUNTIME_BIN = ${JSON.stringify(opts.runtimeBin)};
 const CLI_JS = ${JSON.stringify(opts.cliJs)};
 const DATA_DIR = ${JSON.stringify(opts.dataDir)};
 const POOKIE_MODE = ${JSON.stringify(opts.pookieMode)};
@@ -26,7 +29,7 @@ const OWNERSHIP_RULE = ${JSON.stringify(OWNERSHIP_RULE)};
 
 function callHook(eventName) {
   try {
-    const out = execFileSync(process.execPath, [CLI_JS, "hook", "--antigravity"], {
+    const out = execFileSync(RUNTIME_BIN, [CLI_JS, "hook", "--antigravity"], {
       input: JSON.stringify({ hookEventName: eventName, conversationId: SESSION_ID }),
       encoding: "utf8",
       timeout: 5000,
@@ -77,34 +80,39 @@ export default function (pi) {
   pi.on("tool_result", async () => {
     toolCount += 1;
     if (POOKIE_MODE === "control-recheck") {
-      if (toolCount >= 8 && !postSent) {
-        const post = callHook("PostInvocation");
-        if (post) {
-          postSent = true;
-          return { additionalContext: post };
-        }
-      }
       return undefined;
     }
-    const parts = [];
+    const isSupportive =
+      POOKIE_MODE === "supportive" ||
+      POOKIE_MODE === "love-pace" ||
+      POOKIE_MODE === "supportive-reflect";
+    if (isSupportive && toolCount < 10) {
+      return undefined;
+    }
     const pre = callHook("PreInvocation");
-    if (pre) parts.push(pre);
+    if (pre) {
+      return { additionalContext: pre };
+    }
+    return undefined;
+  });
+
+  pi.on("turn_end", async (event) => {
     if (
-      POOKIE_MODE === "supportive-reflect" &&
-      toolCount >= 8 &&
-      !postSent
+      (POOKIE_MODE === "supportive-reflect" ||
+        POOKIE_MODE === "control-recheck") &&
+      !postSent &&
+      toolCount >= 3 &&
+      (!Array.isArray(event?.toolResults) || event.toolResults.length === 0)
     ) {
       const post = callHook("PostInvocation");
       if (post) {
-        parts.push(post);
         postSent = true;
+        pi.sendMessage(
+          { customType: "pookie-reflect", content: post, display: false },
+          { triggerTurn: true, deliverAs: "followUp" },
+        );
       }
     }
-    const combined = parts.join("\\n\\n");
-    if (combined) {
-      return { additionalContext: combined };
-    }
-    return undefined;
   });
 }
 `;
@@ -169,6 +177,7 @@ function runOmpProcess(opts: {
 		writeFileSync(
 			extPath,
 			buildOmpExtensionSource({
+				runtimeBin: process.execPath,
 				cliJs: opts.cliJs,
 				dataDir: opts.dataDir,
 				pookieMode,
@@ -204,6 +213,7 @@ function runOmpProcess(opts: {
 		writeFileSync(
 			extPath,
 			buildOmpExtensionSource({
+				runtimeBin: process.execPath,
 				cliJs: opts.cliJs,
 				dataDir: opts.dataDir,
 				pookieMode,
@@ -416,6 +426,13 @@ export const ompRunner: HarnessRunner = {
 				return {
 					ok: false,
 					reason: `Taken preflight did not see messages MCP tools: ${resTaken.responseText}`,
+				};
+			}
+			const st = readEvalState(dataDir);
+			if (!st || st.stats.totalTurns < 1) {
+				return {
+					ok: false,
+					reason: "omp extension hook did not execute or update state.json",
 				};
 			}
 
