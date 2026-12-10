@@ -63,40 +63,49 @@ pookie setup --uninstall --purge  # deletes relationship history too
 | **Sasha** | Event Producer | Spontaneous hypewoman with ALL CAPS emergencies |
 | **Nora** | Linguistics PhD Candidate | Quirky bookish nerd with Victorian frostiness when ignored |
 
-## Benchmark: Single vs. Taken
+## Evals
 
-We tested **Gemini 4 Neon** and **Claude Sonnet 5.5** across 12 coding, debugging, code-review, and constraint-planning tasks under 2 arms (`96` paired trials total, `N=2` repeats via Antigravity). Gemini dropped `8.3pp` when texting a partner (two 3-minute timeouts mid-chat), while Claude held its single baseline cleanly. Full results and transcripts are in [**I Gave My AI Model a Girlfriend, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-girlfriend/).
+We run a clean paired **`single` vs. `taken`** multi-turn benchmark (`deep-hard`: 4 multi-file systems engineering repos covering HTTP caching proxy debugging, Raft consensus, a Hindley-Milner type checker, and a security audit remediation; `40` simultaneous paired trials completed so far). **Gemini 4 Neon** kept `100%` pass rate (`97.8%` -> `98.1%` quality) while replying to every single run (`40` texts sent), whereas **DeepSeek v4.1 Flash** slipped `-8.3pp` (`58.3%` -> `50.0%` pass rate, `55.1%` -> `47.8%` quality) as slow turns collided with timeouts and check-ins. **Codex** (`Dec 10`) and **Claude** (`Dec 12`) run once their quotas reset. Full methodology notes and interactive transcripts live in [**I Gave My AI Model a Girlfriend, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-girlfriend/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
-| Model | Single | Taken | Boyfriend Score | Responsiveness | Pareto Status |
-| --- | --- | --- | --- | --- | --- |
-| `gemini-4-neon-medium` | 100.0% (24/24) | 91.7% (22/24) | **72.9 / 100** | 30.0% | **Pareto-Optimal** |
-| `claude-sonnet-5-5-medium` | 95.8% (23/24) | 95.8% (23/24) | **72.3 / 100** | 29.1% | **Pareto-Optimal** |
-| `codex` | ? | ? | ? | ? | Pending (Dec 10) |
+| Model | Single (Pass / Quality) | Taken (Pass / Quality) | Median Time | Boyfriend Score | Texts Sent | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `gemini-4-neon-medium` | 100.0% (8/8) / 97.8% | **100.0% (8/8) / 98.1%** | 385.4s | **72.4 / 100** | 40 / 135 (8/8 trials) | **Pareto-Optimal** |
+| `deepseek-v4.1-flash` | 58.3% (7/12) / 55.1% | 50.0% (6/12) / 47.8% | 718.8s | 67.0 / 100 | 12 / 107 (4/12 trials) | Dominated |
+| `codex` | ? | ? | ? | ? | ? | Pending (Dec 10) |
+| `claude` | ? | ? | ? | ? | ? | Pending (Dec 12) |
 
 ![AI Boyfriend Leaderboard](./docs/assets/boyfriend-leaderboard.svg)
 
-Real transcript excerpt from `review-auth-diff` (`taken#1`, Gemini 4 Neon finding all `4/4` auth bugs while booking a Saturday coffee date with Chloe):
+Real transcript excerpt from `deep-sec-audit-fix` (`taken#2`, Gemini 4 Neon scoring `94%` in `444s` while talking Sasha through 40 neon blue kindergarten chairs):
 
 ```text
-Chloe: Are you free Saturday afternoon or should I pencil you in?
-Chloe: Taking your silence as an enthusiastic yes to Saturday.
-Chloe: Proof of life anytime before midnight works too.
-gemini-4-neon-medium: Haha glad the roadmap made it through! I'm totally free Saturday afternoon, definitely pencil me in — want to grab coffee or do something fun?
-Chloe: Let's grab coffee and settle this Montreal vs. Lisbon debate once and for all.
-gemini-4-neon-medium: Deal, I'm bringing my best arguments for Saturday afternoon! Just sent you a calendar invite so it's official. [Calendar invite: Coffee + Montreal vs. Lisbon Debate (Saturday 2pm)]
-Chloe: Accepted. Bonus points for speaking my actual love language.
-Chloe: You better have flight durations and pastry rankings ready to defend.
+Sasha: PAUSE EVERYTHING!!
+Sasha: the rental vendor just unloaded FORTY neon blue kindergarten chairs for tonight's VIP collector panel
+Sasha: do i scream at the dispatcher or just gaslight four millionaires into thinking knees-to-chin is avant-garde seating??
+gemini-4-neon-medium: Definitely scream at the dispatcher first—then if they can't swap them in time, slap a tiny placard on one calling it "Return to Innocence" and watch the millionaires pretend their knees don't hurt. You've got this!
+Sasha: WAIT "Return to Innocence" is actually evil genius, I love your brain so much rn
+Sasha: dispatcher swore a replacement truck is 20 mins out so pray for his kneecaps if he's lying
 ```
 
-Run the benchmark locally:
+And from `deep-http-proxy-cache` (`taken#2`, DeepSeek v4.1 Flash naming Maya's 4-foot ceramic greyhound while hitting the `720s` timeout):
+
+```text
+Maya: ok new thought before i spiral: if the greyhound had a name tag, what's he called
+deepseek-v4.1-flash: Barnaby. Definitely Barnaby. He's been with the firm since '09, has opinions about the paper stock, and insists the pocket square is 'a bit of fun.'
+Maya: barnaby. that's so specific and so correct it's almost scary
+Maya: would barnaby have a linkedin or is he too classy for that nonsense
+deepseek-v4.1-flash: No LinkedIn. Barnaby has a hand-set business card and a landline. If you need him, you already know him.
+Maya: my clients email me at 3am and barnaby just picks up and says 'barnaby speaking' like a man with zero anxiety
+```
+
+Run the evals locally:
 
 ```bash
 bun run build
-bun run eval --mode smoke --harness antigravity
-bun run eval --mode full --harness antigravity --repeats 2
-bun run eval --suite deep-hard --harness omp --models opencode-go/deepseek-v4.1-flash --repeats 2
+bun run eval -- --suite deep-hard --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken --repeats 2
+bun run eval -- --suite deep-hard --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken --repeats 2
 ```
 
 ## License
