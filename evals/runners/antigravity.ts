@@ -10,7 +10,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { PookieMode } from "../../src/mode.ts";
-import { pookieSkillsDir } from "./shared.ts";
+import { pookieSkillsDir, readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 function buildAntigravitySandbox(opts: {
@@ -361,6 +361,13 @@ export const antigravityRunner: HarnessRunner = {
 				return {
 					ok: false,
 					reason: `Taken preflight did not see messages MCP tools: ${resTaken.responseText}`,
+				};
+			}
+			const st = readEvalState(dataDir);
+			if (!st || st.stats.totalTurns < 1) {
+				return {
+					ok: false,
+					reason: "antigravity hook did not execute or update state.json",
 				};
 			}
 			return { ok: true };
