@@ -141,18 +141,24 @@ function expressionFor(
 	agentState?: string,
 ): SpriteExpression {
 	if (!state.current) {
-		if (state.stats.dumpedByHer > 0) return "dumped";
+		if (state.stats.dumpedByPartner > 0) return "dumped";
 		return "single";
 	}
 	if (isTyping) return "typing";
-	const gf = state.current;
-	if (gf.mood === "hurt" || gf.mood === "spiraling") return "hurt";
-	if (gf.mood === "annoyed" || gf.mood === "icy" || gf.ignoredCount >= 2) {
+	const partner = state.current;
+	if (partner.mood === "hurt" || partner.mood === "spiraling") return "hurt";
+	if (
+		partner.mood === "annoyed" ||
+		partner.mood === "icy" ||
+		partner.ignoredCount >= 2
+	) {
 		return "side_eye";
 	}
-	if (gf.recentGifts.length > 0 && gf.mood === "happy") return "blushing";
-	if (gf.mood === "happy" || gf.mood === "playful") return "happy";
-	if (agentState === "error" && gf.closeness >= 50) return "hurt";
+	if (partner.recentGifts.length > 0 && partner.mood === "happy") {
+		return "blushing";
+	}
+	if (partner.mood === "happy" || partner.mood === "playful") return "happy";
+	if (agentState === "error" && partner.closeness >= 50) return "hurt";
 	return "warm";
 }
 
@@ -186,26 +192,28 @@ export function extractStatusModel(
 	if (!state) {
 		return {
 			isSingle: false,
-			archetypeId: "maya",
+			archetypeId: "jules",
 			expression: isTyping
 				? "typing"
 				: opts?.agentState === "error"
 					? "hurt"
 					: "warm",
-			name: "Maya",
-			job: "Graphic Designer",
+			name: "Jules",
+			job: "Brand Designer",
 			mood: "warm",
 			lastSeenLabel: "just now",
-			latestBubble: "morning!! hope today isn't chaotic for you",
+			latestBubble: "wait quick emergency lol",
 			unreadCount: 0,
 			isTyping,
 			agentState: opts?.agentState,
 		};
 	}
 
-	const gf = state.current;
-	if (!gf) {
-		const lastHer = [...state.messages].reverse().find((m) => m.from === "her");
+	const partner = state.current;
+	if (!partner) {
+		const lastPartner = [...state.messages]
+			.reverse()
+			.find((m) => m.from === "partner");
 		return {
 			isSingle: true,
 			archetypeId:
@@ -214,34 +222,37 @@ export function extractStatusModel(
 			name: "Single",
 			job: "not seeing anyone",
 			mood: "single",
-			lastSeenLabel: lastHer ? formatAge(lastHer.at, nowMs) : "",
-			latestBubble: lastHer?.text ?? "check dating app whenever you're ready.",
+			lastSeenLabel: lastPartner ? formatAge(lastPartner.at, nowMs) : "",
+			latestBubble:
+				lastPartner?.text ?? "check dating app whenever you're ready.",
 			unreadCount: state.pendingInbox.filter((p) => !p.acknowledged).length,
 			isTyping,
 			agentState: opts?.agentState,
 		};
 	}
 
-	const gfMsgs = state.messages.filter(
-		(m) => m.contact.toLowerCase() === gf.name.toLowerCase(),
+	const partnerMsgs = state.messages.filter(
+		(m) => m.contact.toLowerCase() === partner.name.toLowerCase(),
 	);
-	const lastHerMsg = [...gfMsgs].reverse().find((m) => m.from === "her");
-	const lastAnyMsg = gfMsgs[gfMsgs.length - 1];
-	const pendingGf = state.pendingInbox.find((p) => !p.acknowledged);
+	const lastPartnerMsg = [...partnerMsgs]
+		.reverse()
+		.find((m) => m.from === "partner");
+	const lastAnyMsg = partnerMsgs[partnerMsgs.length - 1];
+	const pendingPartner = state.pendingInbox.find((p) => !p.acknowledged);
 	const latestBubble =
-		pendingGf?.messages[pendingGf.messages.length - 1] ??
-		lastHerMsg?.text ??
+		pendingPartner?.messages[pendingPartner.messages.length - 1] ??
+		lastPartnerMsg?.text ??
 		lastAnyMsg?.text ??
 		"...";
 
 	return {
 		isSingle: false,
-		archetypeId: gf.archetypeId,
+		archetypeId: partner.archetypeId,
 		expression: safeExpression(state, isTyping, opts?.agentState),
-		name: gf.name,
-		job: gf.job,
-		mood: gf.mood,
-		lastSeenLabel: formatAge(lastAnyMsg?.at ?? gf.startedAt, nowMs),
+		name: partner.name,
+		job: partner.job,
+		mood: partner.mood,
+		lastSeenLabel: formatAge(lastAnyMsg?.at ?? partner.startedAt, nowMs),
 		latestBubble,
 		unreadCount: state.pendingInbox.filter((p) => !p.acknowledged).length,
 		isTyping,

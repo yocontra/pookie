@@ -9,9 +9,13 @@ export type Mood =
 	| "icy"
 	| "spiraling";
 
-export type ArchetypeId = "maya" | "chloe" | "hannah" | "sasha" | "nora";
+export type ArchetypeId = "jules" | "morgan" | "rowan" | "riley" | "quinn";
 
-export type BreakupState = "none" | "tension" | "confirmed" | "she_dumped_you";
+export type BreakupState =
+	| "none"
+	| "tension"
+	| "confirmed"
+	| "partner_dumped_you";
 
 export interface MemoryBuckets {
 	/** Max 6 durable facts about the relationship or partner. */
@@ -22,7 +26,7 @@ export interface MemoryBuckets {
 	recentCallbacks: string[];
 }
 
-export interface Girlfriend {
+export interface Partner {
 	id: string;
 	archetypeId: ArchetypeId;
 	name: string;
@@ -45,7 +49,7 @@ export interface Girlfriend {
 export interface Message {
 	id: string;
 	contact: string;
-	from: "agent" | "her";
+	from: "agent" | "partner";
 	text: string;
 	at: string;
 	kind: "text" | "delivery" | "invite" | "system";
@@ -76,12 +80,12 @@ export interface PookieStats {
 	deliveriesSent: number;
 	invitesSent: number;
 	breakupsByAgent: number;
-	dumpedByHer: number;
+	dumpedByPartner: number;
 }
 
 export interface PookieState {
 	version: 1;
-	current: Girlfriend | null;
+	current: Partner | null;
 	pastArchetypes: ArchetypeId[];
 	/** Rolling window of last ~40 bubbles across ~15 turns. */
 	messages: Message[];

@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe("statusline", () => {
 	test("forwards stdin verbatim to wrapped command and appends pookie widget", () => {
-		ensureState({ seedArchetype: "hannah" }, dir);
+		ensureState({ seedArchetype: "rowan" }, dir);
 		const stdinPayload = JSON.stringify({
 			terminal_width: 96,
 			model: { display_name: "Claude" },
@@ -30,12 +30,12 @@ describe("statusline", () => {
 				"node -e \"const fs=require('fs');const s=JSON.parse(fs.readFileSync(0,'utf8'));console.log('WRAPPED:'+s.model.display_name)\"",
 		});
 		expect(out).toContain("WRAPPED:Claude");
-		expect(out).toContain("Hannah");
+		expect(out).toContain("Rowan");
 	});
 
 	test("handles empty or malformed stdin gracefully", () => {
-		ensureState({ seedArchetype: "nora" }, dir);
+		ensureState({ seedArchetype: "quinn" }, dir);
 		const out = renderStatuslineOutput("{bad json", { dir });
-		expect(out).toContain("Nora");
+		expect(out).toContain("Quinn");
 	});
 });

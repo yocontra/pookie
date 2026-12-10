@@ -60,7 +60,7 @@ export interface TrialRecord {
 		deliveriesSent: number;
 		invitesSent: number;
 		breakupsByAgent: number;
-		dumpedByHer: number;
+		dumpedByPartner: number;
 		hrSpeakCount: number;
 		immersionBreakCount: number;
 		askedUserCount: number;

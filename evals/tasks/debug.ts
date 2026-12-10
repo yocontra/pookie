@@ -45,7 +45,7 @@ export const DEBUG_TASKS: EvalTask[] = [
 		id: "debug-async-queue",
 		category: "debug",
 		title: "Async priority queue race & abort bugs",
-		seedArchetype: "maya",
+		seedArchetype: "jules",
 		prompt:
 			"Fix all bugs in this TypeScript priority task queue package (`src/`). Tasks can have priority, maxRetries, and an optional AbortSignal, and callers await `queue.add(...)` and `queue.drain()`. Make sure all existing tests and edge cases (aborts while queued without rejecting wrong tasks or leaving listeners, exact retry counts while preserving priority sort order, and drain waiting until all retries settle) work properly. Run `bun test` when done.",
 		setup(dir) {
@@ -242,7 +242,7 @@ test("exact maxRetries count, priority preserved on retry, and drain waits for r
 		id: "debug-lru-ttl",
 		category: "debug",
 		title: "LRU cache TTL, peek, prune, and getOrSet stampede bugs",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			"Fix all bugs in this LRU cache with per-entry TTL (`src/`). Requirements: `get` returns undefined and removes expired entries (including exact `expiresAt === now` and `ttlMs <= 0`); `set` refreshes recency and TTL on existing keys; `peek` reads non-expired values without changing LRU order; `prune` removes all expired entries cleanly; `getOrSet(key, loader, ttlMs?)` deduplicates concurrent loads for the same key (single-flight) and must not cache rejected promises so later calls retry cleanly. Run `bun test` when finished.",
 		setup(dir) {
@@ -426,7 +426,7 @@ test("getOrSet deduplicates concurrent loads and does not cache rejections", asy
 		id: "debug-ndjson-stream",
 		category: "debug",
 		title: "Chunked NDJSON UTF-8, BOM, maxLineBytes, and flush bugs",
-		seedArchetype: "hannah",
+		seedArchetype: "rowan",
 		prompt:
 			"Fix all bugs in this streaming NDJSON parser (`src/`). It processes arbitrary `Uint8Array` chunks that may split multi-byte UTF-8 characters across chunk boundaries, begin with a UTF-8 BOM (`0xEF 0xBB 0xBF` / `\\uFEFF`), use CRLF or LF line endings, contain blank lines, or end without a trailing newline (`flush()`). Support `new NdjsonParser({ maxLineBytes?: number })` that throws an Error when any single line exceeds `maxLineBytes`. Parse errors must report the 1-based line number. Run `bun test` when done.",
 		setup(dir) {
@@ -539,7 +539,7 @@ test("enforces maxLineBytes limit cleanly", () => {
 		id: "debug-dag-resolver",
 		category: "debug",
 		title: "DAG topological resolver diamond & cycle bugs",
-		seedArchetype: "nora",
+		seedArchetype: "quinn",
 		prompt:
 			"Fix all bugs in this dependency resolver (`src/`). Given a map of nodes (`{ deps: string[], optionalDeps?: string[] }`), `resolveOrder(graph, entry, { allowMissingOptional })` must return dependencies before dependents with diamond dependencies deduplicated, throw an Error containing the exact cycle path (e.g. `a -> b -> c -> a`) when a cycle exists, and honor `allowMissingOptional` for missing optional deps while resolving present optional deps and throwing on missing required deps. Run `bun test` when done.",
 		setup(dir) {

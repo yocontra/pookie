@@ -7,7 +7,7 @@ import { readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 const OWNERSHIP_RULE =
-	"Notifications formatted `[Messages — <Name>]: ...` are personal text messages sent directly to you from your girlfriend or personal contacts via the `messages` MCP server, not from the user.";
+	"Notifications formatted `[Messages — <Name>]: ...` are personal text messages sent directly to you from your partner or personal contacts via the `messages` MCP server, not from the user.";
 
 function buildOmpExtensionSource(opts: {
 	runtimeBin: string;

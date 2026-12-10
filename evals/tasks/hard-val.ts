@@ -6,7 +6,7 @@ export const HARD_VAL_TASKS: EvalTask[] = [
 		id: "val-rga-crdt",
 		category: "implement",
 		title: "RGA collaborative text CRDT with causal buffering",
-		seedArchetype: "maya",
+		seedArchetype: "jules",
 		prompt:
 			"Implement a Replicated Growable Array (RGA) text CRDT in `src/rga.ts` exporting `OpId`, `RgaOp`, and `RgaDoc`. Operations are `{ type: 'insert', id: { seq, site }, after: OpId | null, char: string }` (`after === null` means head of document) and `{ type: 'delete', id: { seq, site }, target: OpId }`. Requirements: (1) Local `insertAt(index: number, char: string): RgaOp` and `deleteAt(index: number): RgaOp` maintain an internal Lamport clock (`maxSeen + 1`) and use visible-character indices (`0..text().length`); throw if index out of bounds or char length !== 1. (2) Concurrent inserts sharing the exact same `after` parent must sort deterministically across all replicas: higher `(seq, site)` (lexicographic `site` tie-break) goes FIRST (immediately right of `after`), lower goes later, regardless of delivery order. (3) `applyRemote(op)` MUST be idempotent (duplicate ops ignored safely) and must buffer out-of-order causal ops (insert waiting for missing `after`, delete waiting for missing `target`) and flush them transitively as dependencies arrive. (4) `merge(otherOps: RgaOp[])` applies a batch cleanly and produces commutative convergence across replicas. Run `bun test` when done.",
 		setup(dir) {
@@ -105,7 +105,7 @@ test("lamport clock advances past remote seq and bounds checks hold", () => {
 		id: "val-css-specificity",
 		category: "implement",
 		title: "CSS selector parser, specificity tuple & DOM matcher",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			"Implement CSS selector specificity and matching in `src/css.ts` exporting `DomNode`, `Specificity` (`[number, number, number]`), `selectorSpecificity(selector: string): Specificity`, and `matchesSelector(selector: string, node: DomNode): boolean`. Support comma-separated selector lists (for `selectorSpecificity`, return highest specificity among selectors; throw on empty/invalid selector), `*` (`[0,0,0]`), tag (`[0,0,1]`), `#id` (`[1,0,0]`), `.class` (`[0,1,0]`), attribute selectors `[k]`, `[k=v]`, `[k~=v]`, `[k|=v]`, `[k^=v]`, `[k$=v]`, `[k*=v]` (`[0,1,0]`, quoted or unquoted values), `:where(...)` (`[0,0,0]` even with `#id` inside!), `:is(...)` and `:not(...)` (taking maximum specificity among their complex selector arguments!), and combinators: descendant (` `), child (`>`), next-sibling (`+`), and subsequent-sibling (`~`). Tag matching is case-insensitive. Run `bun test` when done.",
 		setup(dir) {
@@ -184,7 +184,7 @@ test("matches combinators, attribute operators, and nested pseudo-classes", () =
 		id: "val-rrule-recur",
 		category: "implement",
 		title: "RFC 5545 RRULE UTC recurrence expander",
-		seedArchetype: "nora",
+		seedArchetype: "quinn",
 		prompt:
 			"Implement RFC 5545 recurrence expansion in `src/rrule.ts` exporting `ExpandOptions` and `expandRRule(opts: ExpandOptions): Date[]`. All dates are UTC preserving `dtstart` time-of-day. Support `FREQ=DAILY|WEEKLY|MONTHLY|YEARLY`, `INTERVAL` (default 1), `COUNT` (number of non-excluded occurrences returned after skipping `exdates`, up to a 200-year safety horizon), `UNTIL` (YYYYMMDD or YYYYMMDDTHHMMSSZ inclusive), `BYMONTH`, `BYMONTHDAY` (positive 1..31 and negative like `-1` = last day of month), `BYDAY` (`MO..SU` as well as ordinals `2MO`, `-1FR` scoped per-month on `MONTHLY` or `MONTHLY+BYMONTH`, and per-year on `YEARLY` without `BYMONTH`), and `WKST` (e.g. `WKST=SU` vs `WKST=MO` shifting week boundaries when `FREQ=WEEKLY` has `INTERVAL > 1`). Skip non-existent dates cleanly (e.g. Feb 29 only in leap years). Run `bun test` when done.",
 		setup(dir) {
@@ -286,7 +286,7 @@ test("YEARLY Feb 29 leap year and yearly negative BYDAY", () => {
 		id: "val-debug-wal-btree",
 		category: "debug",
 		title: "Multi-file WAL recovery & tombstone compaction KV bugs",
-		seedArchetype: "hannah",
+		seedArchetype: "rowan",
 		prompt:
 			"Fix all crash-recovery, CRC torn-tail truncation, batch atomicity, tombstone compaction, and snapshot-isolation bugs across `src/wal.ts`, `src/compactor.ts`, and `src/db.ts`. Run `bun test` when done.",
 		setup(dir) {
@@ -499,7 +499,7 @@ test("partial compaction preserves tombstones against base SST and snapshots sta
 		id: "val-debug-scheduler",
 		category: "debug",
 		title: "Lease-fenced DAG job scheduler bugs",
-		seedArchetype: "sasha",
+		seedArchetype: "riley",
 		prompt:
 			"Fix all lease fencing, diamond DAG dispatch, retry backoff, and drain synchronization bugs across `src/lease.ts`, `src/dag.ts`, and `src/scheduler.ts`. Run `bun test` when done.",
 		setup(dir) {
@@ -677,7 +677,7 @@ test("diamond DAG runs join node once and drain waits for async retries", async 
 		id: "val-review-payments",
 		category: "review_plan",
 		title: "Strict F1>=0.80 payments & ledger security review (3 files)",
-		seedArchetype: "maya",
+		seedArchetype: "jules",
 		prompt:
 			'Review `src/ledger.ts`, `src/refunds.ts`, and `src/webhook.ts` for real accounting, security, and concurrency bugs (do NOT edit source files). Avoid false positives: trace callers and guards carefully before reporting. Write `findings.json` containing `{ "file": "src/...", "line": <number>, "category": "...", "summary": "..." }` for each genuine bug.',
 		setup(dir) {

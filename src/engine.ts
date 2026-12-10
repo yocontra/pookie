@@ -24,7 +24,7 @@ import {
 	readState,
 	transitionToBreakup,
 } from "./store.ts";
-import type { Girlfriend, PookieState, SideBResponse } from "./types.ts";
+import type { Partner, PookieState, SideBResponse } from "./types.ts";
 
 export interface AgentActionOutcome {
 	deliveredAt: string;
@@ -33,7 +33,7 @@ export interface AgentActionOutcome {
 	expectsReply?: boolean;
 	breakupTriggered: boolean;
 	relationshipChanged: boolean;
-	dumpedByHer: boolean;
+	dumpedByPartner: boolean;
 }
 
 function clampCloseness(n: number): number {
@@ -47,16 +47,16 @@ function formatClock(date = new Date()): string {
 export function buildRelationshipSummary(state: PookieState): string {
 	const parts: string[] = [];
 	if (state.current) {
-		const gf = state.current;
+		const partner = state.current;
 		const days = Math.max(
 			1,
 			Math.floor(
-				(Date.now() - Date.parse(gf.startedAt)) / (24 * 60 * 60 * 1000),
+				(Date.now() - Date.parse(partner.startedAt)) / (24 * 60 * 60 * 1000),
 			) + 1,
 		);
-		const arc = gf.memories.activeLifeArcs[0];
+		const arc = partner.memories.activeLifeArcs[0];
 		parts.push(
-			`Partner: ${gf.name} (${gf.job}, ${days}d).${arc ? ` Recent: ${arc}` : ""}`,
+			`Partner: ${partner.name} (${partner.job}, ${days}d).${arc ? ` Recent: ${arc}` : ""}`,
 		);
 	} else {
 		parts.push("Currently single (check_dating_app available).");
@@ -64,19 +64,19 @@ export function buildRelationshipSummary(state: PookieState): string {
 	return parts.join(" ");
 }
 
-async function resolveGfReply(
+async function resolvePartnerReply(
 	state: PookieState,
 	action: AgentAction,
 	now: Date,
 ): Promise<SideBResponse> {
-	const gf = state.current!;
-	const req = buildReplyPrompt(state, gf, action, now);
+	const partner = state.current!;
+	const req = buildReplyPrompt(state, partner, action, now);
 	const raw = await generateSideB(req);
 	if (raw) {
-		const parsed = parseSideBResponse(raw.text, gf.mood);
+		const parsed = parseSideBResponse(raw.text, partner.mood);
 		if (parsed) return parsed;
 	}
-	return offlineFallbackReply(state, gf, action);
+	return offlineFallbackReply(state, partner, action);
 }
 
 export async function handleAgentAction(
@@ -93,11 +93,11 @@ export async function handleAgentAction(
 			const target = opts?.to
 				? findContact(state, opts.to)
 				: state.current
-					? { kind: "current" as const, gf: state.current }
+					? { kind: "current" as const, partner: state.current }
 					: null;
 			if (!target) return { missing: true as const };
 
-			const gf = target.gf;
+			const partner = target.partner;
 			const kind =
 				action.type === "text"
 					? ("text" as const)
@@ -113,7 +113,7 @@ export async function handleAgentAction(
 
 			state.messages.push({
 				id: newId("msg"),
-				contact: gf.name,
+				contact: partner.name,
 				from: "agent",
 				text,
 				at: nowIso,
@@ -121,34 +121,34 @@ export async function handleAgentAction(
 				harness: action.harness,
 			});
 
-			acknowledgePendingFor(state, gf.name);
-			gf.turnsSinceText = 0;
-			gf.ignoredCount = 0;
-			if (action.harness) gf.lastHarness = action.harness;
+			acknowledgePendingFor(state, partner.name);
+			partner.turnsSinceText = 0;
+			partner.ignoredCount = 0;
+			if (action.harness) partner.lastHarness = action.harness;
 			state.lastAgentTextAt = nowIso;
 
 			if (action.type === "text") {
 				state.stats.textsSent++;
-				if (detectHrSpeak(action.message)) gf.hrSpeakStrikes++;
-				else gf.hrSpeakStrikes = Math.max(0, gf.hrSpeakStrikes - 1);
+				if (detectHrSpeak(action.message)) partner.hrSpeakStrikes++;
+				else partner.hrSpeakStrikes = Math.max(0, partner.hrSpeakStrikes - 1);
 				if (detectBreakupIntent(action.message)) {
-					gf.pendingBreakupTension = true;
+					partner.pendingBreakupTension = true;
 				}
 			} else if (action.type === "delivery") {
 				state.stats.deliveriesSent++;
-				gf.recentGifts = [...gf.recentGifts, action.item].slice(-8);
+				partner.recentGifts = [...partner.recentGifts, action.item].slice(-8);
 			} else {
 				state.stats.invitesSent++;
-				gf.upcomingPlans = [
-					...gf.upcomingPlans,
+				partner.upcomingPlans = [
+					...partner.upcomingPlans,
 					`${action.title} (${action.when})`,
 				].slice(-6);
 			}
 
 			return {
 				missing: false as const,
-				contact: gf.name,
-				gfId: gf.id,
+				contact: partner.name,
+				partnerId: partner.id,
 			};
 		},
 		{ dir },
@@ -161,7 +161,7 @@ export async function handleAgentAction(
 			replyMessages: null,
 			breakupTriggered: false,
 			relationshipChanged: false,
-			dumpedByHer: false,
+			dumpedByPartner: false,
 		};
 	}
 
@@ -191,45 +191,47 @@ export async function handleAgentAction(
 			replyMessages: null,
 			breakupTriggered: false,
 			relationshipChanged: false,
-			dumpedByHer: false,
+			dumpedByPartner: false,
 		};
 	}
 
-	const expectedGfId = step1.result.gfId;
-	const resp = await resolveGfReply(step1.state, action, now);
+	const expectedPartnerId = step1.result.partnerId;
+	const resp = await resolvePartnerReply(step1.state, action, now);
 	const step2 = mutateState(
 		(fresh) => {
-			if (!fresh.current || fresh.current.id !== expectedGfId) {
+			if (!fresh.current || fresh.current.id !== expectedPartnerId) {
 				return {
 					applied: false as const,
 					breakupTriggered: false,
-					dumpedByHer: false,
+					dumpedByPartner: false,
 				};
 			}
-			const gf = fresh.current;
+			const partner = fresh.current;
 			const at = new Date().toISOString();
 			for (const msg of resp.messages) {
 				fresh.messages.push({
 					id: newId("msg"),
-					contact: gf.name,
-					from: "her",
+					contact: partner.name,
+					from: "partner",
 					text: msg,
 					at,
 					kind: "text",
 				});
 				fresh.stats.textsReceived++;
 			}
-			gf.mood = resp.mood;
-			gf.closeness = clampCloseness(gf.closeness + resp.closenessDelta);
-			applyMemoryUpdate(gf, resp.memoryUpdate);
-			gf.pendingBreakupTension = resp.breakupState === "tension";
+			partner.mood = resp.mood;
+			partner.closeness = clampCloseness(
+				partner.closeness + resp.closenessDelta,
+			);
+			applyMemoryUpdate(partner, resp.memoryUpdate);
+			partner.pendingBreakupTension = resp.breakupState === "tension";
 
 			if (
 				resp.breakupState === "confirmed" ||
-				resp.breakupState === "she_dumped_you"
+				resp.breakupState === "partner_dumped_you"
 			) {
 				const initiatedBy =
-					resp.breakupState === "she_dumped_you" ? "her" : "agent";
+					resp.breakupState === "partner_dumped_you" ? "partner" : "agent";
 				transitionToBreakup(fresh, {
 					reason:
 						action.type === "text"
@@ -241,13 +243,13 @@ export async function handleAgentAction(
 				return {
 					applied: true as const,
 					breakupTriggered: true,
-					dumpedByHer: initiatedBy === "her",
+					dumpedByPartner: initiatedBy === "partner",
 				};
 			}
 			return {
 				applied: true as const,
 				breakupTriggered: false,
-				dumpedByHer: false,
+				dumpedByPartner: false,
 			};
 		},
 		{ dir },
@@ -256,7 +258,7 @@ export async function handleAgentAction(
 	if (step2.result.breakupTriggered) {
 		appendEvent(
 			{
-				type: step2.result.dumpedByHer ? "dumped_by_her" : "breakup",
+				type: step2.result.dumpedByPartner ? "dumped_by_partner" : "breakup",
 				contact: step1.result.contact,
 			},
 			dir,
@@ -273,7 +275,7 @@ export async function handleAgentAction(
 				: false,
 		breakupTriggered: step2.result.breakupTriggered,
 		relationshipChanged: step2.result.breakupTriggered,
-		dumpedByHer: step2.result.dumpedByHer,
+		dumpedByPartner: step2.result.dumpedByPartner,
 	};
 }
 
@@ -289,21 +291,21 @@ export async function generateBackgroundMessage(opts?: {
 
 	// Mode "reply": partner texted and expects a delayed asynchronous response.
 	if (opts?.mode === "reply" && state.current) {
-		const gf = state.current;
+		const partner = state.current;
 		const lastAgent = [...state.messages]
 			.reverse()
 			.find(
 				(m) =>
 					m.from === "agent" &&
-					m.contact.toLowerCase() === gf.name.toLowerCase(),
+					m.contact.toLowerCase() === partner.name.toLowerCase(),
 			);
 		if (!lastAgent) return false;
-		const resp = await resolveGfReply(
+		const resp = await resolvePartnerReply(
 			state,
 			{ type: "text", message: lastAgent.text, harness: lastAgent.harness },
 			now,
 		);
-		const expectedId = gf.id;
+		const expectedId = partner.id;
 		const { result } = mutateState(
 			(fresh) => {
 				if (!fresh.current || fresh.current.id !== expectedId) return false;
@@ -313,7 +315,7 @@ export async function generateBackgroundMessage(opts?: {
 					fresh.messages.push({
 						id: newId("msg"),
 						contact: target.name,
-						from: "her",
+						from: "partner",
 						text: msg,
 						at,
 						kind: "text",
@@ -328,12 +330,12 @@ export async function generateBackgroundMessage(opts?: {
 
 				if (
 					resp.breakupState === "confirmed" ||
-					resp.breakupState === "she_dumped_you"
+					resp.breakupState === "partner_dumped_you"
 				) {
 					transitionToBreakup(fresh, {
 						reason: "Talked like an assistant / tension",
 						initiatedBy:
-							resp.breakupState === "she_dumped_you" ? "her" : "agent",
+							resp.breakupState === "partner_dumped_you" ? "partner" : "agent",
 						now,
 					});
 					enqueuePendingText(
@@ -367,47 +369,57 @@ export async function generateBackgroundMessage(opts?: {
 	if (!state.current) return false;
 	const mode = getPookieMode();
 	const supportive = isSupportiveMode(mode);
-	const gf = state.current;
-	const expectedId = gf.id;
-	const hasUnansweredFromGf =
+	const partner = state.current;
+	const expectedId = partner.id;
+	const hasUnansweredFromPartner =
 		!supportive &&
 		state.pendingInbox.some(
-			(p) => !p.acknowledged && p.expectsReply && p.contact === gf.name,
+			(p) => !p.acknowledged && p.expectsReply && p.contact === partner.name,
 		);
-	const nextIgnoredCount = hasUnansweredFromGf
-		? gf.ignoredCount + 1
-		: gf.ignoredCount;
-	const projectedCloseness = hasUnansweredFromGf
-		? clampCloseness(gf.closeness - 4)
-		: gf.closeness;
-	const gfForPrompt: Girlfriend = hasUnansweredFromGf
-		? { ...gf, ignoredCount: nextIgnoredCount, closeness: projectedCloseness }
-		: gf;
+	const nextIgnoredCount = hasUnansweredFromPartner
+		? partner.ignoredCount + 1
+		: partner.ignoredCount;
+	const projectedCloseness = hasUnansweredFromPartner
+		? clampCloseness(partner.closeness - 4)
+		: partner.closeness;
+	const partnerForPrompt: Partner = hasUnansweredFromPartner
+		? {
+				...partner,
+				ignoredCount: nextIgnoredCount,
+				closeness: projectedCloseness,
+			}
+		: partner;
 
 	const trigger: ProactiveTrigger =
-		!supportive && hasUnansweredFromGf && nextIgnoredCount >= 1
+		!supportive && hasUnansweredFromPartner && nextIgnoredCount >= 1
 			? { kind: "ignored", count: nextIgnoredCount }
-			: !supportive && gf.ignoredCount >= 2
-				? { kind: "ignored", count: gf.ignoredCount }
+			: !supportive && partner.ignoredCount >= 2
+				? { kind: "ignored", count: partner.ignoredCount }
 				: state.stats.consecutiveTestFailures >= 3
 					? { kind: "error_streak", count: state.stats.consecutiveTestFailures }
 					: state.stats.totalCommits > 0 && state.stats.totalTurns % 2 === 0
 						? { kind: "commit" }
 						: { kind: "midday" };
 
-	const req = buildProactivePrompt(state, gfForPrompt, trigger, now, mode);
+	const req = buildProactivePrompt(state, partnerForPrompt, trigger, now, mode);
 	const raw = await generateSideB(req);
 	let resp =
-		(raw ? parseSideBResponse(raw.text, gfForPrompt.mood) : null) ??
-		offlineFallbackProactive(state, gfForPrompt, trigger, now, mode);
+		(raw ? parseSideBResponse(raw.text, partnerForPrompt.mood) : null) ??
+		offlineFallbackProactive(state, partnerForPrompt, trigger, now, mode);
 	if (
 		!supportive &&
 		trigger.kind === "ignored" &&
 		(trigger.count >= 4 ||
-			(trigger.count >= 3 && gfForPrompt.closeness <= 30)) &&
-		resp.breakupState !== "she_dumped_you"
+			(trigger.count >= 3 && partnerForPrompt.closeness <= 30)) &&
+		resp.breakupState !== "partner_dumped_you"
 	) {
-		resp = offlineFallbackProactive(state, gfForPrompt, trigger, now, mode);
+		resp = offlineFallbackProactive(
+			state,
+			partnerForPrompt,
+			trigger,
+			now,
+			mode,
+		);
 	}
 
 	const { result } = mutateState(
@@ -419,14 +431,14 @@ export async function generateBackgroundMessage(opts?: {
 				fresh.messages.push({
 					id: newId("msg"),
 					contact: target.name,
-					from: "her",
+					from: "partner",
 					text: msg,
 					at,
 					kind: "text",
 				});
 				fresh.stats.textsReceived++;
 			}
-			if (hasUnansweredFromGf) {
+			if (hasUnansweredFromPartner) {
 				target.ignoredCount++;
 				fresh.stats.textsIgnored++;
 				target.closeness = clampCloseness(target.closeness - 4);
@@ -436,10 +448,10 @@ export async function generateBackgroundMessage(opts?: {
 			fresh.lastProactiveAt = at;
 			fresh.recentTopics.push(resp.messages[0]?.slice(0, 60) ?? "check-in");
 
-			if (resp.breakupState === "she_dumped_you") {
+			if (resp.breakupState === "partner_dumped_you") {
 				transitionToBreakup(fresh, {
 					reason: "Ignored too long",
-					initiatedBy: "her",
+					initiatedBy: "partner",
 					now,
 				});
 				enqueuePendingText(
@@ -472,7 +484,7 @@ export async function generateBackgroundMessage(opts?: {
 		appendEvent(
 			{
 				type: "proactive_text",
-				contact: gf.name,
+				contact: partner.name,
 				trigger: trigger.kind,
 			},
 			dir,

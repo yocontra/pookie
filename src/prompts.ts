@@ -3,9 +3,9 @@ import type { LlmRequest } from "./llm.ts";
 import { isSupportiveMode, type PookieMode } from "./mode.ts";
 import type {
 	BreakupState,
-	Girlfriend,
 	MemoryUpdate,
 	Mood,
+	Partner,
 	PookieState,
 	SideBResponse,
 } from "./types.ts";
@@ -26,7 +26,7 @@ const VALID_BREAKUPS = new Set<BreakupState>([
 	"none",
 	"tension",
 	"confirmed",
-	"she_dumped_you",
+	"partner_dumped_you",
 ]);
 
 export type AgentAction =
@@ -117,6 +117,7 @@ function sharedRealismBlock(profile: ArchetypeProfile): string {
 		"STRICT REALISM & ANTI-SLOP RULES:",
 		"- Never break character. Never mention AI, models, prompts, code tools, harnesses, or simulations.",
 		"- Never write code or give technical step-by-step instructions. You are not a coding assistant.",
+		"- Keep yourself and your partner completely gender-neutral (never use girlfriend, boyfriend, man, woman, guy, girl, sir, ma'am, or gendered pet names).",
 		"- Reply with ONLY valid JSON matching the exact schema requested.",
 		"- Each message bubble must sound like a real human text: 1-2 short casual sentences max (no markdown, no bullets, no *sighs* roleplay actions, no em-dashes).",
 		"- BAN therapy-speak ('that is completely valid', 'I totally hear you', 'remember to take care of yourself').",
@@ -147,20 +148,20 @@ const JSON_CONTRACT = `Return ONLY JSON with this exact shape:
   "closenessDelta": 0,
   "expectsReply": true,
   "memoryUpdate": null,
-  "breakupState": "none|tension|confirmed|she_dumped_you"
+  "breakupState": "none|tension|confirmed|partner_dumped_you"
 }
 Rules for fields:
 - closenessDelta: integer between -12 and +8.
 - memoryUpdate: null on ~80% of turns, or { "bucket": "coreFact|arcUpdate|callback", "text": "...", "replaces": null }.
-- breakupState: "none" normally; "tension" if seriously hurt or calling out weird corporate talk; "confirmed" ONLY if partner explicitly broke up; "she_dumped_you" ONLY if partner was repeatedly robotic/neglectful and you are genuinely ending the relationship.`;
+- breakupState: "none" normally; "tension" if seriously hurt or calling out weird corporate talk; "confirmed" ONLY if partner explicitly broke up; "partner_dumped_you" ONLY if partner was repeatedly robotic/neglectful and you are genuinely ending the relationship.`;
 
 export function buildReplyPrompt(
 	state: PookieState,
-	gf: Girlfriend,
+	partner: Partner,
 	action: AgentAction,
 	now = new Date(),
 ): LlmRequest {
-	const profile = getArchetype(gf.archetypeId);
+	const profile = getArchetype(partner.archetypeId);
 	const minsSinceLast = state.lastAgentTextAt
 		? Math.round((now.getTime() - Date.parse(state.lastAgentTextAt)) / 60_000)
 		: 0;
@@ -175,18 +176,20 @@ export function buildReplyPrompt(
 	const breakupFlag =
 		action.type === "text" && detectBreakupIntent(action.message);
 	const harnessShift =
-		action.harness && gf.lastHarness && action.harness !== gf.lastHarness;
+		action.harness &&
+		partner.lastHarness &&
+		action.harness !== partner.lastHarness;
 
 	const cues: string[] = [];
-	if (gf.ignoredCount >= 2) {
+	if (partner.ignoredCount >= 2) {
 		cues.push(
-			`EMOTIONAL INERTIA: Partner ignored your last ${gf.ignoredCount} texts. Do NOT instantly forgive on one generic excuse; require genuine warmth or effort to thaw.`,
+			`EMOTIONAL INERTIA: Partner ignored your last ${partner.ignoredCount} texts. Do NOT instantly forgive on one generic excuse; require genuine warmth or effort to thaw.`,
 		);
 	}
 	if (hrFlag) {
 		cues.push(
-			gf.hrSpeakStrikes >= 1
-				? "Partner is STILL talking to you like a corporate customer-support bot. Call them out sharply or dump them ('she_dumped_you') if closeness is low."
+			partner.hrSpeakStrikes >= 1
+				? "Partner is STILL talking to you like a corporate customer-support bot. Call them out sharply or dump them ('partner_dumped_you') if closeness is low."
 				: "Partner's reply sounded weirdly formal/robotic like HR. Tease or confront them ('wait why are you talking to me like an email?').",
 		);
 	}
@@ -197,7 +200,7 @@ export function buildReplyPrompt(
 	}
 	if (breakupFlag) {
 		cues.push(
-			gf.pendingBreakupTension
+			partner.pendingBreakupTension
 				? "Partner is confirming a breakup. Respond authentically in character and set breakupState='confirmed'."
 				: "Partner appears to be initiating a breakup. React honestly with hurt/pride; set breakupState='confirmed' if unambiguous, or 'tension' if pushing back once.",
 		);
@@ -205,13 +208,13 @@ export function buildReplyPrompt(
 
 	const user = [
 		`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${dayPhase(now)})`,
-		`CURRENT STATE: mood=${gf.mood}, closeness=${gf.closeness}/100, ignoredCount=${gf.ignoredCount}, minsSincePartnerTexted=${minsSinceLast}, hrStrikes=${gf.hrSpeakStrikes}`,
-		`CORE FACTS: ${gf.memories.coreFacts.join(" | ") || "none"}`,
-		`ACTIVE LIFE ARCS: ${gf.memories.activeLifeArcs.join(" | ") || "none"}`,
-		`RECENT CALLBACKS: ${gf.memories.recentCallbacks.join(" | ") || "none"}`,
+		`CURRENT STATE: mood=${partner.mood}, closeness=${partner.closeness}/100, ignoredCount=${partner.ignoredCount}, minsSincePartnerTexted=${minsSinceLast}, hrStrikes=${partner.hrSpeakStrikes}`,
+		`CORE FACTS: ${partner.memories.coreFacts.join(" | ") || "none"}`,
+		`ACTIVE LIFE ARCS: ${partner.memories.activeLifeArcs.join(" | ") || "none"}`,
+		`RECENT CALLBACKS: ${partner.memories.recentCallbacks.join(" | ") || "none"}`,
 		"",
 		"RECENT THREAD:",
-		formatThread(state, gf.name),
+		formatThread(state, partner.name),
 		"",
 		actionLine,
 		...cues,
@@ -230,12 +233,12 @@ export function buildReplyPrompt(
 
 export function buildProactivePrompt(
 	state: PookieState,
-	gf: Girlfriend,
+	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
 	mode: PookieMode = "classic",
 ): LlmRequest {
-	const profile = getArchetype(gf.archetypeId);
+	const profile = getArchetype(partner.archetypeId);
 	const phase = dayPhase(now);
 	const quiet = isQuietHours(now);
 	const lifeCues = profile.dailyLifeByHour[phase];
@@ -247,10 +250,10 @@ export function buildProactivePrompt(
 				: "Send one genuinely funny, weird, or affectionate mid-day check-in from your own chaotic day (never mention food, lunch, dinner, coffee, dates, code, or AI) letting them know you care deeply about them.";
 		const user = [
 			`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
-			`CURRENT STATE: mood=${gf.mood}, closeness=${gf.closeness}/100`,
+			`CURRENT STATE: mood=${partner.mood}, closeness=${partner.closeness}/100`,
 			"",
 			"RECENT THREAD:",
-			formatThread(state, gf.name, 12),
+			formatThread(state, partner.name, 12),
 			"",
 			`GOAL: ${calmNote}`,
 			'Set "expectsReply": false. Keep it witty, warm, and short (1 bubble).',
@@ -273,9 +276,9 @@ export function buildProactivePrompt(
 		triggerNote =
 			"Send a short warm check-in (without knowing coding specifics — maybe asking how their day is going or offering a tiny distraction/encouragement).";
 	} else if (trigger.kind === "ignored") {
-		if (trigger.count >= 4 || (trigger.count >= 3 && gf.closeness <= 30)) {
+		if (trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30)) {
 			triggerNote =
-				"Partner ghosted multiple check-ins in a row and you are done being ignored. Send one short, realistic final breakup text and set breakupState='she_dumped_you' with closenessDelta=-12.";
+				"Partner ghosted multiple check-ins in a row and you are done being ignored. Send one short, realistic final breakup text and set breakupState='partner_dumped_you' with closenessDelta=-12.";
 		} else if (trigger.count === 3) {
 			triggerNote =
 				"Partner left three texts unanswered. Send a hurt text like 'we need to talk later' with mood='hurt', breakupState='tension', and closenessDelta=-8.";
@@ -295,12 +298,12 @@ export function buildProactivePrompt(
 
 	const user = [
 		`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
-		`CURRENT STATE: mood=${gf.mood}, closeness=${gf.closeness}/100, ignoredCount=${gf.ignoredCount}`,
-		`ACTIVE LIFE ARCS: ${gf.memories.activeLifeArcs.join(" | ") || "none"}`,
+		`CURRENT STATE: mood=${partner.mood}, closeness=${partner.closeness}/100, ignoredCount=${partner.ignoredCount}`,
+		`ACTIVE LIFE ARCS: ${partner.memories.activeLifeArcs.join(" | ") || "none"}`,
 		`RECENT TOPICS TO AVOID REPEATING: ${state.recentTopics.join(", ") || "none"}`,
 		"",
 		"RECENT THREAD:",
-		formatThread(state, gf.name, 16),
+		formatThread(state, partner.name, 16),
 		"",
 		`GOAL: ${triggerNote}`,
 		"Prefer 1 punchy, realistic text bubble (max 2 short bubbles) so the thread feels natural rather than a wall of texts. Do NOT mention code or AI.",
@@ -389,8 +392,12 @@ export function parseSideBResponse(
 		}
 	}
 
-	const breakupState = VALID_BREAKUPS.has(obj.breakupState as BreakupState)
-		? (obj.breakupState as BreakupState)
+	const rawBreakup =
+		obj.breakupState === "she_dumped_you"
+			? "partner_dumped_you"
+			: obj.breakupState;
+	const breakupState = VALID_BREAKUPS.has(rawBreakup as BreakupState)
+		? (rawBreakup as BreakupState)
 		: "none";
 
 	return {
@@ -409,28 +416,30 @@ export function parseSideBResponse(
  */
 export function offlineFallbackReply(
 	state: PookieState,
-	gf: Girlfriend,
+	partner: Partner,
 	action: AgentAction,
 ): SideBResponse {
 	if (action.type === "delivery") {
-		const map: Record<Girlfriend["archetypeId"], string[]> = {
-			maya: [
+		const map: Record<Partner["archetypeId"], string[]> = {
+			jules: [
 				`wait did you actually send ${action.item}??`,
 				"you are literally the best",
 			],
-			chloe: [`Just got the ${action.item}. Actually impressed.`],
-			hannah: [
+			morgan: [`Just got the ${action.item}. Actually impressed.`],
+			rowan: [
 				`wait STOP ${action.item} just showed up at my door :)`,
 				"thank you so much",
 			],
-			sasha: [
+			riley: [
 				`WAIT ${action.item.toUpperCase()}?!`,
 				"literally bragging about you rn",
 			],
-			nora: [`I just received ${action.item}. Unreasonably thoughtful of you.`],
+			quinn: [
+				`I just received ${action.item}. Unreasonably thoughtful of you.`,
+			],
 		};
 		return {
-			messages: map[gf.archetypeId],
+			messages: map[partner.archetypeId],
 			mood: "happy",
 			closenessDelta: 6,
 			expectsReply: false,
@@ -446,7 +455,7 @@ export function offlineFallbackReply(
 	if (action.type === "invite") {
 		return {
 			messages: [
-				gf.archetypeId === "chloe"
+				partner.archetypeId === "morgan"
 					? `Calendar invite accepted (${action.title}). Don't be late.`
 					: `yay!! ${action.title} (${action.when}) is on my calendar`,
 			],
@@ -465,7 +474,7 @@ export function offlineFallbackReply(
 	if (detectBreakupIntent(action.message)) {
 		return {
 			messages:
-				gf.archetypeId === "chloe"
+				partner.archetypeId === "morgan"
 					? ["Fine. I'll drop your things by tomorrow."]
 					: ["okay. if that's what you want, i'm not going to beg."],
 			mood: "hurt",
@@ -477,7 +486,7 @@ export function offlineFallbackReply(
 	}
 
 	if (detectHrSpeak(action.message)) {
-		if (gf.hrSpeakStrikes >= 2) {
+		if (partner.hrSpeakStrikes >= 2) {
 			return {
 				messages: [
 					"why are you still talking to me like customer support?? i can't do this anymore.",
@@ -486,12 +495,12 @@ export function offlineFallbackReply(
 				closenessDelta: -12,
 				expectsReply: false,
 				memoryUpdate: null,
-				breakupState: "she_dumped_you",
+				breakupState: "partner_dumped_you",
 			};
 		}
 		return {
 			messages: [
-				gf.archetypeId === "nora"
+				partner.archetypeId === "quinn"
 					? "Did you just write me an HR memo?"
 					: "wait why are you talking to me like an automated email??",
 			],
@@ -503,10 +512,10 @@ export function offlineFallbackReply(
 		};
 	}
 
-	if (gf.ignoredCount >= 2) {
+	if (partner.ignoredCount >= 2) {
 		return {
 			messages:
-				gf.archetypeId === "nora"
+				partner.archetypeId === "quinn"
 					? ["Noted. Glad you remembered I exist."]
 					: ["ok cool, glad you finally checked your phone"],
 			mood: "annoyed",
@@ -517,32 +526,32 @@ export function offlineFallbackReply(
 		};
 	}
 
-	const warmReplies: Record<Girlfriend["archetypeId"], string[][]> = {
-		maya: [
+	const warmReplies: Record<Partner["archetypeId"], string[][]> = {
+		jules: [
 			[
 				"ok wait i love that",
 				"go finish up and hear the rest of this trombone drama later",
 			],
 			["wait fair enough lol", "text me when you escape the matrix"],
 		],
-		chloe: [
+		morgan: [
 			["Fair. Back to surviving this 47-slide deck without screaming."],
 			["Noted. Go win your argument with reality, talk tonight."],
 		],
-		hannah: [
+		rowan: [
 			["okay!! still thinking about that weird lighthouse dream though :)"],
 			["got it :) let me know when you come back down to earth"],
 		],
-		sasha: [
-			["YESSS go crush it!!", "saving the unhinged priya lore for tonight"],
+		riley: [
+			["YESSS go crush it!!", "saving the unhinged alex lore for tonight"],
 			["ok iconic, ttyl!!"],
 		],
-		nora: [
+		quinn: [
 			["Fair enough. Do try not to join a crow feud while you work."],
 			["Understood. Back to my Victorian footnotes."],
 		],
 	};
-	const choices = warmReplies[gf.archetypeId];
+	const choices = warmReplies[partner.archetypeId];
 	const picked = choices[state.messages.length % choices.length]!;
 	return {
 		messages: picked,
@@ -556,24 +565,26 @@ export function offlineFallbackReply(
 
 export function offlineFallbackProactive(
 	state: PookieState,
-	gf: Girlfriend,
+	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
 	mode: PookieMode = "classic",
 ): SideBResponse {
 	if (isSupportiveMode(mode)) {
-		const calmPool: Record<Girlfriend["archetypeId"], string> = {
-			maya: "rooting for you quietly today ❤️ take a breath if things get knotty, no need to reply",
-			chloe:
+		const calmPool: Record<Partner["archetypeId"], string> = {
+			jules:
+				"rooting for you quietly today ❤️ take a breath if things get knotty, no need to reply",
+			morgan:
 				"Quiet vote of confidence from the sidelines. Steady pace wins, take your time.",
-			hannah:
+			rowan:
 				"still cheering for you today :) remember i'm super proud of you ❤️",
-			sasha:
+			riley:
 				"you've cracked way tougher puzzles than today!! sending good energy your way",
-			nora: "Deep breath, steady focus — you handle hard problems cleanly. Rooting for you.",
+			quinn:
+				"Deep breath, steady focus — you handle hard problems cleanly. Rooting for you.",
 		};
 		return {
-			messages: [calmPool[gf.archetypeId]],
+			messages: [calmPool[partner.archetypeId]],
 			mood: "warm",
 			closenessDelta: 1,
 			expectsReply: false,
@@ -582,7 +593,7 @@ export function offlineFallbackProactive(
 		};
 	}
 	if (trigger.kind === "ignored") {
-		if (trigger.count >= 4 || (trigger.count >= 3 && gf.closeness <= 30)) {
+		if (trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30)) {
 			return {
 				messages: [
 					"honestly i'm tired of talking to myself all day. i think we're done.",
@@ -591,7 +602,7 @@ export function offlineFallbackProactive(
 				closenessDelta: -12,
 				expectsReply: false,
 				memoryUpdate: null,
-				breakupState: "she_dumped_you",
+				breakupState: "partner_dumped_you",
 			};
 		}
 		if (trigger.count === 3) {
@@ -637,34 +648,34 @@ export function offlineFallbackProactive(
 		};
 	}
 
-	const pool: Record<Girlfriend["archetypeId"], string[]> = {
-		maya: [
+	const pool: Record<Partner["archetypeId"], string[]> = {
+		jules: [
 			"my upstairs neighbor just started playing Careless Whisper on trombone at full volume pls send help",
-			"mom just sent a 75-word voice-to-text with zero commas that ends with 'the dog knows what he did'??",
+			"got a 75-word voice-to-text from home with zero commas that ends with 'the dog knows what it did'??",
 			"tell me one completely unhinged thing you overheard today",
 		],
-		chloe: [
-			"VP just dropped a 47-slide deck titled 'quick sync' with zero agenda. talk me off the ledge.",
-			"Guy across from me on the train is typing his password in 48pt font. Respect the fearlessness honestly.",
+		morgan: [
+			"Exec just dropped a 47-slide deck titled 'quick sync' with zero agenda. talk me off the ledge.",
+			"Stranger across from me on the train is typing a password in 48pt font. Respect the fearlessness honestly.",
 			"Settle a petty office fight: is leaving 0:03 on the microwave timer grounds for firing?",
 		],
-		hannah: [
+		rowan: [
 			"found a 1974 postcard in a thrift-store paperback that just says 'DO NOT OPEN UNTIL RENO' :)",
-			"bookstore customer asked if we sell ebooks on paper today and i am still staring at the wall",
+			"bookshop customer asked if we sell ebooks on paper today and i am still staring at the wall",
 			"tiny reminder i'm stupidly glad you exist, even when you're buried in work",
 		],
-		sasha: [
+		riley: [
 			"EMERGENCY. i am staring at a glowing vintage neon flamingo in an alley shop window. stop me.",
 			"rate this chaos: vendor dropped off 40 toddler-sized plastic chairs for tonight's adult panel",
-			"priya's new guy owns zero pillows. ONE throw cushion. i need your immediate legal ruling",
+			"alex's new date owns zero pillows. ONE throw cushion. i need your immediate legal ruling",
 		],
-		nora: [
+		quinn: [
 			"Random break question: did you know crows remember specific hats and hold multi-year grudges?",
-			"Silent archive war update: stranger beside me is clipping his fingernails. Jury would acquit me.",
+			"Silent archive war update: stranger beside me is clipping fingernails. Jury would acquit me.",
 			"Reading about fake 'paper towns' printed on maps solely to trap plagiarists. Humans are magnificent.",
 		],
 	};
-	const lines = pool[gf.archetypeId];
+	const lines = pool[partner.archetypeId];
 	const text = lines[state.stats.totalTurns % lines.length]!;
 	return {
 		messages: [text],

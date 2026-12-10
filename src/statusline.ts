@@ -123,10 +123,10 @@ export function renderStatuslinePreview(): string {
 	const samples = [
 		{
 			isSingle: false,
-			archetypeId: "maya" as const,
+			archetypeId: "jules" as const,
 			expression: "warm" as const,
-			name: "Maya",
-			job: "Freelance Graphic Designer",
+			name: "Jules",
+			job: "Freelance Brand Designer",
 			mood: "warm" as const,
 			lastSeenLabel: "just now",
 			latestBubble:
@@ -136,9 +136,9 @@ export function renderStatuslinePreview(): string {
 		},
 		{
 			isSingle: false,
-			archetypeId: "chloe" as const,
+			archetypeId: "morgan" as const,
 			expression: "side_eye" as const,
-			name: "Chloe",
+			name: "Morgan",
 			job: "Startup Product Manager",
 			mood: "annoyed" as const,
 			lastSeenLabel: "4m ago",
@@ -149,9 +149,9 @@ export function renderStatuslinePreview(): string {
 		},
 		{
 			isSingle: false,
-			archetypeId: "hannah" as const,
+			archetypeId: "rowan" as const,
 			expression: "blushing" as const,
-			name: "Hannah",
+			name: "Rowan",
 			job: "Grad Student",
 			mood: "happy" as const,
 			lastSeenLabel: "1m ago",
@@ -161,9 +161,9 @@ export function renderStatuslinePreview(): string {
 		},
 		{
 			isSingle: false,
-			archetypeId: "sasha" as const,
+			archetypeId: "riley" as const,
 			expression: "happy" as const,
-			name: "Sasha",
+			name: "Riley",
 			job: "Event Producer",
 			mood: "playful" as const,
 			lastSeenLabel: "2m ago",
@@ -174,9 +174,9 @@ export function renderStatuslinePreview(): string {
 		},
 		{
 			isSingle: false,
-			archetypeId: "nora" as const,
+			archetypeId: "quinn" as const,
 			expression: "typing" as const,
-			name: "Nora",
+			name: "Quinn",
 			job: "Linguistics PhD",
 			mood: "tender" as const,
 			lastSeenLabel: "just now",

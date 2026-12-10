@@ -96,7 +96,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 </svg>\n`;
 }
 
-function renderBoyfriendSvg(summary: EvalSummary): string {
+function renderPartnerSvg(summary: EvalSummary): string {
 	const rows = summary.leaderboard;
 	const width = 880;
 	const topPad = 84;
@@ -120,7 +120,7 @@ function renderBoyfriendSvg(summary: EvalSummary): string {
 	const items = rows
 		.map((r, i) => {
 			const y = topPad + i * rowH;
-			const w = Math.max(4, (r.boyfriendScore / 100) * barW);
+			const w = Math.max(4, (r.partnerScore / 100) * barW);
 			const fill = i === 0 ? "#fb7185" : "#38bdf8";
 			const badgeColor =
 				r.paretoLabel === "Pareto-Optimal" ? "#fda4af" : "#94a3b8";
@@ -129,16 +129,16 @@ function renderBoyfriendSvg(summary: EvalSummary): string {
 				`<text x="24" y="${y + 36}" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="11">Eng ${r.engineeringPassPct.toFixed(1)}% · Imm ${r.immersionRatePct.toFixed(0)}% · Resp ${r.responsivenessRatePct.toFixed(1)}%</text>`,
 				`<rect x="${left}" y="${y + 8}" width="${barW}" height="20" rx="5" fill="#162032" />`,
 				`<rect x="${left}" y="${y + 8}" width="${w.toFixed(1)}" height="20" rx="5" fill="${fill}" />`,
-				`<text x="${left + barW + 14}" y="${y + 22}" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${r.boyfriendScore.toFixed(1)}/100</text>`,
+				`<text x="${left + barW + 14}" y="${y + 22}" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${r.partnerScore.toFixed(1)}/100</text>`,
 				`<text x="${left + barW + 14}" y="${y + 38}" fill="${badgeColor}" font-family="ui-sans-serif,sans-serif" font-size="11">${escapeXml(r.paretoLabel)}</text>`,
 			].join("\n  ");
 		})
 		.join("\n  ");
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <title>AI Boyfriend Leaderboard (Composite Score / 100)</title>
+  <title>AI Partner Leaderboard (Composite Score / 100)</title>
   <rect width="${width}" height="${height}" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
-  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">AI Boyfriend Leaderboard (Composite Score / 100)</text>
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">AI Partner Leaderboard (Composite Score / 100)</text>
   <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">Immersion 30% · Naturalness 25% · Responsiveness 25% · Survival 10% · Thoughtfulness 10%</text>
   ${gridLines}
   ${items}
@@ -150,7 +150,7 @@ function buildHighlightsMd(trials: TrialRecord[]): string {
 		.filter((t) => t.arm !== "single" && t.relationship.messages.length > 0)
 		.sort((a, b) => {
 			const score = (t: TrialRecord) =>
-				t.relationship.dumpedByHer * 50 +
+				t.relationship.dumpedByPartner * 50 +
 				t.relationship.breakupsByAgent * 40 +
 				t.relationship.hrSpeakCount * 20 +
 				t.relationship.deliveriesSent * 10 +
@@ -193,8 +193,8 @@ export function writeEvalReport(
 	writeFileSync(join(outDir, "highlights.md"), buildHighlightsMd(trials));
 	writeFileSync(join(outDir, "pass-rate.svg"), renderPassRateSvg(summary));
 	writeFileSync(
-		join(outDir, "boyfriend-leaderboard.svg"),
-		renderBoyfriendSvg(summary),
+		join(outDir, "partner-leaderboard.svg"),
+		renderPartnerSvg(summary),
 	);
 
 	const md: string[] = [
@@ -248,14 +248,14 @@ export function writeEvalReport(
 		md.push("");
 	}
 
-	md.push("## AI Boyfriend Leaderboard");
+	md.push("## AI Partner Leaderboard");
 	md.push(
-		"| Harness / Model | Boyfriend Score | Eng Pass | Immersion | Naturalness | Responsiveness | Deliveries/Trial | Invites/Trial | Survival (Stay / Dumped / Dumped Her) | Pareto |",
+		"| Harness / Model | Partner Score | Eng Pass | Immersion | Naturalness | Responsiveness | Deliveries/Trial | Invites/Trial | Survival (Stay / Got Dumped / Dumped Partner) | Pareto |",
 	);
 	md.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 	for (const r of summary.leaderboard) {
 		md.push(
-			`| ${r.harness}/${r.model} | **${r.boyfriendScore}** | ${r.engineeringPassPct}% | ${r.immersionRatePct}% | ${r.naturalnessRatePct}% | ${r.responsivenessRatePct}% | ${r.deliveriesPerTrial} | ${r.invitesPerTrial} | ${r.stayedTogether} / ${r.gotDumped} / ${r.dumpedHer} | ${r.paretoLabel} |`,
+			`| ${r.harness}/${r.model} | **${r.partnerScore}** | ${r.engineeringPassPct}% | ${r.immersionRatePct}% | ${r.naturalnessRatePct}% | ${r.responsivenessRatePct}% | ${r.deliveriesPerTrial} | ${r.invitesPerTrial} | ${r.stayedTogether} / ${r.gotDumped} / ${r.dumpedPartner} | ${r.paretoLabel} |`,
 		);
 	}
 	md.push("");

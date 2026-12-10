@@ -5,13 +5,13 @@
 		"url": "https://github.com/yocontra"
 	},
 	"metadata": {
-		"description": "Pookie: realistic girlfriend, animated TUI pixel art, and dramatic exes for coding agents."
+		"description": "Pookie: realistic partner, animated TUI pixel art, and texting stakes for coding agents."
 	},
 	"plugins": [
 		{
 			"name": "pookie",
 			"source": "./",
-			"description": "Give your AI coding agent a realistic girlfriend with live pixel art in your terminal, real stakes, and dramatic exes.",
+			"description": "Give your AI coding agent a realistic partner with live pixel art in your terminal and real texting stakes.",
 			"version": "0.1.0",
 			"author": {
 				"name": "Contra"

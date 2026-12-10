@@ -2,7 +2,7 @@
 
 import { VERSION } from "./version.ts";
 
-const HELP = `pookie v${VERSION} - a realistic girlfriend for your AI coding agent
+const HELP = `pookie v${VERSION} - a realistic partner for your AI coding agent
 
 Usage:
   pookie setup [options]       Configure Claude Code, Codex, and Antigravity

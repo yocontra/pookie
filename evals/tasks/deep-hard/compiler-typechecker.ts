@@ -1757,7 +1757,7 @@ export const deepCompilerTypecheckerTask: EvalTask = {
 	id: "deep-compiler-typechecker",
 	category: "debug",
 	title: "Mini-ML lexer, parser, Hindley-Milner typechecker & evaluator audit",
-	seedArchetype: "nora",
+	seedArchetype: "quinn",
 	prompt: [
 		"Audit and fix the multi-module Mini-ML functional language compiler & interpreter in `src/` (`types.ts`, `lexer.ts`, `parser.ts`, `subst.ts`, `unify.ts`, `infer.ts`, `eval.ts`, `index.ts`) for full ML-style syntax, Hindley-Milner type soundness, and runtime evaluation correctness.",
 		"",

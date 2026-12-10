@@ -63,7 +63,7 @@ describe("prompts", () => {
 		const noon = new Date(2026, 5, 1, 13, 0);
 		expect(isQuietHours(noon)).toBe(false);
 
-		const state = createInitialState({ seedArchetype: "maya", now: late });
+		const state = createInitialState({ seedArchetype: "jules", now: late });
 		const req = buildProactivePrompt(
 			state,
 			state.current!,
@@ -74,19 +74,19 @@ describe("prompts", () => {
 	});
 
 	test("buildReplyPrompt and offlineFallbackReply enforce HR-speak breakup stakes", () => {
-		const state = createInitialState({ seedArchetype: "maya" });
-		const gf = state.current!;
-		gf.hrSpeakStrikes = 2;
-		const req = buildReplyPrompt(state, gf, {
+		const state = createInitialState({ seedArchetype: "jules" });
+		const partner = state.current!;
+		partner.hrSpeakStrikes = 2;
+		const req = buildReplyPrompt(state, partner, {
 			type: "text",
 			message: "Certainly! I appreciate your patience.",
 		});
 		expect(req.user).toContain("customer-support bot");
 
-		const fallback = offlineFallbackReply(state, gf, {
+		const fallback = offlineFallbackReply(state, partner, {
 			type: "text",
 			message: "Certainly! I appreciate your patience.",
 		});
-		expect(fallback.breakupState).toBe("she_dumped_you");
+		expect(fallback.breakupState).toBe("partner_dumped_you");
 	});
 });

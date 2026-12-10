@@ -16,9 +16,9 @@ import { getArchetype, pickRandomArchetype } from "./archetypes.ts";
 import { dataDir, eventsPath, lockPath, statePath } from "./paths.ts";
 import type {
 	ArchetypeId,
-	Girlfriend,
 	MemoryUpdate,
 	Message,
+	Partner,
 	PendingText,
 	PookieState,
 } from "./types.ts";
@@ -151,13 +151,13 @@ export function newId(prefix = "msg"): string {
 	return `${prefix}_${Date.now().toString(36)}_${randomBytes(3).toString("hex")}`;
 }
 
-export function createGirlfriend(
+export function createPartner(
 	archetypeId: ArchetypeId,
 	nowIso = new Date().toISOString(),
-): Girlfriend {
+): Partner {
 	const profile = getArchetype(archetypeId);
 	return {
-		id: newId("gf"),
+		id: newId("partner"),
 		archetypeId,
 		name: profile.name,
 		age: profile.age,
@@ -180,6 +180,62 @@ export function createGirlfriend(
 	};
 }
 
+const LEGACY_ARCHETYPE_MAP: Record<string, ArchetypeId> = {
+	maya: "jules",
+	chloe: "morgan",
+	hannah: "rowan",
+	sasha: "riley",
+	nora: "quinn",
+};
+
+const LEGACY_NAME_MAP: Record<string, string> = {
+	Maya: "Jules",
+	Chloe: "Morgan",
+	Hannah: "Rowan",
+	Sasha: "Riley",
+	Nora: "Quinn",
+};
+
+function normalizeState(raw: unknown): PookieState | null {
+	if (!raw || typeof raw !== "object") return null;
+	const parsed = raw as Record<string, unknown>;
+	if (parsed.version !== 1) return null;
+	const state = parsed as unknown as PookieState;
+	if (!Array.isArray(state.pastArchetypes)) {
+		state.pastArchetypes = [];
+	} else {
+		state.pastArchetypes = state.pastArchetypes.map(
+			(id) => LEGACY_ARCHETYPE_MAP[id as string] ?? id,
+		);
+	}
+	if (state.current) {
+		const rawId = state.current.archetypeId as string;
+		if (LEGACY_ARCHETYPE_MAP[rawId]) {
+			state.current.archetypeId = LEGACY_ARCHETYPE_MAP[rawId]!;
+		}
+		if (LEGACY_NAME_MAP[state.current.name]) {
+			state.current.name = LEGACY_NAME_MAP[state.current.name]!;
+		}
+	}
+	if (Array.isArray(state.messages)) {
+		for (const m of state.messages) {
+			if ((m.from as string) === "her") m.from = "partner";
+			if (LEGACY_NAME_MAP[m.contact]) m.contact = LEGACY_NAME_MAP[m.contact]!;
+		}
+	}
+	if (Array.isArray(state.pendingInbox)) {
+		for (const p of state.pendingInbox) {
+			if (LEGACY_NAME_MAP[p.contact]) p.contact = LEGACY_NAME_MAP[p.contact]!;
+		}
+	}
+	const statsRec = state.stats as unknown as Record<string, unknown>;
+	if (typeof statsRec.dumpedByPartner !== "number") {
+		statsRec.dumpedByPartner =
+			typeof statsRec.dumpedByHer === "number" ? statsRec.dumpedByHer : 0;
+	}
+	return state;
+}
+
 export function createInitialState(opts?: {
 	seedArchetype?: ArchetypeId;
 	now?: Date;
@@ -189,20 +245,20 @@ export function createInitialState(opts?: {
 	const profile = opts?.seedArchetype
 		? getArchetype(opts.seedArchetype)
 		: pickRandomArchetype();
-	const gf = createGirlfriend(profile.id, nowIso);
+	const partner = createPartner(profile.id, nowIso);
 	const openingMessages: Message[] = profile.starterOpeningTexts
 		.slice(0, 1)
 		.map((text) => ({
 			id: newId("msg"),
-			contact: gf.name,
-			from: "her",
+			contact: partner.name,
+			from: "partner",
 			text,
 			at: nowIso,
 			kind: "text",
 		}));
 	return {
 		version: 1,
-		current: gf,
+		current: partner,
 		pastArchetypes: [],
 		messages: openingMessages,
 		pendingInbox: [],
@@ -219,7 +275,7 @@ export function createInitialState(opts?: {
 			deliveriesSent: 0,
 			invitesSent: 0,
 			breakupsByAgent: 0,
-			dumpedByHer: 0,
+			dumpedByPartner: 0,
 		},
 		lastHookTickAt: null,
 		lastProactiveAt: nowIso,
@@ -231,14 +287,7 @@ export function readState(dir = dataDir()): PookieState | null {
 	const file = statePath(dir);
 	if (!existsSync(file)) return null;
 	try {
-		const parsed = JSON.parse(readFileSync(file, "utf8")) as PookieState;
-		if (parsed && parsed.version === 1) {
-			if (!Array.isArray(parsed.pastArchetypes)) {
-				parsed.pastArchetypes = [];
-			}
-			return parsed;
-		}
-		return null;
+		return normalizeState(JSON.parse(readFileSync(file, "utf8")));
 	} catch {
 		return null;
 	}
@@ -296,7 +345,7 @@ export function appendEvent(
 }
 
 export function applyMemoryUpdate(
-	gf: Girlfriend,
+	partner: Partner,
 	update: MemoryUpdate | null,
 ): void {
 	if (!update?.text.trim()) return;
@@ -304,28 +353,28 @@ export function applyMemoryUpdate(
 	const replaceKey = update.replaces?.trim().toLowerCase();
 	if (update.bucket === "coreFact") {
 		const next = replaceKey
-			? gf.memories.coreFacts.filter(
+			? partner.memories.coreFacts.filter(
 					(f) => !f.toLowerCase().includes(replaceKey),
 				)
-			: [...gf.memories.coreFacts];
+			: [...partner.memories.coreFacts];
 		if (!next.includes(text)) next.push(text);
-		gf.memories.coreFacts = next.slice(-6);
+		partner.memories.coreFacts = next.slice(-6);
 	} else if (update.bucket === "arcUpdate") {
 		const next = replaceKey
-			? gf.memories.activeLifeArcs.filter(
+			? partner.memories.activeLifeArcs.filter(
 					(a) => !a.toLowerCase().includes(replaceKey),
 				)
-			: [...gf.memories.activeLifeArcs];
+			: [...partner.memories.activeLifeArcs];
 		if (!next.includes(text)) next.push(text);
-		gf.memories.activeLifeArcs = next.slice(-3);
+		partner.memories.activeLifeArcs = next.slice(-3);
 	} else if (update.bucket === "callback") {
 		const next = replaceKey
-			? gf.memories.recentCallbacks.filter(
+			? partner.memories.recentCallbacks.filter(
 					(c) => !c.toLowerCase().includes(replaceKey),
 				)
-			: [...gf.memories.recentCallbacks];
+			: [...partner.memories.recentCallbacks];
 		if (!next.includes(text)) next.push(text);
-		gf.memories.recentCallbacks = next.slice(-5);
+		partner.memories.recentCallbacks = next.slice(-5);
 	}
 }
 
@@ -393,56 +442,56 @@ export function transitionToBreakup(
 	state: PookieState,
 	opts: {
 		reason: string;
-		initiatedBy: "agent" | "her";
+		initiatedBy: "agent" | "partner";
 		now?: Date;
 	},
 ): void {
-	const gf = state.current;
-	if (!gf) return;
-	if (!state.pastArchetypes.includes(gf.archetypeId)) {
-		state.pastArchetypes.push(gf.archetypeId);
+	const partner = state.current;
+	if (!partner) return;
+	if (!state.pastArchetypes.includes(partner.archetypeId)) {
+		state.pastArchetypes.push(partner.archetypeId);
 	}
 	state.current = null;
 	state.pendingInbox = state.pendingInbox.filter(
-		(p) => p.contact.toLowerCase() !== gf.name.toLowerCase(),
+		(p) => p.contact.toLowerCase() !== partner.name.toLowerCase(),
 	);
 	if (opts.initiatedBy === "agent") state.stats.breakupsByAgent++;
-	else state.stats.dumpedByHer++;
+	else state.stats.dumpedByPartner++;
 }
 
 export function startRelationship(
 	state: PookieState,
 	archetypeId?: ArchetypeId,
 	now = new Date(),
-): Girlfriend {
+): Partner {
 	const profile = archetypeId
 		? getArchetype(archetypeId)
 		: pickRandomArchetype(state.pastArchetypes);
 	const nowIso = now.toISOString();
-	const gf = createGirlfriend(profile.id, nowIso);
-	state.current = gf;
+	const partner = createPartner(profile.id, nowIso);
+	state.current = partner;
 	state.lastProactiveAt = nowIso;
 	const opener = profile.starterOpeningTexts[0] ?? "hey :)";
 	state.messages.push({
 		id: newId("msg"),
-		contact: gf.name,
-		from: "her",
+		contact: partner.name,
+		from: "partner",
 		text: opener,
 		at: nowIso,
 		kind: "text",
 	});
 	state.stats.textsReceived++;
-	return gf;
+	return partner;
 }
 
 export function findContact(
 	state: PookieState,
 	contactName: string,
-): { kind: "current"; gf: Girlfriend } | null {
+): { kind: "current"; partner: Partner } | null {
 	const needle = contactName.trim().toLowerCase();
 	if (!needle) return null;
 	if (state.current && state.current.name.toLowerCase() === needle) {
-		return { kind: "current", gf: state.current };
+		return { kind: "current", partner: state.current };
 	}
 	return null;
 }

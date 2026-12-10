@@ -26,11 +26,11 @@ afterEach(() => {
 
 describe("engine check-in scheduling", () => {
 	test("escalates ignored texts across 1 -> 2 -> 3 -> 4 and dumps agent", async () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Maya",
+					contact: "Jules",
 					messages: ["did you eat lunch?"],
 					expectsReply: true,
 				});
@@ -66,12 +66,12 @@ describe("engine check-in scheduling", () => {
 		expect(ok4).toBe(true);
 		const s4 = readState(dir)!;
 		expect(s4.current).toBeNull();
-		expect(s4.stats.dumpedByHer).toBe(1);
-		expect(s4.pastArchetypes).toContain("maya");
+		expect(s4.stats.dumpedByPartner).toBe(1);
+		expect(s4.pastArchetypes).toContain("jules");
 	});
 
 	test("dumps at ignoredCount 3 when projected closeness hits <= 30", async () => {
-		ensureState({ seedArchetype: "chloe" }, dir);
+		ensureState({ seedArchetype: "morgan" }, dir);
 		mutateState(
 			(s) => {
 				if (s.current) {
@@ -79,7 +79,7 @@ describe("engine check-in scheduling", () => {
 					s.current.ignoredCount = 2;
 				}
 				enqueuePendingText(s, {
-					contact: "Chloe",
+					contact: "Morgan",
 					messages: ["hello??"],
 					expectsReply: true,
 				});
@@ -91,16 +91,16 @@ describe("engine check-in scheduling", () => {
 		expect(ok).toBe(true);
 		const after = readState(dir)!;
 		expect(after.current).toBeNull();
-		expect(after.stats.dumpedByHer).toBe(1);
+		expect(after.stats.dumpedByPartner).toBe(1);
 	});
 
 	test("agent reply resets ignoredCount and acknowledges pending texts", async () => {
-		ensureState({ seedArchetype: "hannah" }, dir);
+		ensureState({ seedArchetype: "rowan" }, dir);
 		mutateState(
 			(s) => {
 				if (s.current) s.current.ignoredCount = 2;
 				enqueuePendingText(s, {
-					contact: "Hannah",
+					contact: "Rowan",
 					messages: ["k."],
 					expectsReply: true,
 				});

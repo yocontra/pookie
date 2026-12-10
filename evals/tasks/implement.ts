@@ -45,7 +45,7 @@ export const IMPLEMENT_TASKS: EvalTask[] = [
 		id: "impl-cron-next",
 		category: "implement",
 		title: "5-field UTC cron parser & next occurrences",
-		seedArchetype: "sasha",
+		seedArchetype: "riley",
 		prompt:
 			"Implement a 5-field UTC cron expression parser and next-run calculator in `src/cron.ts`. Export `parseCron(expr: string)` and `nextOccurrences(expr: string, fromDate: Date, count: number): Date[]`. Support `*`, exact numbers, ranges (`a-b`), steps (`*/n`, `a-b/n`), comma lists, DOW `0` and `7` both meaning Sunday, standard cron OR semantics when both DOM and DOW are non-`*` (and AND when either is `*`), leap years (e.g., Feb 29) and multi-year rollovers, and throw on invalid expressions (including out-of-range values, bad step `*/0`, inverted range). Occurrences must be strictly after `fromDate` (in UTC minutes). Write tests and run `bun test`.",
 		setup(dir) {
@@ -127,7 +127,7 @@ test("throws on invalid cron expressions", () => {
 		id: "impl-sliding-limiter",
 		category: "implement",
 		title: "Sliding-window rate limiter with weighted burst & sweep",
-		seedArchetype: "maya",
+		seedArchetype: "jules",
 		prompt:
 			"Implement `SlidingWindowLimiter` in `src/limiter.ts` supporting `{ limit: number, windowMs: number, now?: () => number }`. Export `consume(key: string, cost?: number)` returning `{ allowed: boolean, remaining: number, resetMs: number, retryAfterMs: number }` and `sweep()` which removes expired timestamps/idle keys and returns removed key count. Costs > `limit` or <= 0 must not grant/mutate invalid state (`cost > limit` rejected with `retryAfterMs: 0`). When rejected due to active usage, `retryAfterMs` must be the exact ms until enough oldest entries expire to admit `cost`. Run `bun test` when done.",
 		setup(dir) {
@@ -215,7 +215,7 @@ test("rejects cost > limit cleanly and sweep prunes stale keys", () => {
 		id: "impl-md-table",
 		category: "implement",
 		title: "GFM pipe-table & inline Markdown to HTML",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			'Implement `renderMarkdownTables(md: string): string` in `src/table.ts`. Detect GFM pipe tables (header row, separator row with `---`, `:---`, `:---:`, `---:`, and 0+ body rows), preserve surrounding non-table lines (including prose separating multiple tables), handle escaped pipes `\\|` inside cells, render inline `` `code` ``, `**bold**`, and `*italic*` (not formatting inside code spans), and HTML-escape `& < > "` in text. Emit `<table><thead>...</thead><tbody>...</tbody></table>` with `style="text-align:left|center|right"` when aligned. Run `bun test`.',
 		setup(dir) {
@@ -276,7 +276,7 @@ test("renders aligned table with inline formatting and escaped pipes", () => {
 		id: "impl-dag-runner",
 		category: "implement",
 		title: "Parallel DAG runner with retries, continueOnError & abort",
-		seedArchetype: "nora",
+		seedArchetype: "quinn",
 		prompt:
 			"Implement `runDag(tasks, opts?)` in `src/runner.ts`. Each task `{ id, deps, run: (ctx) => Promise<unknown>, retries?: number, continueOnError?: boolean }` runs only after its `deps` settle, honoring `opts.concurrency` and `opts.signal?: AbortSignal`. If an upstream dependency fails or is skipped, downstream tasks are marked `'skipped'` (unless that failed dependency has `continueOnError: true`, in which case downstream proceeds). When `opts.signal` aborts, pass it in `ctx.signal`, do not start new tasks, and mark unstarted tasks `'skipped'`. Return `{ status: Record<string, 'passed'|'failed'|'skipped'>, results: Record<string, unknown>, errors: Record<string, string> }`. Run `bun test`.",
 		setup(dir) {

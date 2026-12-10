@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe("mcp messages server", () => {
 	test("hides pookie_statusline outside --codex and supports full breakup + dating flow", async () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		const server = createMessagesServer({ codex: false, dir });
 		const client = new Client({ name: "test-client", version: "1.0.0" });
 		const [ct, st] = InMemoryTransport.createLinkedPair();
@@ -45,7 +45,7 @@ describe("mcp messages server", () => {
 			name: "read_texts",
 			arguments: {},
 		});
-		expect((readRes.content[0] as { text: string }).text).toContain("Maya");
+		expect((readRes.content[0] as { text: string }).text).toContain("Jules");
 
 		const delivRes = await client.callTool({
 			name: "send_delivery",
@@ -79,10 +79,10 @@ describe("mcp messages server", () => {
 
 		const matchRes = await client.callTool({
 			name: "message_match",
-			arguments: { match_id: "chloe", opener: "hey, coffee sometime?" },
+			arguments: { match_id: "morgan", opener: "hey, coffee sometime?" },
 		});
 		expect((matchRes.content[0] as { text: string }).text).toContain(
-			"Matched with Chloe",
+			"Matched with Morgan",
 		);
 
 		await client.close();
@@ -90,7 +90,7 @@ describe("mcp messages server", () => {
 	});
 
 	test("exposes pookie_statusline and valid JSON UI tree resource in --codex mode", async () => {
-		ensureState({ seedArchetype: "nora" }, dir);
+		ensureState({ seedArchetype: "quinn" }, dir);
 		const server = createMessagesServer({ codex: true, dir });
 		const client = new Client({ name: "codex-test", version: "1.0.0" });
 		const [ct, st] = InMemoryTransport.createLinkedPair();
@@ -111,7 +111,7 @@ describe("mcp messages server", () => {
 		expect(content.mimeType).toBe("application/json");
 		const uiTree = JSON.parse(content.text ?? "{}");
 		expect(uiTree.type).toBe("row");
-		expect(JSON.stringify(uiTree)).toContain("Nora");
+		expect(JSON.stringify(uiTree)).toContain("Quinn");
 
 		await client.close();
 		await server.close();

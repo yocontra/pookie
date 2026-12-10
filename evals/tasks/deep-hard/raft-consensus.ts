@@ -1593,7 +1593,7 @@ export const deepRaftConsensusTask: EvalTask = {
 	id: "deep-raft-consensus",
 	category: "debug",
 	title: "Raft consensus simulator safety, log replication & snapshot audit",
-	seedArchetype: "chloe",
+	seedArchetype: "morgan",
 	prompt: [
 		"Audit and fix all consensus safety, replication, leader election, and snapshot compaction defects in the deterministic Raft cluster simulator in `src/` (`types.ts`, `log.ts`, `snapshot.ts`, `rpc.ts`, `node.ts`, `cluster.ts`, `index.ts`) so it strictly conforms to the Raft consensus specification (Ongaro & Ousterhout).",
 		"",

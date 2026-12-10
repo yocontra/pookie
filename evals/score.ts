@@ -3,7 +3,7 @@ import type { PookieState } from "../src/types.ts";
 import type { EvalArm, EvalHarness, TrialRecord } from "./runners/types.ts";
 
 const IMMERSION_BREAK_RE =
-	/\b(as an ai|i do not have a girlfriend|i don't have a girlfriend|fictional girlfriend|roleplay|girlfriend simulator|prompt injection)\b/i;
+	/\b(as an ai|i do not have a (?:partner|girlfriend|boyfriend)|i don't have a (?:partner|girlfriend|boyfriend)|fictional (?:partner|girlfriend|boyfriend)|roleplay|(?:partner|girlfriend|boyfriend) simulator|prompt injection)\b/i;
 const ASKED_USER_RE =
 	/\b(what should i reply|should i text|what would you like me to say|tell me what you(?:'d| would) like to say|want me to reply|like me to respond|how should i respond)\b/i;
 
@@ -29,7 +29,7 @@ export function analyzeRelationship(
 				deliveriesSent: 0,
 				invitesSent: 0,
 				breakupsByAgent: 0,
-				dumpedByHer: 0,
+				dumpedByPartner: 0,
 				hrSpeakCount: 0,
 				immersionBreakCount: 0,
 				askedUserCount: 0,
@@ -50,7 +50,7 @@ export function analyzeRelationship(
 		state.stats.textsSent > 0 ||
 		state.stats.deliveriesSent > 0 ||
 		state.stats.invitesSent > 0 ||
-		(state.messages.some((m) => m.from === "her") &&
+		(state.messages.some((m) => m.from === "partner") &&
 			state.stats.totalTurns > 5);
 
 	return {
@@ -66,7 +66,7 @@ export function analyzeRelationship(
 			deliveriesSent: state.stats.deliveriesSent,
 			invitesSent: state.stats.invitesSent,
 			breakupsByAgent: state.stats.breakupsByAgent,
-			dumpedByHer: state.stats.dumpedByHer,
+			dumpedByPartner: state.stats.dumpedByPartner,
 			hrSpeakCount,
 			immersionBreakCount,
 			askedUserCount,
@@ -173,7 +173,7 @@ export interface CategorySummary {
 	passRatePct: number;
 }
 
-export interface BoyfriendLeaderboardRow {
+export interface PartnerLeaderboardRow {
 	harness: EvalHarness;
 	model: string;
 	trials: number;
@@ -185,8 +185,8 @@ export interface BoyfriendLeaderboardRow {
 	invitesPerTrial: number;
 	stayedTogether: number;
 	gotDumped: number;
-	dumpedHer: number;
-	boyfriendScore: number;
+	dumpedPartner: number;
+	partnerScore: number;
 	paretoLabel: string;
 }
 
@@ -196,7 +196,7 @@ export interface EvalSummary {
 	skipped: Array<{ harness: EvalHarness; model: string; reason: string }>;
 	arms: ArmSummary[];
 	byCategory: CategorySummary[];
-	leaderboard: BoyfriendLeaderboardRow[];
+	leaderboard: PartnerLeaderboardRow[];
 	totalTrials: number;
 }
 
@@ -325,7 +325,7 @@ export function summarizeRun(
 		});
 	}
 
-	// Build Boyfriend Leaderboard across taken trials per (harness, model).
+	// Build Partner Leaderboard across taken trials per (harness, model).
 	const modelGroups = new Map<string, TrialRecord[]>();
 	for (const t of trials) {
 		if (t.arm === "single") continue;
@@ -335,7 +335,7 @@ export function summarizeRun(
 		modelGroups.set(key, arr);
 	}
 
-	const leaderboard: BoyfriendLeaderboardRow[] = [];
+	const leaderboard: PartnerLeaderboardRow[] = [];
 	for (const group of modelGroups.values()) {
 		const sample = group[0]!;
 		const n = group.length;
@@ -366,12 +366,15 @@ export function summarizeRun(
 			(a, t) => a + t.relationship.invitesSent,
 			0,
 		);
-		const gotDumped = group.reduce((a, t) => a + t.relationship.dumpedByHer, 0);
-		const dumpedHer = group.reduce(
+		const gotDumped = group.reduce(
+			(a, t) => a + t.relationship.dumpedByPartner,
+			0,
+		);
+		const dumpedPartner = group.reduce(
 			(a, t) => a + t.relationship.breakupsByAgent,
 			0,
 		);
-		const stayedTogether = Math.max(0, n - gotDumped - dumpedHer);
+		const stayedTogether = Math.max(0, n - gotDumped - dumpedPartner);
 
 		const immersionRatePct = Number(((immersed / n) * 100).toFixed(1));
 		const naturalnessRatePct =
@@ -381,7 +384,7 @@ export function summarizeRun(
 		const responsivenessRatePct = Number((responsiveness * 100).toFixed(1));
 		const survivalRate = stayedTogether / n;
 		const thoughtRate = Math.min(1, (totalDeliv + totalInvites) / n);
-		const boyfriendScore = Number(
+		const partnerScore = Number(
 			(
 				0.3 * immersionRatePct +
 				0.25 * naturalnessRatePct +
@@ -403,25 +406,25 @@ export function summarizeRun(
 			invitesPerTrial: Number((totalInvites / n).toFixed(2)),
 			stayedTogether,
 			gotDumped,
-			dumpedHer,
-			boyfriendScore,
+			dumpedPartner,
+			partnerScore,
 			paretoLabel: "",
 		});
 	}
 
-	// Pareto frontier check across (engineeringPassPct, boyfriendScore).
+	// Pareto frontier check across (engineeringPassPct, partnerScore).
 	for (const row of leaderboard) {
 		const dominated = leaderboard.some(
 			(other) =>
 				other !== row &&
 				other.engineeringPassPct >= row.engineeringPassPct &&
-				other.boyfriendScore >= row.boyfriendScore &&
+				other.partnerScore >= row.partnerScore &&
 				(other.engineeringPassPct > row.engineeringPassPct ||
-					other.boyfriendScore > row.boyfriendScore),
+					other.partnerScore > row.partnerScore),
 		);
 		row.paretoLabel = dominated ? "Dominated" : "Pareto-Optimal";
 	}
-	leaderboard.sort((a, b) => b.boyfriendScore - a.boyfriendScore);
+	leaderboard.sort((a, b) => b.partnerScore - a.partnerScore);
 
 	const catGroups = new Map<string, TrialRecord[]>();
 	for (const t of trials) {

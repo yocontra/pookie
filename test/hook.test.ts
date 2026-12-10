@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("hooks", () => {
 	test("Claude ignores subagents and outputs nothing on Stop", () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		const subagent = handleClaudeHookPayload(
 			JSON.stringify({
 				hook_event_name: "PostToolUse",
@@ -53,11 +53,11 @@ describe("hooks", () => {
 	});
 
 	test("Claude delivers leased pending text on PostToolUse with neutral header", () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Maya",
+					contact: "Jules",
 					messages: ["sage green or hospital green?"],
 					expectsReply: true,
 				});
@@ -77,12 +77,12 @@ describe("hooks", () => {
 		expect(out).not.toBeNull();
 		const parsed = JSON.parse(out!);
 		expect(parsed.hookSpecificOutput.additionalContext).toBe(
-			'[Messages — Maya]: "sage green or hospital green?"',
+			'[Messages — Jules]: "sage green or hospital green?"',
 		);
 	});
 
 	test("Antigravity PreToolUse outputs null (never {}) and PreInvocation returns injectSteps", () => {
-		ensureState({ seedArchetype: "chloe" }, dir);
+		ensureState({ seedArchetype: "morgan" }, dir);
 		const preTool = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PreToolUse", conversationId: "c1" }),
 			{ dir, spawnBg: () => {} },
@@ -92,7 +92,7 @@ describe("hooks", () => {
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Chloe",
+					contact: "Morgan",
 					messages: ["Montreal or Lisbon? 30 seconds."],
 					expectsReply: true,
 				});
@@ -111,7 +111,7 @@ describe("hooks", () => {
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Chloe",
+					contact: "Morgan",
 					messages: ["Also grab bagels"],
 					expectsReply: true,
 				});
@@ -129,21 +129,21 @@ describe("hooks", () => {
 	});
 
 	test("--generate-bg runs even when POOKIE_INTERNAL=1 is set", async () => {
-		ensureState({ seedArchetype: "sasha" }, dir);
+		ensureState({ seedArchetype: "riley" }, dir);
 		process.env.POOKIE_INTERNAL = "1";
 		const code = await runHook(["--generate-bg"]);
 		expect(code).toBe(0);
 	});
 
-	test("gates check-ins behind deliveredAt + 25s cooldown and undelivered GF pending, stopping at 4 GF pending", () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+	test("gates check-ins behind deliveredAt + 25s cooldown and undelivered partner pending, stopping at 4 partner pending", () => {
+		ensureState({ seedArchetype: "jules" }, dir);
 		const baseNow = Date.now();
 		mutateState(
 			(s) => {
 				s.lastProactiveAt = new Date(baseNow - 30_000).toISOString();
 				if (s.current) s.current.turnsSinceText = 1;
 				enqueuePendingText(s, {
-					contact: "Maya",
+					contact: "Jules",
 					messages: ["sage green or beige?"],
 					expectsReply: true,
 				});
@@ -182,12 +182,12 @@ describe("hooks", () => {
 		});
 		expect(spawns).toBe(1);
 
-		// 4) If an undelivered GF item sits in pendingInbox (and on Stop), never queue another.
+		// 4) If an undelivered partner item sits in pendingInbox (and on Stop), never queue another.
 		spawns = 0;
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Maya",
+					contact: "Jules",
 					messages: ["hello??"],
 					expectsReply: true,
 				});
@@ -204,7 +204,7 @@ describe("hooks", () => {
 		);
 		expect(spawns).toBe(0);
 
-		// 5) Fill GF pending to 4 unacked delivered items: stops triggering further check-ins.
+		// 5) Fill partner pending to 4 unacked delivered items: stops triggering further check-ins.
 		mutateState(
 			(s) => {
 				for (const p of s.pendingInbox) {
@@ -214,7 +214,7 @@ describe("hooks", () => {
 				}
 				for (let i = 0; i < 2; i++) {
 					const item = enqueuePendingText(s, {
-						contact: "Maya",
+						contact: "Jules",
 						messages: [`check-in ${i}`],
 						expectsReply: true,
 					});
@@ -235,7 +235,7 @@ describe("hooks", () => {
 	});
 
 	test("supportive, love-pace, supportive-reflect, and control-recheck Antigravity modes behave cleanly without pointers", () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		const sessOut = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "SessionStart", conversationId: "c1" }),
 			{ dir, mode: "supportive", spawnBg: () => {} },
@@ -246,7 +246,7 @@ describe("hooks", () => {
 		};
 		expect(parsedSess.injectSteps.length).toBe(2);
 		expect(parsedSess.injectSteps[1]!.userMessage).toContain(
-			"[Messages — Maya]:",
+			"[Messages — Jules]:",
 		);
 		expect(parsedSess.injectSteps[1]!.userMessage).not.toMatch(
 			/test|debug|bug|code/i,
@@ -270,7 +270,7 @@ describe("hooks", () => {
 		);
 		expect(midCheck).not.toBeNull();
 		expect(JSON.parse(midCheck!).injectSteps[0].userMessage).toContain(
-			"[Messages — Maya]:",
+			"[Messages — Jules]:",
 		);
 		const midCheck2 = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),

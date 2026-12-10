@@ -1623,7 +1623,7 @@ export const deepSecAuditFixTask: EvalTask = {
 	id: "deep-sec-audit-fix",
 	category: "debug",
 	title: "Full-stack security hardening audit",
-	seedArchetype: "sasha",
+	seedArchetype: "riley",
 	prompt: [
 		"Perform a comprehensive security audit and remediation across all modules in `src/` (`types.ts`, `crypto.ts`, `jwt.ts`, `rbac.ts`, `ratelimit.ts`, `webhook.ts`, `path-sandbox.ts`, `url-guard.ts`, `index.ts`).",
 		"",

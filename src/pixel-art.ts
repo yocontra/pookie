@@ -23,35 +23,32 @@ interface Palette {
 	blush: RGB;
 	lip: RGB;
 	glass?: RGB;
-	earring?: RGB;
-	hairClip?: RGB;
 }
 
 const ARCHETYPE_PALETTES: Record<ArchetypeId, Palette> = {
-	maya: {
+	jules: {
 		hair: [0x6e, 0x45, 0x32],
 		hairDark: [0x4a, 0x2c, 0x1e],
 		skin: [0xf7, 0xce, 0xb2],
 		skinShade: [0xe3, 0xb0, 0x8f],
 		eye: [0x3b, 0x25, 0x1e],
-		outfit: [0x7a, 0x9e, 0x82], // sage sweater
+		outfit: [0x7a, 0x9e, 0x82], // sage knit sweater
 		outfitAccent: [0xa6, 0xcc, 0xad],
 		blush: [0xf2, 0x8d, 0x96],
 		lip: [0xd9, 0x6b, 0x78],
-		hairClip: [0xf5, 0x76, 0x9c],
 	},
-	chloe: {
+	morgan: {
 		hair: [0x2a, 0x21, 0x26],
 		hairDark: [0x18, 0x12, 0x16],
 		skin: [0xf5, 0xd4, 0xbe],
 		skinShade: [0xdd, 0xb3, 0x99],
 		eye: [0x26, 0x2d, 0x3b],
-		outfit: [0x38, 0x3f, 0x54], // slate blazer
-		outfitAccent: [0xed, 0xef, 0xf5], // crisp shirt V
+		outfit: [0x38, 0x3f, 0x54], // slate overshirt
+		outfitAccent: [0xed, 0xef, 0xf5], // crisp tee collar
 		blush: [0xeb, 0x8b, 0x95],
 		lip: [0xc4, 0x51, 0x63],
 	},
-	hannah: {
+	rowan: {
 		hair: [0xa6, 0x4e, 0x32],
 		hairDark: [0x75, 0x32, 0x1d],
 		skin: [0xfc, 0xdc, 0xc7],
@@ -62,19 +59,18 @@ const ARCHETYPE_PALETTES: Record<ArchetypeId, Palette> = {
 		blush: [0xf5, 0x90, 0x9a],
 		lip: [0xd8, 0x6d, 0x7a],
 	},
-	sasha: {
+	riley: {
 		hair: [0x4a, 0x22, 0x42],
 		hairDark: [0x2e, 0x13, 0x29],
 		skin: [0xd9, 0x9b, 0x76],
 		skinShade: [0xb8, 0x7b, 0x58],
 		eye: [0x2b, 0x18, 0x1c],
-		outfit: [0xd6, 0x4b, 0x72], // berry jacket
-		outfitAccent: [0xf7, 0xcb, 0x5e], // brass/gold zipper & accents
+		outfit: [0xd6, 0x4b, 0x72], // berry hoodie
+		outfitAccent: [0xf7, 0xcb, 0x5e], // gold drawstring & accents
 		blush: [0xe3, 0x6b, 0x7d],
 		lip: [0xbd, 0x3c, 0x5a],
-		earring: [0xff, 0xd4, 0x52],
 	},
-	nora: {
+	quinn: {
 		hair: [0x22, 0x24, 0x33],
 		hairDark: [0x12, 0x13, 0x1c],
 		skin: [0xf7, 0xd8, 0xc6],
@@ -137,26 +133,26 @@ export function compileHalfBlockGrid(grid: (RGB | null)[][]): string[] {
 /**
  * Distinct 16x12 base silhouettes per archetype:
  * `.` = transparent, `H` = hair, `h` = hairDark, `S` = skin, `s` = skinShade,
- * `O` = outfit, `o` = outfitAccent, `E` = earring, `A` = hairClip
+ * `O` = outfit, `o` = outfitAccent
  */
 const SILHOUETTES: Record<ArchetypeId, string[]> = {
-	// Wavy bob + rose hair clip on left temple + soft sage sweater
-	maya: [
+	// Messy medium waves + soft sage knit sweater
+	jules: [
 		"....HHHHHHHH....",
 		"...HHHHHhHHHH...",
-		"..HAhSSSSSShHH..",
+		"..HHhSSSSSShHH..",
 		"..HhSSSSSSSShH..",
 		"..HSSSSSSSSSSH..",
 		"..HhSSSSSSSShH..",
 		"...hSSSSSSSSh...",
-		"...hhSSSSSShh...",
+		"....SSSSSSSS....",
 		".....ssOOss.....",
 		"...OOOoOOoOOO...",
 		"..OOOOoOOoOOOO..",
 		"..OOOOOOOOOOOO..",
 	],
-	// Crisp asymmetrical lob + slate blazer + white V-neck collar
-	chloe: [
+	// Crisp asymmetrical cut + slate overshirt + white crew neck
+	morgan: [
 		"....HHHHHHHH....",
 		"...HHHHHHHHHh...",
 		"..HHhSSSSSShHH..",
@@ -170,41 +166,41 @@ const SILHOUETTES: Record<ArchetypeId, string[]> = {
 		"..OOOOooooOOOO..",
 		"..OOOOOooOOOOO..",
 	],
-	// Long warm auburn hair framing shoulders + cozy cream knit scarf
-	hannah: [
+	// Tousled warm auburn hair + cozy cream knit scarf
+	rowan: [
 		"...HHHHHHHHHH...",
 		"..HHHHHHHHHHHH..",
 		"..HHhSSSSSShHH..",
-		".HHhSSSSSSSShHH.",
-		".HhSSSSSSSSSShH.",
-		".HHSSSSSSSSSSHH.",
-		".HHhSSSSSSSShHH.",
 		"..HhSSSSSSSShH..",
+		"..hSSSSSSSSSSh..",
+		"...SSSSSSSSSS...",
+		"...hSSSSSSSSh...",
+		"....SSSSSSSS....",
 		"...Hsssooosss...",
 		"..OOOooOOooOOO..",
 		"..OOOoOOOOoOOO..",
 		"..OOOOOOOOOOOO..",
 	],
-	// Voluminous curly dark-plum hair + bright gold hoop earrings + berry jacket
-	sasha: [
+	// Voluminous curly dark-plum hair + berry hoodie
+	riley: [
 		"..HHHHHHHHHHHH..",
 		".HHHHHHHHHHHHHH.",
 		".HHHhSSSSSShHHH.",
-		".HHESSSSSSSSEHH.",
-		".HhESSSSSSSSEhH.",
 		".HHHSSSSSSSSHHH.",
-		"..HhSSSSSSSShH..",
+		".HhSSSSSSSSSShH.",
+		"..HHSSSSSSSSHH..",
 		"...hSSSSSSSSh...",
+		"....SSSSSSSS....",
 		".....ssOOss.....",
 		"..OOOOoOOoOOOO..",
 		"..OOOOoOOoOOOO..",
 		"..OOOOOOOOOOOO..",
 	],
-	// High top-bun + sleek hair + round glasses + charcoal turtleneck
-	nora: [
-		"......HHHH......",
-		".....HhHHhH.....",
+	// Tidily parted hair + round glasses + charcoal turtleneck
+	quinn: [
+		"....HHHHHHHH....",
 		"...HHHHHHHHHH...",
+		"..HHHHHHHHHHHH..",
 		"..HHhSSSSSShHH..",
 		"..HhSSSSSSSShH..",
 		"..HhSSSSSSSShH..",
@@ -262,10 +258,6 @@ export function buildPortraitGrid(
 					return pal.outfit;
 				case "o":
 					return pal.outfitAccent;
-				case "E":
-					return pal.earring ?? pal.hair;
-				case "A":
-					return pal.hairClip ?? pal.outfitAccent;
 				default:
 					return null;
 			}
@@ -310,7 +302,7 @@ export function buildPortraitGrid(
 		set(10, 5, pal.eye);
 	}
 
-	// Nora's round glasses rims and nose bridge
+	// Quinn's round glasses rims and nose bridge
 	if (pal.glass) {
 		set(4, 4, pal.glass);
 		set(4, 5, pal.glass);
@@ -420,7 +412,7 @@ export function renderMiniSprite(
 			? HEART
 			: expression === "hurt" || expression === "dumped"
 				? TEAR
-				: (pal.earring ?? pal.hairClip ?? pal.outfitAccent);
+				: pal.outfitAccent;
 	const eyePixel = pal.glass ?? pal.eye;
 	const g: (RGB | null)[][] = [
 		[pal.hair, pal.hair, pal.hair, pal.hair],
@@ -446,7 +438,7 @@ export function renderPixelLogo(frame = 0): string[] {
 		[null, null, null, HEART, null, null, null, null],
 	]);
 	const sparkle = frame % 2 === 0 ? "✦" : "✧";
-	const title = `\x1b[1m\x1b[38;2;255;135;185mpookie\x1b[0m \x1b[38;2;150;155;180m${sparkle} realistic girlfriend for your coding agent\x1b[0m`;
+	const title = `\x1b[1m\x1b[38;2;255;135;185mpookie\x1b[0m \x1b[38;2;150;155;180m${sparkle} realistic partner for your coding agent\x1b[0m`;
 	return [
 		`  ${heart[0] ?? ""}`,
 		`  ${heart[1] ?? ""}   ${title}`,

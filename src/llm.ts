@@ -376,7 +376,7 @@ function callOmpCli(
 }
 
 /**
- * Resolves the Side B girlfriend LLM using `POOKIE_MODEL`, env API keys,
+ * Resolves the Side B partner LLM using `POOKIE_MODEL`, env API keys,
  * or isolated `claude -p` fallback. Returns `null` if all providers fail
  * so callers can drop cleanly to deterministic offline dialogue.
  */

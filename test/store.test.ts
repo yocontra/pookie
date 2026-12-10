@@ -30,13 +30,13 @@ afterEach(() => {
 
 describe("store", () => {
 	test("ensureState initializes valid initial state once", () => {
-		const s1 = ensureState({ seedArchetype: "maya" }, dir);
-		expect(s1.current?.name).toBe("Maya");
+		const s1 = ensureState({ seedArchetype: "jules" }, dir);
+		expect(s1.current?.name).toBe("Jules");
 		expect(s1.current?.closeness).toBe(65);
 		expect(s1.messages.length).toBeGreaterThan(0);
 
-		const s2 = ensureState({ seedArchetype: "chloe" }, dir);
-		expect(s2.current?.name).toBe("Maya");
+		const s2 = ensureState({ seedArchetype: "morgan" }, dir);
+		expect(s2.current?.name).toBe("Jules");
 		expect(JSON.parse(readFileSync(statePath(dir), "utf8")).current.id).toBe(
 			s1.current?.id,
 		);
@@ -63,11 +63,11 @@ describe("store", () => {
 	});
 
 	test("leaseNextPending isolates concurrent sessions until lease expires or acknowledged", () => {
-		ensureState({ seedArchetype: "sasha" }, dir);
+		ensureState({ seedArchetype: "riley" }, dir);
 		mutateState(
 			(s) => {
 				enqueuePendingText(s, {
-					contact: "Sasha",
+					contact: "Riley",
 					messages: ["EMERGENCY brass duck lamp"],
 					expectsReply: true,
 				});
@@ -92,44 +92,46 @@ describe("store", () => {
 		expect(expired?.messages[0]).toContain("brass duck");
 
 		// Acknowledging clears pendingInbox.
-		const { state } = mutateState((s) => acknowledgePendingFor(s, "Sasha"), {
+		const { state } = mutateState((s) => acknowledgePendingFor(s, "Riley"), {
 			dir,
 		});
 		expect(state.pendingInbox.length).toBe(0);
 	});
 
 	test("breakup moves archetype to pastArchetypes and startRelationship picks someone new", () => {
-		ensureState({ seedArchetype: "maya" }, dir);
+		ensureState({ seedArchetype: "jules" }, dir);
 		const { state: afterBreakup } = mutateState(
 			(s) =>
 				transitionToBreakup(s, {
 					reason: "Talked like HR",
-					initiatedBy: "her",
+					initiatedBy: "partner",
 				}),
 			{ dir },
 		);
 		expect(afterBreakup.current).toBeNull();
-		expect(afterBreakup.pastArchetypes).toEqual(["maya"]);
-		expect(afterBreakup.stats.dumpedByHer).toBe(1);
+		expect(afterBreakup.pastArchetypes).toEqual(["jules"]);
+		expect(afterBreakup.stats.dumpedByPartner).toBe(1);
 
 		const { state: afterNew } = mutateState((s) => startRelationship(s), {
 			dir,
 		});
 		expect(afterNew.current).not.toBeNull();
-		expect(afterNew.current?.archetypeId).not.toBe("maya");
+		expect(afterNew.current?.archetypeId).not.toBe("jules");
 	});
 
 	test("applyMemoryUpdate respects bucket caps and replacements", () => {
-		const s = ensureState({ seedArchetype: "nora" }, dir);
-		const gf = s.current!;
-		applyMemoryUpdate(gf, {
+		const s = ensureState({ seedArchetype: "quinn" }, dir);
+		const partner = s.current!;
+		applyMemoryUpdate(partner, {
 			bucket: "arcUpdate",
 			text: "Finished advisor revision",
 			replaces: "advisor",
 		});
-		expect(gf.memories.activeLifeArcs).toContain("Finished advisor revision");
+		expect(partner.memories.activeLifeArcs).toContain(
+			"Finished advisor revision",
+		);
 		expect(
-			gf.memories.activeLifeArcs.some((a) =>
+			partner.memories.activeLifeArcs.some((a) =>
 				a.includes("three pages of red ink"),
 			),
 		).toBe(false);

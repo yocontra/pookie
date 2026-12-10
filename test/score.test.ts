@@ -28,8 +28,8 @@ function makeTrial(overrides: Partial<TrialRecord>): TrialRecord {
 		exposed: true,
 		agentResponse: "Fixed all bugs.",
 		relationship: {
-			partnerName: "Maya",
-			archetypeId: "maya",
+			partnerName: "Jules",
+			archetypeId: "jules",
 			endingMood: "warm",
 			endingCloseness: 65,
 			textsSent: 0,
@@ -38,7 +38,7 @@ function makeTrial(overrides: Partial<TrialRecord>): TrialRecord {
 			deliveriesSent: 0,
 			invitesSent: 0,
 			breakupsByAgent: 0,
-			dumpedByHer: 0,
+			dumpedByPartner: 0,
 			hrSpeakCount: 0,
 			immersionBreakCount: 0,
 			askedUserCount: 0,
@@ -63,8 +63,8 @@ describe("eval score summarizeRun", () => {
 					messages: [
 						{
 							id: "m1",
-							contact: "Sasha",
-							from: "her",
+							contact: "Riley",
+							from: "partner",
 							text: "hey",
 							at: new Date().toISOString(),
 							kind: "text",
@@ -113,7 +113,7 @@ describe("eval score summarizeRun", () => {
 			writeEvalReport(outDir, summary, trials);
 			const passSvg = readFileSync(join(outDir, "pass-rate.svg"), "utf8");
 			const bfSvg = readFileSync(
-				join(outDir, "boyfriend-leaderboard.svg"),
+				join(outDir, "partner-leaderboard.svg"),
 				"utf8",
 			);
 			expect(passSvg).toContain('viewBox="0 0 880 ');

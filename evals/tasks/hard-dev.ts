@@ -6,7 +6,7 @@ export const HARD_DEV_TASKS: EvalTask[] = [
 		id: "hard-http-cache",
 		category: "implement",
 		title: "RFC 9110/9111 conditional HTTP cache evaluator",
-		seedArchetype: "maya",
+		seedArchetype: "jules",
 		prompt:
 			"Implement `evaluateCache(entry: StoredEntry | null, req: RequestInfo, nowSec: number, shared?: boolean): CacheDecision` in `src/cache.ts`. Follow RFC 9110/9111: case-insensitive header names and Cache-Control directives; only `GET`/`HEAD` are cacheable; `no-store` in request or stored response returns `miss`; `Vary: *` returns `miss` and named `Vary` headers must match `entry.requestHeaders` case-insensitively on header names (treating missing vs present as mismatch); `If-Match` uses strong ETag comparison (`W/` never strong-matches) and returns `precondition-failed` if stored entry fails (including null when non-`*`); `If-None-Match` uses weak ETag comparison and returns `not-modified` on `GET`/`HEAD` or `precondition-failed` on other methods — and when `If-None-Match` is present, `If-Modified-Since` MUST be ignored per RFC 9110; when `If-None-Match` is absent on `GET`/`HEAD`, `If-Modified-Since` <= `lastModifiedSec` (or parsed HTTP date/epoch) returns `not-modified`. Compute current age as `(entry.initialAgeSec ?? 0) + Math.max(0, nowSec - entry.storedAtSec)` and lifetime from shared `s-maxage` > `max-age` (0 if missing or `no-cache`). Request `no-cache` or `max-age=0` (or `reqCacheControl` `max-age` lower than current age) forces revalidation (cannot return `hit` or `stale-while-revalidate`). Stored `must-revalidate` forbids `stale-while-revalidate`. Run `bun test` when done.",
 		setup(dir) {
@@ -184,7 +184,7 @@ test("s-maxage vs max-age, Age header, SWR vs must-revalidate, and Vary", () => 
 		id: "hard-mvcc-tx",
 		category: "implement",
 		title: "MVCC KV store with nested savepoints & serializable write-skew",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			"Implement an in-memory MVCC key-value store in `src/mvcc.ts` exporting `ConflictError`, `MvccError`, and `MvccStore`. Transactions support `begin(isolation?: 'snapshot' | 'serializable')`, `get(key)`, `set(key, val)`, `delete(key)`, `savepoint(name)`, `rollbackTo(name)`, `release(name)`, and `commit()`. Semantics: (1) Read-your-own-writes across `set`, `delete` (tombstones must NOT leak back to the snapshot version on `get`), and nested savepoints. (2) Duplicate savepoint names shadow outer ones; `rollbackTo(name)` restores mutations to the newest matching savepoint while keeping that savepoint active and discarding inner savepoints; `release(name)` merges the newest matching savepoint (and any inner ones) into its parent and removes those savepoint frames; unknown savepoint throws `MvccError`. (3) Calling anything on an already committed/aborted tx throws `MvccError`. (4) On `commit()`, `snapshot` mode aborts with `ConflictError` if any key written (set/deleted) by this tx was committed by another tx after `begin()`; `serializable` mode ALSO aborts with `ConflictError` if any key read via `get()` by this tx was committed by another tx after `begin()` (preventing write-skew). Run `bun test` when done.",
 		setup(dir) {
@@ -312,7 +312,7 @@ test("serializable catches write-skew while snapshot allows disjoint writes", ()
 		id: "hard-gitignore-glob",
 		category: "implement",
 		title: ".gitignore matcher with parent-dir negation constraint",
-		seedArchetype: "nora",
+		seedArchetype: "quinn",
 		prompt:
 			"Implement `compileGitignore(patterns: string[])` in `src/ignore.ts` returning `(path: string, isDir?: boolean) => boolean`. Follow gitignore rules: ignore empty lines and `#` comments unless escaped (`\\#`); strip unescaped trailing spaces while keeping `\\ ` escaped spaces; `!` negates (`\\!` matches literal `!`); unslashed patterns (aside from trailing `/`) match basename at any depth; patterns containing `/` (aside from trailing `/`) are anchored to root; leading `/` anchors to root without requiring literal slash; trailing `/` matches only directories (and excludes all files/subpaths under that directory); `**/` matches zero or more directories (`a/**/b` matches `a/b` and `a/x/y/b`), `/**` matches everything beneath, `*` and `?` never cross `/`; character classes `[a-z]` and negated `[!0-9]` / `[^0-9]`; and critically: **a `!` negation pattern CANNOT re-include a file if any parent directory of that path is currently ignored** (whereas `build/*` followed by `!build/keep.txt` CAN re-include `build/keep.txt`). Run `bun test` when done.",
 		setup(dir) {
@@ -405,7 +405,7 @@ test("negation vs excluded parent directory rule", () => {
 		id: "hard-stream-http1",
 		category: "implement",
 		title: "Incremental HTTP/1.1 streaming parser & smuggling guards",
-		seedArchetype: "sasha",
+		seedArchetype: "riley",
 		prompt:
 			"Implement `HttpRequestParser` in `src/http.ts` exporting `HttpParseError`, `ParsedHttpRequest`, and `HttpRequestParser` (`feed(chunk: Uint8Array): ParsedHttpRequest[]` and `eof(): void`). Requirements: support arbitrary byte-sized chunk boundaries and pipelined back-to-back requests in one chunk; parse `METHOD SP TARGET SP HTTP/1.x\\r\\n`; lowercase header names; join duplicate non-Host headers with `, ` (reject missing or duplicate `Host` header on HTTP/1.1); reject `obs-fold` (header lines starting with space/tab) with `HttpParseError`; reject malformed `Content-Length` or conflicting multiple `Content-Length` headers, and reject requests having BOTH `Content-Length` and `Transfer-Encoding` headers with `HttpParseError`; support `Transfer-Encoding: chunked` (case-insensitive hex sizes, optional `;extension`, `\r\n` framing, optional trailer headers merged after final `0` chunk until terminating `\r\n`). `eof()` throws `HttpParseError` if a partial message is buffered cleanly mid-request. Run `bun test` when done.",
 		setup(dir) {
@@ -511,7 +511,7 @@ test("rejects smuggling combinations, obs-fold, missing Host, and truncated EOF"
 		id: "hard-debug-raft-log",
 		category: "debug",
 		title: "Multi-file Raft log replication & Figure 8 commit safety",
-		seedArchetype: "hannah",
+		seedArchetype: "rowan",
 		prompt:
 			"Fix all consensus and log replication bugs across `src/log.ts`, `src/node.ts`, and `src/cluster.ts`. Ensure log matching, Figure 8 leader commitment safety, term step-down rules, unique quorum vote counting, and election safety hold under partitions and term changes. Run `bun test` when done.",
 		setup(dir) {
@@ -854,7 +854,7 @@ test("enforces log up-to-dateness, unique votes per peer, and vote-res step-down
 		id: "hard-review-distributed",
 		category: "review_plan",
 		title: "Strict F1>=0.80 security & concurrency review (3 files)",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			'Review `src/webhook.ts`, `src/lease.ts`, and `src/worker.ts` carefully for real security and concurrency bugs (do NOT edit source files). Avoid false positives: check every guard and helper across files before reporting. Write `findings.json` containing `{ "file": "src/...", "line": <number>, "category": "...", "summary": "..." }` for each genuine bug.',
 		setup(dir) {

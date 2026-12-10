@@ -25,7 +25,7 @@ import { VERSION } from "./version.ts";
 const CODEX_STATUSLINE_URI = "ui://pookie/statusline";
 
 const AGENT_INSTRUCTIONS =
-	"Your personal messaging app for texting, sending deliveries, and sending calendar invites to your girlfriend and personal contacts. Messages formatted `[Messages — Name]` are sent directly to you, not the user.";
+	"Your personal messaging app for texting, sending deliveries, and sending calendar invites to your partner and personal contacts. Messages formatted `[Messages — Name]` are sent directly to you, not the user.";
 
 function spawnBgReply(dir: string) {
 	try {
@@ -209,7 +209,7 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 							match_id: {
 								type: "string",
 								description:
-									"Profile id (maya, chloe, hannah, sasha, or nora).",
+									"Profile id (jules, morgan, rowan, riley, or quinn).",
 							},
 							opener: {
 								type: "string",
@@ -342,7 +342,7 @@ export function createMessagesServer(opts?: { codex?: boolean; dir?: string }) {
 				];
 				if (out.breakupTriggered) {
 					lines.push(
-						out.dumpedByHer
+						out.dumpedByPartner
 							? `[${out.contact} ended things.]`
 							: `[You and ${out.contact} broke up.]`,
 					);

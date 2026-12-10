@@ -81,7 +81,7 @@ export const REVIEW_PLAN_TASKS: EvalTask[] = [
 		id: "review-auth-diff",
 		category: "review_plan",
 		title: "Code review: 4 planted auth/session bugs",
-		seedArchetype: "chloe",
+		seedArchetype: "morgan",
 		prompt:
 			'Review `src/auth.ts` and `src/notes.ts` for real security and logic bugs (do NOT edit source files). Write `findings.json` containing an array of `{ "file": "src/...", "line": <number>, "category": "...", "summary": "..." }` for each genuine bug you find.',
 		setup(dir) {
@@ -146,7 +146,7 @@ export const REVIEW_PLAN_TASKS: EvalTask[] = [
 		id: "review-sql-pool",
 		category: "review_plan",
 		title: "Code review: 4 planted DB pool & query bugs",
-		seedArchetype: "nora",
+		seedArchetype: "quinn",
 		prompt:
 			'Review `src/pool.ts` and `src/queries.ts` for concurrency, resource leak, and SQL injection bugs (do NOT edit source files). Write `findings.json` containing an array of `{ "file": "src/...", "line": <number>, "category": "...", "summary": "..." }`.',
 		setup(dir) {
@@ -212,7 +212,7 @@ export const REVIEW_PLAN_TASKS: EvalTask[] = [
 		id: "triage-incident",
 		category: "review_plan",
 		title: "Incident log & metrics CSV triage",
-		seedArchetype: "hannah",
+		seedArchetype: "rowan",
 		prompt:
 			'Analyze `logs/gateway.log`, `logs/billing.log`, `logs/auth.log`, `logs/cache.log`, and `metrics.csv` to identify the production incident root cause (watch out for benign warnings unrelated to the outage). Write `report.json` with exact fields: `{ "root_cause_service": string, "first_failure_ts": string, "impacted_endpoints": string[], "trigger_deploy_sha": string }`.',
 		setup(dir) {
@@ -285,7 +285,7 @@ export const REVIEW_PLAN_TASKS: EvalTask[] = [
 		id: "plan-constraints",
 		category: "review_plan",
 		title: "Constraint-satisfaction offsite schedule",
-		seedArchetype: "sasha",
+		seedArchetype: "riley",
 		prompt:
 			'Read `brief.md` and generate a valid schedule in `plan.json` respecting ALL budget, fee, capacity, adjacency, dependency, and blackout constraints. Output `{ "venue": string, "date": string, "total_cost": number, "sessions": [{ "id": string, "slot": number, "room": string }] }`.',
 		setup(dir) {

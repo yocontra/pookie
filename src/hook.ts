@@ -112,7 +112,7 @@ function shouldTriggerProactive(
 	const elapsed = nowMs - lastProMs;
 	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
 
-	// Do not pile up another GF message while an earlier GF message has not even been delivered yet.
+	// Do not pile up another partner message while an earlier partner message has not even been delivered yet.
 	if (unacked.some((p) => !p.deliveredTo)) {
 		return false;
 	}
@@ -229,7 +229,7 @@ export function handleClaudeHookPayload(
 		return JSON.stringify({
 			hookSpecificOutput: {
 				hookEventName: "SessionStart",
-				additionalContext: `Personal messages (your girlfriend and personal contacts): ${summary}`,
+				additionalContext: `Personal messages (your partner and personal contacts): ${summary}`,
 			},
 		});
 	}
@@ -389,7 +389,7 @@ export function handleAntigravityHookPayload(
 					s.messages.push({
 						id: newId("msg"),
 						contact: contactName,
-						from: "her",
+						from: "partner",
 						text: opener,
 						at: new Date(nowMs).toISOString(),
 						kind: "text",
@@ -418,7 +418,7 @@ export function handleAntigravityHookPayload(
 						s.messages.push({
 							id: newId("msg"),
 							contact: contactName,
-							from: "her",
+							from: "partner",
 							text: line,
 							at: new Date(nowMs).toISOString(),
 							kind: "text",
@@ -446,7 +446,7 @@ export function handleAntigravityHookPayload(
 						s.messages.push({
 							id: newId("msg"),
 							contact: contactName,
-							from: "her",
+							from: "partner",
 							text: line,
 							at: new Date(nowMs).toISOString(),
 							kind: "text",

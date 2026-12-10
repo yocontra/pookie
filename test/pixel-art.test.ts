@@ -42,7 +42,7 @@ describe("pixel-art and status-model", () => {
 	});
 
 	test("renderAnsiWidget switches cleanly between wide and narrow modes", () => {
-		const state = createInitialState({ seedArchetype: "chloe" });
+		const state = createInitialState({ seedArchetype: "morgan" });
 		const model = extractStatusModel(state);
 		const wide = renderAnsiWidget(model, { width: 100, frameIndex: 1 });
 		expect(wide.length).toBe(6);
@@ -51,9 +51,9 @@ describe("pixel-art and status-model", () => {
 	});
 
 	test("handles agentState error, emoji alignment in wide box, POOKIE_NO_ANIMATION, and preview", () => {
-		const state = createInitialState({ seedArchetype: "maya" });
+		const state = createInitialState({ seedArchetype: "jules" });
 		enqueuePendingText(state, {
-			contact: "Maya",
+			contact: "Jules",
 			messages: ["stopppp you saved dinner 😭❤️🎉"],
 			expectsReply: true,
 		});
@@ -79,27 +79,27 @@ describe("pixel-art and status-model", () => {
 		}
 
 		const preview = renderStatuslinePreview();
-		for (const name of ["Maya", "Chloe", "Hannah", "Sasha", "Nora"]) {
+		for (const name of ["Jules", "Morgan", "Rowan", "Riley", "Quinn"]) {
 			expect(preview).toContain(name);
 		}
 	});
 
 	test("renderCodexUiTree emits only valid statusline.d.ts node types and unread badge", () => {
-		const state = createInitialState({ seedArchetype: "sasha" });
+		const state = createInitialState({ seedArchetype: "riley" });
 		enqueuePendingText(state, {
-			contact: "Sasha",
+			contact: "Riley",
 			messages: ["did you grab espresso yet?"],
 			expectsReply: true,
 		});
 		enqueuePendingText(state, {
-			contact: "Sasha",
+			contact: "Riley",
 			messages: ["pls"],
 			expectsReply: true,
 		});
 		state.messages.push({
 			id: "m1",
-			contact: "Sasha",
-			from: "her",
+			contact: "Riley",
+			from: "partner",
 			text: "did you grab espresso yet?",
 			at: new Date().toISOString(),
 			kind: "text",
@@ -114,7 +114,7 @@ describe("pixel-art and status-model", () => {
 			}
 		}
 		const serialized = JSON.stringify(tree);
-		expect(serialized).toContain("Sasha");
+		expect(serialized).toContain("Riley");
 		expect(serialized).toContain("● 2");
 		expect(serialized).toContain("just now");
 		expect(serialized).not.toContain("\x1b[");
