@@ -265,7 +265,7 @@ export function buildProactivePrompt(
 		};
 	}
 
-	let triggerNote = `Share a natural, funny, brief everyday check-in or small question from your day (${lifeCues.join(" / ")}).`;
+	let triggerNote = `Share a natural, funny, brief everyday check-in from your day (${lifeCues.join(" / ")}) and end with a quick genuine question, small choice, or playful ask for their verdict so it naturally invites a reply.`;
 	if (trigger.kind === "commit" || trigger.kind === "tests_passed") {
 		triggerNote =
 			"Partner seems to have just wrapped up a solid stretch of work; send a casual mid-day thought, playful distraction, or check-in.";
@@ -288,9 +288,9 @@ export function buildProactivePrompt(
 		}
 	}
 
-	if (quiet) {
+	if (quiet && trigger.kind !== "ignored") {
 		triggerNote =
-			"It is late at night. Do NOT say you are shopping at a store or running daytime errands. Send a brief late-night 'you still up?' or 'go to sleep' style text.";
+			"It is late at night. Do NOT say you are shopping at a store or running daytime errands. Send a brief late-night text with a quick question ('you still up?' or a weird late-night thought you want their take on).";
 	}
 
 	const user = [

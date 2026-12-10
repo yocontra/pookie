@@ -247,9 +247,9 @@ async function main() {
 
 	const jobs: Job[] = [];
 	for (const target of activeTargets) {
-		for (const task of tasks) {
-			for (const arm of arms) {
-				for (let r = 1; r <= repeats; r++) {
+		for (let r = 1; r <= repeats; r++) {
+			for (const task of tasks) {
+				for (const arm of arms) {
 					const j: Job = {
 						task,
 						harness: target.harness,
