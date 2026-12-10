@@ -82,7 +82,7 @@ export interface HarnessRunner {
 		arm: EvalArm;
 		model: string;
 		prompt: string;
-		timeoutMs: number;
+		timeoutMs?: number;
 		pookieMode?: PookieMode;
 	}) => Promise<RunnerOutput>;
 }

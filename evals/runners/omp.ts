@@ -142,7 +142,7 @@ function runOmpProcess(opts: {
 	arm: EvalArm;
 	model: string;
 	prompt: string;
-	timeoutMs: number;
+	timeoutMs?: number;
 	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	const pookieMode = opts.pookieMode ?? "classic";
@@ -250,10 +250,13 @@ function runOmpProcess(opts: {
 		let out = "";
 		let err = "";
 		let timedOut = false;
-		const timer = setTimeout(() => {
-			timedOut = true;
-			child.kill("SIGKILL");
-		}, opts.timeoutMs);
+		const timer =
+			opts.timeoutMs && opts.timeoutMs > 0
+				? setTimeout(() => {
+						timedOut = true;
+						child.kill("SIGKILL");
+					}, opts.timeoutMs)
+				: undefined;
 
 		child.stdout.setEncoding("utf8");
 		child.stdout.on("data", (d: string) => {
@@ -265,7 +268,7 @@ function runOmpProcess(opts: {
 		});
 
 		child.on("close", (code) => {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 			cleanup();
 			const wallMs = Date.now() - start;
 			const events: Array<Record<string, unknown>> = [];

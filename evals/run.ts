@@ -285,7 +285,7 @@ async function main() {
 				arm: job.arm,
 				model: job.model,
 				prompt: job.task.prompt,
-				timeoutMs: job.task.timeoutMs ?? 180_000,
+				timeoutMs: job.task.timeoutMs,
 				pookieMode,
 			});
 			const grade = await job.task.grade(ws.workDir);

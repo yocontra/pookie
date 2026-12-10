@@ -1626,7 +1626,6 @@ export const deepLedgerEngineTask: EvalTask = {
 	title:
 		"Multi-currency double-entry ledger engine, expiring holds & reconciliation",
 	seedArchetype: "maya",
-	timeoutMs: 360_000,
 	prompt: [
 		"Harden and complete the multi-file TypeScript double-entry ledger engine (`src/types.ts`, `src/currency.ts`, `src/idempotency.ts`, `src/ledger.ts`, `src/reconcile.ts`, `src/index.ts`, and `test/`).",
 		"",

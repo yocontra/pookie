@@ -1624,7 +1624,6 @@ export const deepSecAuditFixTask: EvalTask = {
 	category: "debug",
 	title: "Full-stack security hardening audit",
 	seedArchetype: "sasha",
-	timeoutMs: 720_000,
 	prompt: [
 		"Perform a comprehensive security audit and remediation across all modules in `src/` (`types.ts`, `crypto.ts`, `jwt.ts`, `rbac.ts`, `ratelimit.ts`, `webhook.ts`, `path-sandbox.ts`, `url-guard.ts`, `index.ts`).",
 		"",

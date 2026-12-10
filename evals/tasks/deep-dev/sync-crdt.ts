@@ -1315,7 +1315,6 @@ export const deepSyncCrdtTask: EvalTask = {
 	title:
 		"Offline-first CRDT sync engine with LWW-Map, RGA-List, MV-Register & snapshots",
 	seedArchetype: "sasha",
-	timeoutMs: 360_000,
 	prompt: [
 		"Harden and complete the multi-file TypeScript CRDT sync engine (`src/types.ts`, `src/clock.ts`, `src/lww-map.ts`, `src/rga-list.ts`, `src/mv-register.ts`, `src/sync.ts`, `src/index.ts`, and `test/`).",
 		"",

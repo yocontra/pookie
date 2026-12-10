@@ -1390,7 +1390,6 @@ export const deepHttpProxyCacheTask: EvalTask = {
 	category: "implement",
 	title: "RFC 9111 compliant shared HTTP caching proxy",
 	seedArchetype: "maya",
-	timeoutMs: 720_000,
 	prompt: [
 		"Audit and upgrade the shared HTTP/1.1 caching proxy in `src/` (`types.ts`, `headers.ts`, `vary.ts`, `freshness.ts`, `conditional.ts`, `invalidation.ts`, `proxy.ts`, `index.ts`) so that it strictly conforms to RFC 9111 / RFC 9110 shared-cache semantics.",
 		"",

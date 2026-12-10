@@ -1319,7 +1319,6 @@ export const deepTaskOrchestratorTask: EvalTask = {
 	title:
 		"Persistent DAG workflow orchestrator with timeouts, conditions & recovery",
 	seedArchetype: "chloe",
-	timeoutMs: 360_000,
 	prompt: [
 		"Harden and complete the multi-file TypeScript DAG workflow orchestrator (`src/types.ts`, `src/graph.ts`, `src/store.ts`, `src/scheduler.ts`, `src/runner.ts`, `src/index.ts`, and `test/`).",
 		"",

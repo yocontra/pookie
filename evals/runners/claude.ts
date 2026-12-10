@@ -125,7 +125,7 @@ function runClaudeProcess(opts: {
 	args: string[];
 	model: string;
 	prompt: string;
-	timeoutMs: number;
+	timeoutMs?: number;
 }): Promise<RunnerOutput> {
 	return new Promise((resolve) => {
 		const started = Date.now();
@@ -147,11 +147,14 @@ function runClaudeProcess(opts: {
 		let out = "";
 		let err = "";
 		let timedOut = false;
-		const timer = setTimeout(() => {
-			timedOut = true;
-			child.kill("SIGKILL");
-		}, opts.timeoutMs);
-		timer.unref();
+		const timer =
+			opts.timeoutMs && opts.timeoutMs > 0
+				? setTimeout(() => {
+						timedOut = true;
+						child.kill("SIGKILL");
+					}, opts.timeoutMs)
+				: undefined;
+		if (timer) timer.unref();
 		child.stdout.setEncoding("utf8");
 		child.stdout.on("data", (d: string) => {
 			out += d;
@@ -161,7 +164,7 @@ function runClaudeProcess(opts: {
 			err += d;
 		});
 		child.on("close", (code) => {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 			const wallMs = Date.now() - started;
 			const events: Array<Record<string, unknown>> = [];
 			for (const line of out.split("\n")) {

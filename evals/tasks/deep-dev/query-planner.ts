@@ -1881,7 +1881,6 @@ export const deepQueryPlannerTask: EvalTask = {
 	category: "implement",
 	title: "SQL engine with DISTINCT, predicates, 3-way joins & hash indexes",
 	seedArchetype: "nora",
-	timeoutMs: 360_000,
 	prompt: [
 		"Harden and complete the multi-file TypeScript SQL query engine (`src/types.ts`, `src/lexer.ts`, `src/parser.ts`, `src/storage.ts`, `src/executor.ts`, `src/index.ts`, and `test/`).",
 		"",

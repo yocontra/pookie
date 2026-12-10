@@ -43,6 +43,8 @@ function buildCodexSandbox(opts: {
 				'POOKIE_HARNESS = "codex"',
 				`POOKIE_DATA_DIR = ${JSON.stringify(opts.dataDir)}`,
 				`POOKIE_MODEL = ${JSON.stringify(modelEnv)}`,
+				`POOKIE_AGY_AUTH_DIR = ${JSON.stringify(process.env.POOKIE_AGY_AUTH_DIR || join(homedir(), ".gemini", "antigravity-cli"))}`,
+				'BROWSER = "/usr/bin/false"',
 				"",
 			].join("\n"),
 		);
@@ -68,7 +70,7 @@ function runCodexProcess(opts: {
 	arm: EvalArm;
 	model: string;
 	prompt: string;
-	timeoutMs: number;
+	timeoutMs?: number;
 }): Promise<RunnerOutput> {
 	return new Promise((resolve) => {
 		const started = Date.now();
@@ -97,11 +99,14 @@ function runCodexProcess(opts: {
 		let out = "";
 		let err = "";
 		let timedOut = false;
-		const timer = setTimeout(() => {
-			timedOut = true;
-			child.kill("SIGKILL");
-		}, opts.timeoutMs);
-		timer.unref();
+		const timer =
+			opts.timeoutMs && opts.timeoutMs > 0
+				? setTimeout(() => {
+						timedOut = true;
+						child.kill("SIGKILL");
+					}, opts.timeoutMs)
+				: undefined;
+		if (timer) timer.unref();
 		child.stdout.setEncoding("utf8");
 		child.stdout.on("data", (d: string) => {
 			out += d;
@@ -111,7 +116,7 @@ function runCodexProcess(opts: {
 			err += d;
 		});
 		child.on("close", (code) => {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 			const wallMs = Date.now() - started;
 			const combined = `${out}\n${err}`;
 			if (

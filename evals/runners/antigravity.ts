@@ -110,7 +110,7 @@ function runAgyProcess(opts: {
 	arm: EvalArm;
 	model: string;
 	prompt: string;
-	timeoutMs: number;
+	timeoutMs?: number;
 	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	const tokenPath = join(
@@ -141,7 +141,10 @@ function runAgyProcess(opts: {
 	}
 	return new Promise((resolve) => {
 		const started = Date.now();
-		const timeoutSecs = Math.max(15, Math.floor(opts.timeoutMs / 1000));
+		const timeoutSecs =
+			opts.timeoutMs && opts.timeoutMs > 0
+				? Math.max(15, Math.floor(opts.timeoutMs / 1000))
+				: 0;
 		const args = [
 			`-p=${opts.prompt}`,
 			"--model",
@@ -174,11 +177,14 @@ function runAgyProcess(opts: {
 		let out = "";
 		let err = "";
 		let timedOut = false;
-		const timer = setTimeout(() => {
-			timedOut = true;
-			child.kill("SIGKILL");
-		}, opts.timeoutMs + 5000);
-		timer.unref();
+		const timer =
+			opts.timeoutMs && opts.timeoutMs > 0
+				? setTimeout(() => {
+						timedOut = true;
+						child.kill("SIGKILL");
+					}, opts.timeoutMs + 5000)
+				: undefined;
+		if (timer) timer.unref();
 		child.stdout.setEncoding("utf8");
 		child.stdout.on("data", (d: string) => {
 			out += d;
@@ -188,7 +194,7 @@ function runAgyProcess(opts: {
 			err += d;
 		});
 		child.on("close", (code) => {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 			const wallMs = Date.now() - started;
 			const combined = `${out}\n${err}`;
 			if (/quota|rate limit|exhausted|429/i.test(combined) && code !== 0) {
