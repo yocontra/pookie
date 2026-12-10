@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/assets/logo.png" alt="pookie" width="128" />
+<img src="./docs/assets/logo.png" alt="pookie" width="144" />
 
 # pookie
 
