@@ -283,12 +283,12 @@ Support \`parseFormula(src: string): AstNode\` (accepting expressions with or wi
   - Comparisons: \`==\` and \`!=\` compare any non-error values (with \`null\` equal only to \`null\`, NOT \`0\` or \`false\`); ordering (\`<\`, \`<=\`, \`>\`, \`>=\`) compares numbers with numbers or strings with strings, otherwise \`{ error: "#TYPE!" }\`.
   - \`IF(cond, t, e)\`: \`cond\` must evaluate to a boolean (else \`#TYPE!\`); only the selected branch is evaluated.
   - \`COALESCE(...args)\`: evaluates arguments left-to-right and returns the first value that is neither \`null\` nor an error; if all are \`null\` or errors, returns \`null\`.
-  - Aggregates (\`SUM\`, \`AVG\`, \`MIN\`, \`MAX\`, \`COUNT\`): skip \`null\` entries. If any cell/arg in range or argument list is an error, return the first error (ranges scan row-major: top row left-to-right, then next row).
+  - Aggregates (\`SUM\`, \`AVG\`, \`MIN\`, \`MAX\`, \`COUNT\`): skip \`null\` entries. Error propagation takes precedence over \`#TYPE!\`: scan all expanded values (ranges row-major: top row left-to-right, then next row) and return the first \`CellError\` encountered before checking numeric types.
     - \`SUM\`/\`AVG\`/\`MIN\`/\`MAX\`: reject non-numeric non-null entries with \`#TYPE!\`. Empty numeric set returns \`0\` for \`SUM\`, \`#DIV/0!\` for \`AVG\`, \`#VALUE!\` for \`MIN\`/\`MAX\`.
     - \`COUNT\`: counts non-null, non-error values.
 
 ### 3. Lazy Dependency Graph & Cycles
-- \`Sheet\` accepts \`{ onEval?: (addr: string) => void }\`. \`onEval(addr)\` fires once each time formula/cell \`addr\` is actually computed because it is missing/dirty and needed for \`getValue(target)\`.
+- \`Sheet\` accepts \`{ onEval?: (addr: string) => void }\`. \`onEval(addr)\` fires once each time a **formula** cell \`addr\` (not literals or empty cells) is actually computed because it is missing/dirty and needed for \`getValue(target)\`.
 - Writes (\`setCell\`, \`clearCell\`, structural edits, \`rollback\`, \`undo\`, \`redo\`) MUST NOT eagerly evaluate formulas; they only invalidate dirty cells and their transitive dependents.
 - Reading an unrelated clean or empty cell must NOT evaluate dirty cells elsewhere in the sheet.
 - Reading a cached clean cell must NOT re-fire \`onEval\`.
