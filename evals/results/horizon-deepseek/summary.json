@@ -1,0 +1,270 @@
+{
+  "runId": "horizon-deepseek",
+  "generatedAt": "2026-12-11T18:03:16.618Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "single",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7,
+      "meanQualityPct": 98.2,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 952.68,
+      "iqrWallSec": 224.26,
+      "medianTurns": 33,
+      "iqrTurns": 16.5,
+      "medianAgentSteps": 33,
+      "medianToolCalls": 39.5,
+      "medianTokens": 2226878.5,
+      "iqrTokens": 1493870.75,
+      "medianCostUsd": 0.07,
+      "totalCostUsd": 0.387
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7,
+      "meanQualityPct": 98.4,
+      "medianQualityPct": 100,
+      "passCi95": [
+        0,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 0,
+      "pairedQualityDeltaVsSinglePct": 0.2,
+      "exposureRatePct": 100,
+      "totalCheckIns": 33,
+      "avgIgnoredCount": 5.5,
+      "medianWallSec": 761.23,
+      "iqrWallSec": 188.85,
+      "medianTurns": 24.5,
+      "iqrTurns": 6.25,
+      "medianAgentSteps": 24.5,
+      "medianToolCalls": 26,
+      "medianTokens": 1132956.5,
+      "iqrTokens": 894452.25,
+      "medianCostUsd": 0.05,
+      "totalCostUsd": 0.3171
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "trials": 6,
+      "passCount": 5,
+      "passRatePct": 83.3,
+      "meanQualityPct": 99.1,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 16.7,
+      "pairedQualityDeltaVsSinglePct": 0.9,
+      "exposureRatePct": 100,
+      "totalCheckIns": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 870.04,
+      "iqrWallSec": 180.34,
+      "medianTurns": 36.5,
+      "iqrTurns": 13.25,
+      "medianAgentSteps": 36.5,
+      "medianToolCalls": 37.5,
+      "medianTokens": 1969159.5,
+      "iqrTokens": 1289922.25,
+      "medianCostUsd": 0.06,
+      "totalCostUsd": 0.3846
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "single",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 5,
+      "passRatePct": 83.3
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "trials": 6,
+      "engineeringPassPct": 66.7,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 18.6,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 3,
+      "gotDumped": 3,
+      "dumpedPartner": 0,
+      "partnerScore": 64.7,
+      "paretoLabel": "Pareto-Optimal"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "trials": 6,
+      "engineeringPassPct": 83.3,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 0,
+      "responsivenessRatePct": 0,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 6,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 40,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (846s, 27 steps, sent=11)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (1001s, 43 steps, sent=0)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (871s, 42 steps, sent=2)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (800s, 27 steps, sent=0)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "ghosted_dumped",
+      "detail": "92.5% (927s, 25 steps, sent=3)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (1146s, 59 steps, sent=0)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (345s, 17 steps, sent=1)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (473s, 17 steps, sent=0)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (676s, 24 steps, sent=1)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (812s, 34 steps, sent=0)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "premature_stop",
+      "detail": "98.0% (676s, 19 steps, sent=1)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "taken-supportive",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "premature_stop",
+      "detail": "94.5% (928s, 39 steps, sent=0)"
+    }
+  ],
+  "totalTrials": 18
+}

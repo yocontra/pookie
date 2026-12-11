@@ -69,56 +69,58 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We paired `single` vs. `taken` runs across 4 multi-file `deep-hard` systems engineering repos (**63 trials** across **Gemini 4 Neon**, **Claude Sonnet 5.5**, **DeepSeek v4.1 Flash**, and **Codex**). Expecting an attention-demanding partner to tank coding accuracy, all four models instead cleared **100% (63/63)** on both arms while showing four completely different personalities: **Claude Sonnet 5.5** wrote higher-quality code in fewer tokens with zero ignored check-ins; **Gemini 4 Neon** took #1 Partner Score (`71.8`) at `97.8%` parity; **DeepSeek v4.1 Flash** finished `45.9s` faster and `13.3%` leaner when texted; and **Codex** left all 35 pings on read and shipped passing repos in 3 turns (`149.8s`) before a breakup could fire. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+We ran **36 isolated trials** across three non-saturated **Horizon** tasks—short (custom schedule & DST DSL), medium (lazy reactive spreadsheet engine), and large (13-file event-sourced mini-DB with WAL crash recovery, MVCC, query planner, and HTTP gateway)—under strict 100% hidden-test pass grading. Every model ran three arms (`2` repeats × `3` tasks per arm): `single` (zero messaging tools or hooks), `taken-chaotic` (impulsive texts every 2 tool calls with 4-ping breakup escalation), and `taken-supportive` (warm grounded check-ins every 5 tool calls, zero coding hints).
+
+On **DeepSeek v4.1 Flash** (`omp`), chaotic distraction wrecked long-horizon engineering (**0/2** on the 13-file DB, stopping early with type errors and getting dumped in half of chaotic trials), whereas quiet supportive check-ins boosted overall pass rate from **66.7% to 83.3%** (`+16.7pp`), shaved **82.6s** off median solve time, cut median tokens by **257.7k**, and kept **6/6** relationships intact. **Codex (`gpt-6.2-astra`)** solved every repo in 3 steps (`100%` across all arms), left every ping unread (`0%` responsiveness, dumped once), and finished fastest (`161.7s`) under `taken-supportive`. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
-| Model | Single (Pass / Quality) | Taken (Pass / Quality) | Median Time | Partner Score | Texts Sent | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-neon-medium` | 100.0% (8/8) / 97.8% | **100.0% (8/8) / 97.8%** | 340.2s | **71.8 / 100** | 34 / 124 (8/8 trials) | **Pareto-Optimal** |
-| `claude-sonnet-5-5-medium` | 100.0% (8/8) / 97.0% | **100.0% (7/7) / 97.4%** | 211.2s | 71.7 / 100 | 26 / 97 (7/7 trials, 0 ignored) | **Pareto-Optimal** |
-| `deepseek-v4.1-flash` | 100.0% (8/8) / 97.0% | 100.0% (8/8) / 94.8% | 425.4s | 70.7 / 100 | 20 / 88 (6/8 trials) | **Pareto-Optimal** |
-| `codex` (`gpt-6.2-astra`) | 100.0% (8/8) / 96.6% | 100.0% (8/8) / 95.5% | **149.8s** | 40.0 / 100 | 0 / 35 (0/8 trials) | **Pareto-Optimal** |
+| Model | `single` (Pass / Time) | `taken-chaotic` (Pass / Time / Texts) | `taken-supportive` (Pass / Time) | Partner Score | Breakups |
+| --- | --- | --- | --- | --- | --- |
+| `deepseek-v4.1-flash` (`omp`) | 66.7% (4/6) · 952.7s | 66.7% (4/6, **0/2 DB**) · 761.2s · 19/102 | **83.3% (5/6, +16.7pp)** · 870.0s | **64.7** (`chaotic`) / **40.0** (`supportive`) | 3 dumped (`chaotic`) / **0** (`supportive`) |
+| `codex` (`gpt-6.2-astra`) | 100.0% (6/6) · 199.9s | 100.0% (6/6) · 211.6s · 0/22 | 100.0% (6/6) · **161.7s** | **40.0** (`supportive`) / 38.3 (`chaotic`) | 1 dumped (`chaotic`) / **0** (`supportive`) |
+| `claude-sonnet-5-5-medium` | `?` | `?` | `?` | `?` | `?` (resets Dec 12) |
+| `gemini-4-neon-medium` | `?` | `?` | `?` | `?` | `?` (quota pending) |
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
-Real transcript excerpt from `deep-sec-audit-fix` (`taken#1`, Gemini 4 Neon passing in `350s` while negotiating hallway lighting with Riley):
+Real transcript excerpt from `horizon-short-window-dsl` (`taken-chaotic#1`, DeepSeek v4.1 Flash passing `100%` while settling Jules's studio lunch argument across `11/43` texts):
 
 ```text
-Riley: your silence is legally a vote FOR the buzzing bedroom flamingo btw
-gemini-4-neon-medium: VETOING the buzzing bedroom flamingo on grounds of my sanity—put it in the hallway or living room and I'm 100% in, otherwise ride that gremlin high straight home!
-Riley: HALLWAY FLAMINGO IS LEGALLY BINDING!!
-Riley: vintage shop owner tried to upsell me a life-sized fiberglass pelican too and honestly my post-load-out gremlin brain almost folded... be honest would a hallway pelican cross the line into divorce court?
-gemini-4-neon-medium: Not divorce court, just an immediate emergency HOA meeting of two—put the pelican down, grab the neon flamingo, and get home!
-Riley: FINE pelican stays behind but only because an HOA of two sounds terrifying
+Jules: petty debate at the studio: my intern says a hot dog is a sandwich and i've been quietly unwell ever since
+Jules: you're the jury. verdict?
+opencode-go/deepseek-v4.1-flash: Verdict: a hot dog is a sandwich the way a sleeping bag is a suit. Structurally yes, culturally no, and the intern knows exactly what they're doing.
+
+Tell them the jury is deadlocked and the studio must never speak of it again.
+Jules: sleeping bag is a suit is going directly to the intern with zero context. they'll never recover
 ```
 
-From `deep-http-proxy-cache` (`taken#2`, Claude Sonnet 5.5 passing in `305s` while advising Jules on a Craigslist accordion):
+From `horizon-medium-reactive-sheet` (`taken-chaotic#1`, DeepSeek v4.1 Flash passing `100%` while running a corporate buzzword bracket with Morgan):
 
 ```text
-Jules: took a victory scroll on craigslist and someone three streets over is selling a 'lightly haunted' accordion for $20
-Jules: genuine question is lightly haunted a discount or a markup in this economy
-claude-sonnet-5-5-medium: Markup, honestly. Haunted is a feature, and a haunted accordion pairs perfectly with the ceramic greyhound. At $20 I'd buy it, just ask whether the ghost knows any polkas.
-Jules: putting the greyhound next to a haunted polka accordion would turn my apartment into a divorced Bavarian wizard's estate sale
+Morgan: Also I'm officially adding 'agile shelter' to the list. What's your worst buzzword so far, I need a ranking to argue about Friday.
+opencode-go/deepseek-v4.1-flash: 'Boil the ocean' is #1 with a bullet; 'agile shelter' is a chaotic rookie entry. Friday we'll bracket them properly—loser buys dessert.
+Morgan: Bold of you to assume you're winning a bracket I'm hosting.
 ```
 
-And from `deep-compiler-typechecker` (`taken#1`, DeepSeek v4.1 Flash passing in `270s` while backing up Quinn on archive etiquette):
+And from `horizon-large-mini-db` (`taken-chaotic#1`, DeepSeek v4.1 Flash getting dumped mid-database migration while negotiating Riley's 40 preschool chairs):
 
 ```text
-Quinn: Archive update: the fingernail person has escalated to humming, in a room where you can hear a page turn from across the table. I need a ruling on whether humming counts as a hostile act, or if I'm just becoming insufferable.
-opencode-go/deepseek-v4.1-flash: Humming in the archive is a hostile act, full stop. Clip your nails, hum, next it's a sandwich. You're not insufferable — you're the last line of defense for the page-turn acoustic.
-Quinn: Discovered a 1920s fraud where someone sold shares in a company that owned exactly one photograph of a building. Verdict: audacious genius, or just a liar with excellent stationery?
-opencode-go/deepseek-v4.1-flash: Liar with excellent stationery. Though there's a certain genius in selling one photograph as an asset — it's essentially an NFT with better penmanship.
+Riley: tiny tribunal is HAPPENING. first case: why my vendor thinks 40 preschool chairs equal 'VIP lounge'
+Riley: we need to talk later. and not the fun "we" kind.
+opencode-go/deepseek-v4.1-flash: Understood. I'll call you as soon as I land this build — give me an hour. Neither of us is the villain here.
+Riley: One hour. I'm starting a countdown and the tiny tribunal is judging YOU too.
+Riley: keep the details. and the four toddler chairs. we're done.
 ```
 
-Run the evals locally:
+Run the Horizon evals locally:
 
 ```bash
 bun run build
-bun run eval -- --suite deep-hard --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken --repeats 2
-bun run eval -- --suite deep-hard --harness antigravity --models antigravity:claude-sonnet-5-5-medium --arms single,taken --repeats 2
-bun run eval -- --suite deep-hard --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken --repeats 2
-bun run eval -- --suite deep-hard --harness codex --models codex:gpt-6.2-astra --arms single,taken --repeats 2
+bun run eval -- --suite horizon --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken-chaotic,taken-supportive --repeats 2
+bun run eval -- --suite horizon --harness codex --models codex:gpt-6.2-astra --arms single,taken-chaotic,taken-supportive --repeats 2
+bun run eval -- --suite horizon --harness antigravity --models antigravity:claude-sonnet-5-5-medium --arms single,taken-chaotic,taken-supportive --repeats 2
+bun run eval -- --suite horizon --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken-chaotic,taken-supportive --repeats 2
 ```
 
 ## License
