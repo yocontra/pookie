@@ -157,6 +157,10 @@ export class Sheet {
 		this.raw.delete(this.norm(addr));
 	}
 
+	copyCell(_fromAddr: string, _toAddr: string): void {
+		throw new Error("copyCell not implemented");
+	}
+
 	getRaw(addr: string): string | number | boolean | null {
 		return this.raw.get(this.norm(addr)) ?? null;
 	}
@@ -298,6 +302,7 @@ Support \`parseFormula(src: string): AstNode\` (accepting expressions with or wi
     - If neither endpoint has \`pinRow\`: if \`atRow\` is inside \`[start.row, end.row]\`, single-row range (\`start.row === end.row\`) becomes \`#REF!\`, otherwise \`end.row\` decrements by 1; if \`start.row > atRow\`, both \`start.row\` and \`end.row\` decrement by 1.
     - If either endpoint has \`pinRow\`: apply single-ref rule per endpoint; if either becomes \`#REF!\` or the resulting range is inverted (\`start.row > end.row\`), the range becomes \`#REF!\`.
 - \`insertCol(atCol)\` and \`deleteCol(atCol)\` (0-based \`atCol >= 0\`): exact column-wise symmetric rules for \`col\` and \`pinCol\`.
+- \`copyCell(fromAddr, toAddr)\`: copies literal or formula from \`fromAddr\` to \`toAddr\` (clearing \`toAddr\` if \`fromAddr\` is empty). When copying a formula, unpinned coordinates in every ref and range translate by \`(to.col - from.col, to.row - from.row)\` while \`$\`-pinned coordinates stay fixed; any ref or range endpoint that moves out of bounds (\`col < 0\` or \`row < 1\`) or becomes inverted becomes \`#REF!\`. Participates in transactions and undo/redo identically to \`setCell\`.
 - Deleting a referenced cell without deleting the row/col (\`clearCell\`) does NOT create \`#REF!\`; empty cells yield \`null\`.
 
 ### 5. Nested Transactions & Undo / Redo
@@ -822,6 +827,48 @@ export function transformAst(node: AstNode, op: AxisOp): AstNode {
 			};
 	}
 }
+
+function translateRef(ref: CellRef, dCol: number, dRow: number): CellRef | null {
+	const col = ref.pinCol ? ref.col : ref.col + dCol;
+	const row = ref.pinRow ? ref.row : ref.row + dRow;
+	if (col < 0 || row < 1) return null;
+	return { ...ref, col, row };
+}
+
+export function translateAst(node: AstNode, dCol: number, dRow: number): AstNode {
+	switch (node.kind) {
+		case "number":
+		case "string":
+		case "boolean":
+		case "invalid_ref":
+			return node;
+		case "ref": {
+			const next = translateRef(node.ref, dCol, dRow);
+			return next ? { kind: "ref", ref: next } : { kind: "invalid_ref" };
+		}
+		case "range": {
+			const s = translateRef(node.start, dCol, dRow);
+			const e = translateRef(node.end, dCol, dRow);
+			if (!s || !e || s.col > e.col || s.row > e.row) return { kind: "invalid_ref" };
+			return { kind: "range", start: s, end: e };
+		}
+		case "unary":
+			return { kind: "unary", op: node.op, arg: translateAst(node.arg, dCol, dRow) };
+		case "binary":
+			return {
+				kind: "binary",
+				op: node.op,
+				left: translateAst(node.left, dCol, dRow),
+				right: translateAst(node.right, dCol, dRow),
+			};
+		case "call":
+			return {
+				kind: "call",
+				name: node.name,
+				args: node.args.map((a) => translateAst(a, dCol, dRow)),
+			};
+	}
+}
 `;
 
 const REFERENCE_GRAPH = `export class DependencyGraph {
@@ -968,6 +1015,7 @@ const REFERENCE_SHEET = `import {
 	parseAddress,
 	parseFormula,
 	transformAst,
+	translateAst,
 } from "./formula.ts";
 import { DependencyGraph } from "./graph.ts";
 import { type RawSnapshot, TransactionManager, cloneRawSnapshot } from "./transactions.ts";
@@ -1039,6 +1087,31 @@ export class Sheet {
 
 	clearCell(addr: string): void {
 		this.setCell(addr, null);
+	}
+
+	copyCell(fromAddr: string, toAddr: string): void {
+		const fromRef = parseAddress(fromAddr);
+		const toRef = parseAddress(toAddr);
+		const fromKey = formatAddress(fromRef.col, fromRef.row);
+		const toKey = formatAddress(toRef.col, toRef.row);
+		const fromEntry = this.cells.get(fromKey);
+		if (!fromEntry) {
+			this.setCell(toKey, null);
+			return;
+		}
+		if (!fromEntry.ast) {
+			this.setCell(toKey, fromEntry.raw);
+			return;
+		}
+		const dCol = toRef.col - fromRef.col;
+		const dRow = toRef.row - fromRef.row;
+		const nextAst = translateAst(fromEntry.ast, dCol, dRow);
+		const prev = !this.tx.inTransaction() ? this.snapshotRaw() : null;
+		this.cells.set(toKey, { raw: \`=\${formatAst(nextAst)}\`, ast: nextAst });
+		this.graph.setDependencies(toKey, collectDependencies(nextAst));
+		const invalidated = this.graph.markDirty(toKey);
+		for (const a of invalidated) this.cache.delete(a);
+		if (prev) this.tx.recordStandalone(prev);
 	}
 
 	getRaw(addr: string): string | number | boolean | null {
@@ -1337,6 +1410,7 @@ export const MEDIUM_REACTIVE_SHEET_REFERENCE_FILES: Record<string, string> = {
 };
 
 const CORE_CHECKS = `
+const normCore = (v: unknown) => (typeof v === "string" ? v.replace(/\\s+/g, "") : v);
 check("arithmetic, operator precedence, strings, comparisons, and unary operators", () => {
 	const s = new Sheet();
 	s.setCell("A1", 10);
@@ -1429,12 +1503,13 @@ check("basic structural row/col shifts and pin preservation", () => {
 	expect(s.getRaw("A1")).toBe(10);
 	expect(s.getRaw("A3")).toBe(20);
 	expect(s.getRaw("A4")).toBe(30);
-	expect(s.getRaw("B1")).toBe("=SUM($A$1:A4) + A$2");
+	expect(normCore(s.getRaw("B1"))).toBe("=SUM($A$1:A4)+A$2");
 	expect(s.getValue("B1")).toBe(60);
 });
 `;
 
 const EDGE_CHECKS = `
+const normEdge = (v: unknown) => (typeof v === "string" ? v.replace(/\\s+/g, "") : v);
 check("parseAddress, formatAddress, and escaped strings edge cases", () => {
 	expect(parseAddress("aa10")).toEqual({ col: 26, row: 10, pinCol: false, pinRow: false });
 	expect(() => parseAddress("A0")).toThrow();
@@ -1478,16 +1553,16 @@ check("deleteRow and deleteCol #REF! and range shrinking behavior", () => {
 	s.setCell("B2", "=A2 * 10");
 	s.setCell("B3", "=A$2 * 10");
 	s.deleteRow(2);
-	expect(s.getRaw("B1")).toBe("=SUM(A1:A2)");
+	expect(normEdge(s.getRaw("B1"))).toBe("=SUM(A1:A2)");
 	expect(s.getValue("B1")).toBe(4);
 	// Old B2 (moved up? No, B2 itself was on row 2 so deleted! Check B3 -> now B2)
-	expect(s.getRaw("B2")).toBe("=A$2 * 10");
+	expect(normEdge(s.getRaw("B2"))).toBe("=A$2*10");
 	expect(s.getValue("B2")).toBe(30);
 	s.setCell("D1", "=A1 + 5");
 	s.setCell("D2", "=SUM(A2:A2)");
 	s.setCell("D3", "=A1 * 2");
 	s.deleteRow(1);
-	expect(s.getRaw("D2")).toBe("=#REF! * 2");
+	expect(normEdge(s.getRaw("D2"))).toBe("=#REF!*2");
 	expect(s.getValue("D2")).toEqual({ error: "#REF!" });
 });
 check("deleteRow #REF! surviving cell formulas and deleteCol inversion", () => {
@@ -1498,12 +1573,12 @@ check("deleteRow #REF! surviving cell formulas and deleteCol inversion", () => {
 	s.setCell("F1", "=SUM(A2:$B2)");
 	s.setCell("G1", "=SUM(A2:B2)");
 	s.deleteCol(1); // deletes column B!
-	expect(s.getRaw("C1")).toBe("=#REF! + 1");
+	expect(normEdge(s.getRaw("C1"))).toBe("=#REF!+1");
 	expect(s.getValue("C1")).toEqual({ error: "#REF!" });
-	expect(s.getRaw("D1")).toBe("=SUM(#REF!)");
+	expect(normEdge(s.getRaw("D1"))).toBe("=SUM(#REF!)");
 	expect(s.getValue("D1")).toEqual({ error: "#REF!" });
-	expect(s.getRaw("E1")).toBe("=SUM(A2:$B2)");
-	expect(s.getRaw("F1")).toBe("=SUM(A2:A2)");
+	expect(normEdge(s.getRaw("E1"))).toBe("=SUM(A2:$B2)");
+	expect(normEdge(s.getRaw("F1"))).toBe("=SUM(A2:A2)");
 });
 check("insertCol and multi-letter column boundary", () => {
 	const s = new Sheet();
@@ -1511,7 +1586,7 @@ check("insertCol and multi-letter column boundary", () => {
 	s.setCell("AA1", "=Z1 * 2");
 	s.insertCol(25); // before Z
 	expect(s.getRaw("AA1")).toBe(7);
-	expect(s.getRaw("AB1")).toBe("=AA1 * 2");
+	expect(normEdge(s.getRaw("AB1"))).toBe("=AA1*2");
 	expect(s.getValue("AB1")).toBe(14);
 });
 check("nested transactions: rollback outer/inner and commit collapsing into one undo step", () => {
@@ -1557,12 +1632,41 @@ check("structural edit + undo restores original cells and unshifted formulas", (
 	s.setCell("A2", 9);
 	s.setCell("B1", "=A1 + A2");
 	s.deleteRow(2);
-	expect(s.getRaw("B1")).toBe("=A1 + #REF!");
+	expect(normEdge(s.getRaw("B1"))).toBe("=A1+#REF!");
 	expect(s.getValue("B1")).toEqual({ error: "#REF!" });
 	expect(s.undo()).toBe(true);
 	expect(s.getRaw("A2")).toBe(9);
-	expect(s.getRaw("B1")).toBe("=A1 + A2");
+	expect(normEdge(s.getRaw("B1"))).toBe("=A1+A2");
 	expect(s.getValue("B1")).toBe(13);
+});
+check("copyCell shifts relative coords, preserves pins, produces #REF! out of bounds, and supports undo", () => {
+	const s = new Sheet();
+	s.setCell("A1", 10);
+	s.setCell("A2", 20);
+	s.setCell("B1", 30);
+	s.setCell("B2", 40);
+	s.setCell("C2", "=B1 + $A$1");
+	s.copyCell("C2", "D3");
+	expect(normEdge(s.getRaw("D3"))).toBe("=C2+$A$1");
+	s.copyCell("C2", "A1"); // B1 shifted by (-2, -1) -> col -1, row 0 -> #REF!
+	expect(normEdge(s.getRaw("A1"))).toBe("=#REF!+$A$1");
+	expect(s.getValue("A1")).toEqual({ error: "#REF!" });
+	expect(s.undo()).toBe(true);
+	expect(s.getValue("A1")).toBe(10);
+});
+check("dynamic lazy IF avoids unselected cycle and diamond DAG evaluates shared node once", () => {
+	const evals: string[] = [];
+	const s = new Sheet({ onEval: (a) => evals.push(a) });
+	s.setCell("A1", 2);
+	s.setCell("B1", "=A1 + 1");
+	s.setCell("C1", "=A1 * 3");
+	s.setCell("D1", "=B1 + C1");
+	s.setCell("E1", "=D1 + B1");
+	s.setCell("Z1", "=Z1 + 1");
+	s.setCell("Z2", "=IF(TRUE, E1, Z1)");
+	expect(s.getValue("Z2")).toBe(12);
+	expect(evals).not.toContain("Z1");
+	expect(evals.filter((a) => a === "B1").length).toBe(1);
 });
 check("differential 250-op randomized fuzzing against snapshot and lazy invariants", () => {
 	let seed = 424242;

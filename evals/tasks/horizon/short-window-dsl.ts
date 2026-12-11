@@ -43,7 +43,7 @@ export interface ParsedSchedule {
 	windowStart?: TimeOfDay;
 	windowEnd?: TimeOfDay;
 	times?: TimeOfDay[];
-	dayOfMonth?: number;
+	dayOfMonth?: number | "last";
 	monthPolicy?: "clamp" | "skip";
 	blackouts: BlackoutSpec[];
 }
@@ -53,7 +53,7 @@ export interface ScheduleOptions {
 	fromInclusive?: boolean;
 	toInclusive?: boolean;
 	dstGap?: "skip" | "shift";
-	dstOverlap?: "first" | "second";
+	dstOverlap?: "first" | "second" | "both";
 	limit?: number;
 }
 `;
@@ -147,8 +147,8 @@ A schedule string has a primary clause plus an optional trailing \`except <black
    - Emits sorted distinct times on every local date.
 3. \`weekdays @ <HH:MM>[,<HH:MM>...]\`
    - Same as \`daily\`, restricted to Monday–Friday in the target \`timeZone\`.
-4. \`monthly @ <DD> <HH:MM> [clamp|skip]\`
-   - Default policy is \`clamp\` when omitted: on shorter months (e.g. day \`31\` in April, or \`29\` in non-leap February), \`clamp\` triggers on the last valid day of that month; \`skip\` skips that month completely. \`DD\` must be \`1..31\`.
+4. \`monthly @ <DD|last> <HH:MM> [clamp|skip]\`
+   - Default policy is \`clamp\` when omitted: on shorter months (e.g. day \`31\` in April, or \`29\` in non-leap February), \`clamp\` triggers on the last valid day of that month; \`skip\` skips that month completely. \`DD\` must be \`1..31\`, or literal \`last\` which triggers on the final calendar day of every month (28/29/30/31).
 5. \`except <item>[,<item>...]\`
    - Date range: \`YYYY-MM-DD..YYYY-MM-DD\` (inclusive on both local calendar dates).
    - Wall-time blackout: \`HH:MM..HH:MM\` (half-open \`[start, end)\` on local wall-clock minutes). If \`start > end\` (e.g. \`22:00..06:00\`), it wraps past midnight so times \`>= start\` OR \`< end\` are excluded. If \`start === end\`, rejects as invalid.
@@ -162,8 +162,8 @@ Validate all inputs strictly (hours \`0..23\`, minutes \`0..59\`, valid dates, \
 - \`opts.fromInclusive\` (default \`true\`), \`opts.toInclusive\` (default \`false\`).
 - \`opts.dstGap\` (default \`"skip"\`): when a local wall time does not exist because of a DST spring-forward jump:
   - \`"skip"\`: omit that occurrence.
-  - \`"shift"\`: resolve to the exact UTC transition instant when the spring-forward gap ends (first valid local instant after the gap). Apply blackouts to the shifted local wall time.
-- \`opts.dstOverlap\` (default \`"first"\`): when a local wall time occurs twice during a DST fall-back overlap, pick either the \`"first"\` (earlier UTC) or \`"second"\` (later UTC) occurrence.
+  - \`"shift"\`: resolve to the exact UTC transition instant when the spring-forward gap ends (first valid local instant after the gap). Apply blackouts to the shifted local wall time; multiple gap slots that map onto the same transition instant deduplicate cleanly.
+- \`opts.dstOverlap\` (default \`"first"\`): when a local wall time occurs twice during a DST fall-back overlap, pick \`"first"\` (earlier UTC), \`"second"\` (later UTC), or \`"both"\` (both occurrences in chronological order).
 - \`opts.limit\`: optional maximum number of returned instants (\`0\` returns \`[]\`).
 `;
 
@@ -281,11 +281,17 @@ export function parseSchedule(dsl: string): ParsedSchedule {
 		return { kind: "weekdays", times: parseTimeList(weekdaysMatch[1]!), blackouts };
 	}
 
-	const monthlyMatch = /^monthly\\s*@\\s*(\\d{1,2})\\s+(\\d{2}:\\d{2})(?:\\s+(clamp|skip))?$/i.exec(head);
+	const monthlyMatch = /^monthly\\s*@\\s*(\\d{1,2}|last)\\s+(\\d{2}:\\d{2})(?:\\s+(clamp|skip))?$/i.exec(head);
 	if (monthlyMatch) {
-		const dayOfMonth = Number(monthlyMatch[1]);
-		if (dayOfMonth < 1 || dayOfMonth > 31) {
-			throw new Error(\`Invalid dayOfMonth: \${dayOfMonth}\`);
+		const rawDay = monthlyMatch[1]!.toLowerCase();
+		let dayOfMonth: number | "last";
+		if (rawDay === "last") {
+			dayOfMonth = "last";
+		} else {
+			dayOfMonth = Number(rawDay);
+			if (dayOfMonth < 1 || dayOfMonth > 31) {
+				throw new Error(\`Invalid dayOfMonth: \${dayOfMonth}\`);
+			}
 		}
 		const time = parseTimeOfDay(monthlyMatch[2]!);
 		const monthPolicy = (monthlyMatch[3]?.toLowerCase() as "clamp" | "skip" | undefined) ?? "clamp";
@@ -370,7 +376,7 @@ function dateWeekday(year: number, month: number, day: number): number {
 	return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
-function resolveZonedInstant(
+function resolveZonedInstants(
 	fmt: Intl.DateTimeFormat,
 	year: number,
 	month: number,
@@ -378,8 +384,8 @@ function resolveZonedInstant(
 	hour: number,
 	minute: number,
 	dstGap: "skip" | "shift",
-	dstOverlap: "first" | "second",
-): number | null {
+	dstOverlap: "first" | "second" | "both",
+): number[] {
 	const targetFake = localKey(year, month, day, hour, minute);
 	// Scan candidate UTC offsets from -15h to +15h in coarse + exact offset checks.
 	const candidates = new Set<number>();
@@ -395,10 +401,11 @@ function resolveZonedInstant(
 	}
 	if (candidates.size > 0) {
 		const sorted = [...candidates].sort((a, b) => a - b);
-		return dstOverlap === "second" ? sorted[sorted.length - 1]! : sorted[0]!;
+		if (dstOverlap === "both") return sorted;
+		return [dstOverlap === "second" ? sorted[sorted.length - 1]! : sorted[0]!];
 	}
 
-	if (dstGap === "skip") return null;
+	if (dstGap === "skip") return [];
 
 	// Binary search for the first UTC minute instant whose local wall time >= targetFake within [targetFake - 16h, targetFake + 16h].
 	let lo = targetFake - 16 * 3_600_000;
@@ -426,7 +433,7 @@ function resolveZonedInstant(
 			break;
 		}
 	}
-	return firstPost;
+	return firstPost === null ? [] : [firstPost];
 }
 
 function isBlackedOut(
@@ -466,8 +473,11 @@ function slotsForDay(
 		return wd >= 1 && wd <= 5 ? (parsed.times ?? []) : [];
 	}
 	if (parsed.kind === "monthly") {
-		const target = parsed.dayOfMonth ?? 1;
 		const dim = daysInMonth(year, month);
+		if (parsed.dayOfMonth === "last") {
+			return day === dim ? (parsed.times ?? []) : [];
+		}
+		const target = parsed.dayOfMonth ?? 1;
 		if (day <= dim && ((parsed.monthPolicy === "skip" && day === target) || (parsed.monthPolicy !== "skip" && day === Math.min(target, dim)))) {
 			return parsed.times ?? [];
 		}
@@ -517,14 +527,15 @@ export function between(
 		if (curStr > stopStr) break;
 		const daySlots = slotsForDay(parsed, curY, curM, curD);
 		for (const slot of daySlots) {
-			const ms = resolveZonedInstant(fmt, curY, curM, curD, slot.hour, slot.minute, dstGap, dstOverlap);
-			if (ms === null) continue;
-			const actualLocal = getLocalParts(fmt, ms);
-			const actualDate = formatDateStr(actualLocal.year, actualLocal.month, actualLocal.day);
-			if (isBlackedOut(actualDate, actualLocal.hour, actualLocal.minute, parsed.blackouts)) continue;
-			if (ms < fromMs || (!fromInc && ms === fromMs)) continue;
-			if (ms > toMs || (!toInc && ms === toMs)) continue;
-			instants.add(ms);
+			const resolved = resolveZonedInstants(fmt, curY, curM, curD, slot.hour, slot.minute, dstGap, dstOverlap);
+			for (const ms of resolved) {
+				const actualLocal = getLocalParts(fmt, ms);
+				const actualDate = formatDateStr(actualLocal.year, actualLocal.month, actualLocal.day);
+				if (isBlackedOut(actualDate, actualLocal.hour, actualLocal.minute, parsed.blackouts)) continue;
+				if (ms < fromMs || (!fromInc && ms === fromMs)) continue;
+				if (ms > toMs || (!toInc && ms === toMs)) continue;
+				instants.add(ms);
+			}
 		}
 		[curY, curM, curD] = addDays(curY, curM, curD, 1);
 	}
@@ -660,6 +671,31 @@ check("positive UTC offsets (Asia/Tokyo and Australia/Lord_Howe half-hour DST)",
     dstOverlap: "second",
   });
   expect(lordHowe.length).toBeGreaterThanOrEqual(1);
+});
+check("monthly @ last emits final day across leap Feb, Apr, and May, and dstOverlap=both emits both repeated slots", () => {
+  const lastDays = between("monthly @ last 18:00", "2024-02-01T00:00:00Z", "2024-06-01T00:00:00Z");
+  expect(lastDays).toEqual([
+    "2024-02-29T18:00:00.000Z",
+    "2024-03-31T18:00:00.000Z",
+    "2024-04-30T18:00:00.000Z",
+    "2024-05-31T18:00:00.000Z",
+  ]);
+  const both = between("daily @ 01:30", "2026-11-01T04:00:00Z", "2026-11-01T08:00:00Z", {
+    timeZone: "America/New_York",
+    dstOverlap: "both",
+  });
+  expect(both).toEqual(["2026-11-01T05:30:00.000Z", "2026-11-01T06:30:00.000Z"]);
+});
+check("every across DST spring-forward with dstGap=shift deduplicates shifted transition instant", () => {
+  const shifted = between("every 20m in 01:40..03:20", "2026-03-08T05:00:00Z", "2026-03-08T09:00:00Z", {
+    timeZone: "America/New_York",
+    dstGap: "shift",
+  });
+  expect(shifted).toEqual([
+    "2026-03-08T06:40:00.000Z",
+    "2026-03-08T07:00:00.000Z",
+    "2026-03-08T07:20:00.000Z",
+  ]);
 });
 check("seeded randomized properties hold across zones and intervals", () => {
   const zones = ["UTC", "America/New_York", "Europe/Berlin", "Asia/Tokyo"];

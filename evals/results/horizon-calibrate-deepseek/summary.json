@@ -1,0 +1,50 @@
+{
+  "runId": "horizon-calibrate-deepseek",
+  "generatedAt": "2026-12-11T06:38:39.780Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "single",
+      "trials": 3,
+      "passCount": 2,
+      "passRatePct": 66.7,
+      "meanQualityPct": 87.5,
+      "medianQualityPct": 100,
+      "passCi95": [
+        0,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 707.98,
+      "iqrWallSec": 226.77,
+      "medianTurns": 28,
+      "iqrTurns": 15,
+      "medianAgentSteps": 28,
+      "medianToolCalls": 32,
+      "medianTokens": 1500956,
+      "iqrTokens": 987100,
+      "medianCostUsd": 0.06,
+      "totalCostUsd": 0.1463
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "arm": "single",
+      "category": "implement",
+      "trials": 3,
+      "passCount": 2,
+      "passRatePct": 66.7
+    }
+  ],
+  "leaderboard": [],
+  "diagnostics": [],
+  "totalTrials": 3
+}

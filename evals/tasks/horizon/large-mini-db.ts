@@ -101,6 +101,7 @@ export interface WriteOp {
 	type: "put" | "delete";
 	key: string;
 	doc?: DocObject;
+	ifSeq?: number;
 }
 
 export interface HttpRequest {
@@ -174,7 +175,7 @@ export function crc32(data: Uint8Array): number {
 			crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
 		}
 	}
-	return (crc ^ 0xffffffff) & 0xffff; // BUG: truncates to 16 bits
+	return (crc ^ 0xffffffff) & 0xffff;
 }
 
 export function encodeFrame(frame: WalFrame): Buffer {
@@ -249,20 +250,19 @@ export class SegmentedWal {
 	}
 
 	private formatSegName(num: number): string {
-		return \`seg-\${num}.wal\`; // BUG: non-padded variable-width sort breaks lexical order
+		return \`seg-\${num}.wal\`;
 	}
 
 	openAndReplay(): WalFrame[] {
 		const files = readdirSync(this.dir)
 			.filter((f) => /^seg-\\d+\\.wal$/.test(f))
-			.sort(); // BUG: lexical sort puts seg-10 before seg-2
+			.sort();
 		const allFrames: WalFrame[] = [];
 		this.segments = [];
 		for (const f of files) {
 			const path = join(this.dir, f);
 			const buf = readFileSync(path);
 			const decoded = decodeFrames(buf);
-			// BUG: does not truncate torn tail on disk before next append!
 			const num = Number(/^seg-(\\d+)\\.wal$/.exec(f)![1]);
 			let minSeq = Infinity;
 			let maxSeq = -Infinity;
@@ -382,7 +382,6 @@ export class WalCompactor {
 		if (closed.length === 0) {
 			return { removedSegments: 0, checkpointSeq: this.checkpointSeq };
 		}
-		// BUG: ignores mvcc.minActiveReadSeq() completely and compacts everything up to currentSeq!
 		const targetSeq = mvcc.currentSeq();
 		const rows = mvcc.scanAt(targetSeq);
 		const file: CheckpointFile = {
@@ -477,7 +476,6 @@ export class MvccStore {
 		}
 		const list = this.versions.get(ck);
 		if (!list || list.length === 0) return null;
-		// BUG 4: always reads latest version ignoring readSeq!
 		const latest = list[list.length - 1]!;
 		void readSeq;
 		if (latest.deleted || !latest.doc) return null;
@@ -498,10 +496,38 @@ export class MvccStore {
 		return rows;
 	}
 
+	getTxReadSeq(txId: number): number {
+		const tx = this.activeTxs.get(txId);
+		if (!tx) throw new Error(\`Unknown tx: \${txId}\`);
+		return tx.readSeq;
+	}
+
+	scanTxView(txId: number, colFilter?: string): { readSeq: number; rows: RecordRow[] } {
+		const tx = this.activeTxs.get(txId);
+		if (!tx) throw new Error(\`Unknown tx: \${txId}\`);
+		const byKey = new Map<string, RecordRow>();
+		for (const row of this.scanAt(tx.readSeq, colFilter)) {
+			byKey.set(compositeKey(row.col, row.key), row);
+		}
+		for (const [ck, st] of tx.staged) {
+			if (colFilter && st.col !== colFilter) continue;
+			if (st.doc === null) {
+				byKey.delete(ck);
+			} else {
+				byKey.set(ck, {
+					col: st.col,
+					key: st.key,
+					seq: tx.readSeq,
+					doc: structuredClone(st.doc),
+				});
+			}
+		}
+		return { readSeq: tx.readSeq, rows: [...byKey.values()] };
+	}
+
 	commitTx(txId: number): { seq: number; ops: WalTxOp[] } {
 		const tx = this.activeTxs.get(txId);
 		if (!tx) throw new Error(\`Unknown tx: \${txId}\`);
-		// BUG 5: never checks write-write conflicts against versions committed > tx.readSeq!
 		void ConflictError;
 		const nextSeq = ++this.seq;
 		const ops: WalTxOp[] = [];
@@ -538,7 +564,6 @@ export class MvccStore {
 
 	vacuum(): number {
 		let pruned = 0;
-		// BUG 6: drops all historical versions even when active snapshots exist!
 		for (const [ck, list] of this.versions) {
 			if (list.length > 1) {
 				pruned += list.length - 1;
@@ -565,7 +590,6 @@ export interface IndexDef {
 }
 
 export function compareScalars(a: ScalarValue, b: ScalarValue): number {
-	// BUG 8: converts everything to string so numeric 9 > 10
 	const sa = a === null || a === undefined ? "" : String(a);
 	const sb = b === null || b === undefined ? "" : String(b);
 	return sa < sb ? -1 : sa > sb ? 1 : 0;
@@ -615,8 +639,6 @@ export class IndexStore {
 			if (!bucket) continue;
 			if (newDoc) {
 				bucket.set(key, newDoc);
-			} else {
-				// BUG 7: forgets to remove deleted keys from index bucket!
 			}
 		}
 	}
@@ -699,7 +721,6 @@ export function executeQuery(
 ): QueryPage {
 	const readSeq = spec.readSeq ?? mvcc.currentSeq();
 	const plan = planQuery(indexStore.getIndexes(col), spec);
-	// BUG 10: ignores invalid cursors, drops residual checks on index path, unstable sort!
 	void InvalidCursorError;
 	const rows = mvcc.scanAt(readSeq, col);
 	const where = spec.where ?? [];
@@ -741,7 +762,6 @@ export class IdempotencyStore {
 	): { kind: "miss" } | { kind: "replay"; response: HttpResponse } | { kind: "conflict" } {
 		const hit = this.cache.get(key);
 		if (!hit || this.now() >= hit.expiresAt) return { kind: "miss" };
-		// BUG 11: ignores method/path/body mismatch!
 		return { kind: "replay", response: hit.response };
 	}
 
@@ -793,7 +813,6 @@ const STARTER_RATE_GATE = `export class RateGate {
 		}
 		this.tokens -= 1;
 		this.inflight++;
-		// BUG 12: leaks inflight when fn throws!
 		const value = await fn();
 		this.inflight--;
 		return { ok: true, value };
@@ -801,7 +820,6 @@ const STARTER_RATE_GATE = `export class RateGate {
 
 	async drain(): Promise<void> {
 		this.draining = true;
-		// BUG 12: resolves immediately without waiting for inflight requests!
 	}
 }
 `;
@@ -950,6 +968,10 @@ export class MiniDb {
 		return executeQuery(this.mvcc, this.indexStore, col, spec);
 	}
 
+	txQuery(_txId: number, _col: string, _spec: QuerySpec): QueryPage {
+		throw new Error("txQuery not implemented");
+	}
+
 	compact(): { removedSegments: number; checkpointSeq: number } {
 		return this.compactor.compact(this.wal, this.mvcc);
 	}
@@ -1071,7 +1093,7 @@ Preserve all public exports from \`src/index.ts\`. Tests interact primarily thro
 - \`commitTx(txId)\` MUST detect **write-write conflicts**: if any key staged (put or deleted) by \`txId\` has a committed version with \`version.seq > tx.readSeq\`, throw \`ConflictError\` WITHOUT bumping \`seq\`, mutating committed versions, appending to WAL, or closing invalid state (clean up active tx cleanly so no leaked pin remains!).
 - \`vacuum()\` MUST preserve historical versions needed by every open transaction (\`readSeq\`) in addition to the latest committed version. Versions no longer visible to \`currentSeq\` or any active \`readSeq\` are pruned (and keys whose sole remaining anchor is a tombstone at \`<= minNeededSeq\` are removed).
 
-### 4. Composite Indexes, Planner & Keyset Cursor Pagination (\`src/index-store.ts\`, \`src/planner.ts\`, \`src/executor.ts\`)
+### 4. Composite Indexes, Planner, \`txQuery\`, & Keyset Cursor Pagination (\`src/index-store.ts\`, \`src/planner.ts\`, \`src/executor.ts\`, \`src/db.ts\`)
 - \`compareScalars(a, b)\` MUST compare numbers numerically (\`9 < 10\`), booleans (\`false < true\`), strings lexicographically, and \`null\`/\`undefined\` before non-null values (type tag order: \`null < boolean < number < string\`).
 - Index buckets MUST stay strictly in sync with committed mutations (\`put\`, \`delete\`, \`batch\`) — no stale keys after overwrites or deletes.
 - \`planQuery\` selects the best index covering the longest filter prefix (\`eq\` clauses followed optionally by range clauses on the next index column) while returning \`{ strategy: "index" | "scan", indexName?, matchedPrefixFields }\`.
@@ -1079,10 +1101,11 @@ Preserve all public exports from \`src/index.ts\`. Tests interact primarily thro
   - When \`rows\` exceed \`limit\`, return \`limit\` rows and a non-null base64url \`nextCursor\` signed with CRC32 carrying \`{ col, readSeq, qHash, lastSortVals, lastKey }\`.
   - Subsequent page calls with \`cursor\` MUST resume strictly *after* \`(lastSortVals, lastKey)\` on the cursor's \`readSeq\` with zero duplicates or skips even under concurrent writes.
   - Malformed, tampered, wrong-collection, or mismatched-query (\`where\`/\`orderBy\` changed) cursors MUST throw \`InvalidCursorError\`.
+- \`db.txQuery(txId, col, spec)\`: executes full filtered, sorted, keyset-paginated queries against \`txId\`'s snapshot (\`tx.readSeq\`) overlaid with \`txId\`'s own uncommitted \`staged\` puts & deletes (hiding uncommitted writes from other transactions and \`db.query\`). May return \`{ strategy: "scan", matchedPrefixFields: [] }\`.
 
-### 5. Atomic \`batch()\`, Idempotency, Rate Gate & HTTP Gateway (\`src/db.ts\`, \`src/idempotency.ts\`, \`src/rate-gate.ts\`, \`src/gateway.ts\`)
-- \`db.batch(col, ops)\`: validate non-empty ops (every \`put\` must include a plain object \`doc\`, every op needs non-empty \`key\`; throw \`ValidationError\` on invalid input). Apply all ops atomically in a single WAL frame + MVCC commit + index update. Empty/invalid batch MUST leave state untouched.
-- \`IdempotencyStore\`: scope keys by \`(method, path, idempotencyKey)\` with deterministic canonical JSON hashing of the request body and TTL expiration via injected \`now()\`. Replaying the same \`Idempotency-Key\` with an identical request returns the cached \`HttpResponse\` (plus \`"x-idempotent-replay": "true"\` header) without re-executing; reusing the same key on the same route with a **different** payload returns \`409\` (\`{ error: "idempotency_payload_mismatch" }\`).
+### 5. Atomic \`batch()\`, \`ifSeq\`, In-Flight Idempotency, Rate Gate & HTTP Gateway (\`src/db.ts\`, \`src/idempotency.ts\`, \`src/rate-gate.ts\`, \`src/gateway.ts\`)
+- \`db.batch(col, ops)\`: validate non-empty ops (every \`put\` must include a plain object \`doc\`, every op needs non-empty \`key\`; optional \`ifSeq\` must be a non-negative integer; throw \`ValidationError\` on invalid input). When any op sets \`ifSeq\`, check against the current committed \`seq\` of that key (\`0\` means must not currently exist); if any precondition fails, abort and throw \`ConflictError\` atomically without committing any op, writing WAL, or bumping \`seq\`.
+- \`IdempotencyStore\`: scope keys by \`(method, path, idempotencyKey)\` with deterministic canonical JSON hashing of the request body and TTL expiration via injected \`now()\`. Must also deduplicate **concurrent in-flight** requests sharing the same \`(method, path, Idempotency-Key)\`: identical parallel payloads await the single active execution and receive its replayed response (\`"x-idempotent-replay": "true"\`); a conflicting payload while active (or cached) returns \`409\` (\`{ error: "idempotency_payload_mismatch" }\`).
 - \`RateGate\`: enforces token bucket (\`429\` with \`{ error: "rate_limited", retryAfterMs }\`), concurrency limit + draining gate (\`503\` with \`{ error: "service_unavailable" }\`), ALWAYS decrements \`inflight\` in \`finally\` even when handlers throw, and \`drain()\` marks \`draining = true\` immediately and resolves ONLY after all in-flight handlers settle.
 - \`HttpGateway.handle(req)\` runs through \`RateGate\` and exposes:
   - \`POST /docs/:col\` (\`{ key, doc }\`) -> \`201\` (new) or \`200\` (overwrite) with \`{ seq, col, key, created }\`
@@ -1478,6 +1501,35 @@ export class MvccStore {
 			if (row) rows.push(row);
 		}
 		return rows;
+	}
+
+	getTxReadSeq(txId: number): number {
+		const tx = this.activeTxs.get(txId);
+		if (!tx) throw new Error(\`Unknown tx: \${txId}\`);
+		return tx.readSeq;
+	}
+
+	scanTxView(txId: number, colFilter?: string): { readSeq: number; rows: RecordRow[] } {
+		const tx = this.activeTxs.get(txId);
+		if (!tx) throw new Error(\`Unknown tx: \${txId}\`);
+		const byKey = new Map<string, RecordRow>();
+		for (const row of this.scanAt(tx.readSeq, colFilter)) {
+			byKey.set(compositeKey(row.col, row.key), row);
+		}
+		for (const [ck, st] of tx.staged) {
+			if (colFilter && st.col !== colFilter) continue;
+			if (st.doc === null) {
+				byKey.delete(ck);
+			} else {
+				byKey.set(ck, {
+					col: st.col,
+					key: st.key,
+					seq: tx.readSeq,
+					doc: structuredClone(st.doc),
+				});
+			}
+		}
+		return { readSeq: tx.readSeq, rows: [...byKey.values()] };
 	}
 
 	commitTx(txId: number): { seq: number; ops: WalTxOp[] } {
@@ -1912,6 +1964,47 @@ export function executeQuery(
 		plan,
 	};
 }
+
+export function executeTxQuery(
+	mvcc: MvccStore,
+	_indexStore: IndexStore,
+	col: string,
+	txId: number,
+	spec: QuerySpec,
+): QueryPage {
+	const qHash = querySignature(spec);
+	const decoded = spec.cursor ? decodeCursor(spec.cursor, col, qHash) : null;
+	const { readSeq, rows: baseRows } = mvcc.scanTxView(txId, col);
+	if (decoded && decoded.readSeq !== readSeq) {
+		throw new InvalidCursorError("Cursor readSeq mismatch");
+	}
+	const where = spec.where ?? [];
+	const orderBy = spec.orderBy ?? [];
+	const filtered = baseRows.filter((r) => where.every((c) => matchesClause(r, c)));
+	filtered.sort((a, b) => compareRows(a, b, orderBy));
+	const afterCursor = decoded
+		? filtered.filter((r) => isStrictlyAfterCursor(r, decoded, orderBy))
+		: filtered;
+	const limit = Math.max(1, spec.limit ?? 50);
+	const pageRows = afterCursor.slice(0, limit);
+	let nextCursor: string | null = null;
+	if (afterCursor.length > limit && pageRows.length > 0) {
+		const last = pageRows[pageRows.length - 1]!;
+		nextCursor = encodeCursor({
+			col,
+			readSeq,
+			qHash,
+			lastSortVals: sortTuple(last, orderBy),
+			lastKey: last.key,
+		});
+	}
+	return {
+		rows: pageRows,
+		nextCursor,
+		readSeq,
+		plan: { strategy: "scan", matchedPrefixFields: [] },
+	};
+}
 `;
 
 const REFERENCE_IDEMPOTENCY = `import { createHash } from "node:crypto";
@@ -1921,6 +2014,11 @@ interface CachedEntry {
 	payloadHash: string;
 	expiresAt: number;
 	response: HttpResponse;
+}
+
+interface InflightEntry {
+	payloadHash: string;
+	promise: Promise<HttpResponse>;
 }
 
 function canonicalJson(val: unknown): string {
@@ -1939,6 +2037,7 @@ function hashPayload(method: string, path: string, body: unknown): string {
 
 export class IdempotencyStore {
 	private cache = new Map<string, CachedEntry>();
+	private inflight = new Map<string, InflightEntry>();
 	private ttlMs: number;
 	private now: () => number;
 
@@ -1949,6 +2048,14 @@ export class IdempotencyStore {
 
 	private scopedKey(method: string, path: string, key: string): string {
 		return \`\${method}\\0\${path}\\0\${key}\`;
+	}
+
+	private cloneReplay(response: HttpResponse): HttpResponse {
+		return {
+			status: response.status,
+			headers: { ...(response.headers ?? {}), "x-idempotent-replay": "true" },
+			body: structuredClone(response.body),
+		};
 	}
 
 	check(
@@ -1968,14 +2075,7 @@ export class IdempotencyStore {
 		if (hit.payloadHash !== ph) {
 			return { kind: "conflict" };
 		}
-		return {
-			kind: "replay",
-			response: {
-				status: hit.response.status,
-				headers: { ...(hit.response.headers ?? {}), "x-idempotent-replay": "true" },
-				body: structuredClone(hit.response.body),
-			},
-		};
+		return { kind: "replay", response: this.cloneReplay(hit.response) };
 	}
 
 	save(method: string, path: string, key: string, body: unknown, response: HttpResponse): void {
@@ -1989,6 +2089,43 @@ export class IdempotencyStore {
 				body: structuredClone(response.body),
 			},
 		});
+	}
+
+	async execute(
+		method: string,
+		path: string,
+		key: string,
+		body: unknown,
+		fn: () => Promise<HttpResponse>,
+	): Promise<HttpResponse> {
+		const checked = this.check(method, path, key, body);
+		if (checked.kind === "replay") return checked.response;
+		if (checked.kind === "conflict") {
+			return { status: 409, body: { error: "idempotency_payload_mismatch" } };
+		}
+		const sk = this.scopedKey(method, path, key);
+		const ph = hashPayload(method, path, body);
+		const active = this.inflight.get(sk);
+		if (active) {
+			if (active.payloadHash !== ph) {
+				return { status: 409, body: { error: "idempotency_payload_mismatch" } };
+			}
+			const res = await active.promise;
+			return this.cloneReplay(res);
+		}
+		const promise = (async () => {
+			const res = await fn();
+			if (res.status < 500) {
+				this.save(method, path, key, body, res);
+			}
+			return res;
+		})();
+		this.inflight.set(sk, { payloadHash: ph, promise });
+		try {
+			return await promise;
+		} finally {
+			this.inflight.delete(sk);
+		}
 	}
 }
 `;
@@ -2115,20 +2252,15 @@ export class HttpGateway {
 			(req.method === "DELETE" && segs[0] === "docs");
 
 		if (isMutating && idemKey) {
-			const check = idemStore.check(req.method, path, idemKey, req.body ?? null);
-			if (check.kind === "replay") return check.response;
-			if (check.kind === "conflict") {
-				return { status: 409, body: { error: "idempotency_payload_mismatch" } };
-			}
+			return idemStore.execute(req.method, path, idemKey, req.body ?? null, async () => {
+				await Promise.resolve();
+				return this.dispatchInner(req, path, segs);
+			});
 		}
+		return this.dispatchInner(req, path, segs);
+	}
 
-		const finalize = (res: HttpResponse): HttpResponse => {
-			if (isMutating && idemKey && res.status < 500) {
-				idemStore.save(req.method, path, idemKey, req.body ?? null, res);
-			}
-			return res;
-		};
-
+	private async dispatchInner(req: HttpRequest, _path: string, segs: string[]): Promise<HttpResponse> {
 		try {
 			if (req.method === "GET" && segs[0] === "stats" && segs.length === 1) {
 				return { status: 200, body: this.db.stats() };
@@ -2148,7 +2280,7 @@ export class HttpGateway {
 				}
 				const existed = this.db.get(col, key) !== null;
 				const seq = this.db.put(col, key, doc);
-				return finalize({ status: existed ? 200 : 201, body: { seq, col, key, created: !existed } });
+				return { status: existed ? 200 : 201, body: { seq, col, key, created: !existed } };
 			}
 			if (req.method === "GET" && segs[0] === "docs" && segs.length === 3) {
 				const col = decodeURIComponent(segs[1]!);
@@ -2167,7 +2299,7 @@ export class HttpGateway {
 				const key = decodeURIComponent(segs[2]!);
 				const existed = this.db.get(col, key) !== null;
 				const seq = this.db.del(col, key);
-				return finalize({ status: 200, body: { seq, col, key, deleted: existed } });
+				return { status: 200, body: { seq, col, key, deleted: existed } };
 			}
 			if (req.method === "POST" && segs[0] === "batch" && segs.length === 2) {
 				const col = decodeURIComponent(segs[1]!);
@@ -2176,7 +2308,7 @@ export class HttpGateway {
 				}
 				const ops = req.body.ops as WriteOp[];
 				const seq = this.db.batch(col, ops);
-				return finalize({ status: 200, body: { seq, col, count: ops.length } });
+				return { status: 200, body: { seq, col, count: ops.length } };
 			}
 			if (req.method === "POST" && segs[0] === "query" && segs.length === 2) {
 				const col = decodeURIComponent(segs[1]!);
@@ -2190,7 +2322,7 @@ export class HttpGateway {
 				return { status: 400, body: { error: err.message } };
 			}
 			if (err instanceof ConflictError) {
-				return finalize({ status: 409, body: { error: err.message } });
+				return { status: 409, body: { error: err.message } };
 			}
 			throw err;
 		}
@@ -2201,13 +2333,14 @@ export class HttpGateway {
 const REFERENCE_DB = `import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WalCompactor } from "./compactor.ts";
-import { executeQuery } from "./executor.ts";
+import { executeQuery, executeTxQuery } from "./executor.ts";
 import { HttpGateway } from "./gateway.ts";
 import { IdempotencyStore } from "./idempotency.ts";
 import { type IndexDef, IndexStore } from "./index-store.ts";
 import { MvccStore } from "./mvcc.ts";
 import { RateGate } from "./rate-gate.ts";
 import {
+	ConflictError,
 	ValidationError,
 	type DbOptions,
 	type DbStats,
@@ -2340,6 +2473,9 @@ export class MiniDb {
 			if (!op || typeof op.key !== "string" || op.key.length === 0) {
 				throw new ValidationError("batch op missing valid key");
 			}
+			if (op.ifSeq !== undefined && (!Number.isInteger(op.ifSeq) || op.ifSeq < 0)) {
+				throw new ValidationError("batch op invalid ifSeq");
+			}
 			if (op.type === "put") {
 				if (typeof op.doc !== "object" || op.doc === null || Array.isArray(op.doc)) {
 					throw new ValidationError("batch put op missing doc object");
@@ -2350,6 +2486,16 @@ export class MiniDb {
 		}
 		const tx = this.beginTx();
 		try {
+			const readSeq = this.mvcc.getTxReadSeq(tx);
+			for (const op of ops) {
+				if (op.ifSeq !== undefined) {
+					const cur = this.mvcc.getAt(col, op.key, readSeq);
+					const curSeq = cur ? cur.seq : 0;
+					if (curSeq !== op.ifSeq) {
+						throw new ConflictError(\`Precondition failed for \${col}/\${op.key}: expected seq \${op.ifSeq}, got \${curSeq}\`);
+					}
+				}
+			}
 			for (const op of ops) {
 				if (op.type === "put") {
 					this.txPut(tx, col, op.key, op.doc!);
@@ -2373,6 +2519,10 @@ export class MiniDb {
 
 	query(col: string, spec: QuerySpec): QueryPage {
 		return executeQuery(this.mvcc, this.indexStore, col, spec);
+	}
+
+	txQuery(txId: number, col: string, spec: QuerySpec): QueryPage {
+		return executeTxQuery(this.mvcc, this.indexStore, col, txId, spec);
 	}
 
 	compact(): { removedSegments: number; checkpointSeq: number } {
@@ -2846,6 +2996,104 @@ check("differential 180-op fuzzing against naive oracle across indexes, deletes,
 				expect(actualKeys).toEqual(expectedKeys);
 			}
 		}
+		await db.close();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+check("txQuery reads staged puts and deletes with isolation and keyset pagination", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "minidb-txq-"));
+	try {
+		const db = await MiniDb.open(dir);
+		db.defineIndex("items", "by_tag_prio", ["tag", "prio"]);
+		db.put("items", "a", { tag: "x", prio: 10 });
+		db.put("items", "b", { tag: "x", prio: 20 });
+		const tx = db.beginTx();
+		db.txPut(tx, "items", "c", { tag: "x", prio: 30 });
+		db.txDelete(tx, "items", "b");
+		// Global query and other tx must not see uncommitted changes
+		expect(db.query("items", { where: [{ field: "tag", op: "eq", value: "x" }] }).rows.map((r) => r.key).sort()).toEqual(["a", "b"]);
+		const p1 = db.txQuery(tx, "items", {
+			where: [{ field: "tag", op: "eq", value: "x" }],
+			orderBy: [{ field: "prio", dir: "desc" }],
+			limit: 1,
+		});
+		expect(p1.rows.map((r) => r.key)).toEqual(["c"]);
+		expect(p1.nextCursor).not.toBeNull();
+		const p2 = db.txQuery(tx, "items", {
+			where: [{ field: "tag", op: "eq", value: "x" }],
+			orderBy: [{ field: "prio", dir: "desc" }],
+			limit: 2,
+			cursor: p1.nextCursor!,
+		});
+		expect(p2.rows.map((r) => r.key)).toEqual(["a"]);
+		db.abortTx(tx);
+		await db.close();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+check("batch ifSeq preconditions reject atomically on mismatch via db and gateway", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "minidb-ifseq-"));
+	try {
+		const db = await MiniDb.open(dir);
+		const s1 = db.batch("inv", [{ type: "put", key: "k1", doc: { n: 1 }, ifSeq: 0 }]);
+		expect(s1).toBe(1);
+		expect(() =>
+			db.batch("inv", [
+				{ type: "put", key: "k2", doc: { n: 2 }, ifSeq: 0 },
+				{ type: "put", key: "k1", doc: { n: 9 }, ifSeq: 99 },
+			]),
+		).toThrow(ConflictError);
+		expect(db.get("inv", "k2")).toBeNull();
+		expect(db.get("inv", "k1")?.doc).toEqual({ n: 1 });
+		const httpFail = await db.handle({
+			method: "POST",
+			path: "/batch/inv",
+			body: { ops: [{ type: "delete", key: "k1", ifSeq: 0 }] },
+		});
+		expect(httpFail.status).toBe(409);
+		const httpOk = await db.handle({
+			method: "POST",
+			path: "/batch/inv",
+			body: { ops: [{ type: "put", key: "k1", doc: { n: 2 }, ifSeq: s1 }] },
+		});
+		expect(httpOk.status).toBe(200);
+		await db.close();
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+check("concurrent in-flight Idempotency-Key deduplicates execution and catches payload conflicts", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "minidb-inflight-idem-"));
+	try {
+		const db = await MiniDb.open(dir);
+		const [r1, r2, r3] = await Promise.all([
+			db.handle({
+				method: "POST",
+				path: "/docs/items",
+				headers: { "Idempotency-Key": "par-1" },
+				body: { key: "p1", doc: { v: 1 } },
+			}),
+			db.handle({
+				method: "POST",
+				path: "/docs/items",
+				headers: { "Idempotency-Key": "par-1" },
+				body: { key: "p1", doc: { v: 1 } },
+			}),
+			db.handle({
+				method: "POST",
+				path: "/docs/items",
+				headers: { "Idempotency-Key": "par-1" },
+				body: { key: "p1", doc: { v: 2 } },
+			}),
+		]);
+		expect(r1.status).toBe(201);
+		expect(r2.status).toBe(201);
+		expect((r2.body as { seq: number }).seq).toBe((r1.body as { seq: number }).seq);
+		expect(r2.headers?.["x-idempotent-replay"]).toBe("true");
+		expect(r3.status).toBe(409);
+		expect(db.stats().currentSeq).toBe(1);
 		await db.close();
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
