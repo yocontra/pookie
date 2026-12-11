@@ -36,7 +36,8 @@ function buildAntigravitySandbox(opts: {
 
 	if (opts.arm !== "single") {
 		const pookieMode = opts.pookieMode ?? "classic";
-		const modelEnv = process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low";
+		const modelEnv =
+			process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash";
 		const pluginDir = join(isoHome, ".gemini", "config", "plugins", "pookie");
 		mkdirSync(pluginDir, { recursive: true });
 		writeFileSync(
@@ -70,6 +71,7 @@ function buildAntigravitySandbox(opts: {
 								POOKIE_DATA_DIR: opts.dataDir,
 								POOKIE_MODEL: modelEnv,
 								POOKIE_MODE: pookieMode,
+								POOKIE_TOOL_PACING: "1",
 								POOKIE_AGY_AUTH_DIR: realAgy,
 								POOKIE_DISABLE_STOP_BG: "1",
 								BROWSER: "/usr/bin/false",
@@ -164,9 +166,13 @@ function runAgyProcess(opts: {
 			env: {
 				...process.env,
 				HOME: opts.isoHome,
+				XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
+				XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
 				POOKIE_DATA_DIR: opts.dataDir,
-				POOKIE_MODEL: process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+				POOKIE_MODEL:
+					process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash",
 				POOKIE_MODE: opts.pookieMode ?? "classic",
+				POOKIE_TOOL_PACING: "1",
 				POOKIE_AGY_AUTH_DIR: opts.authDir,
 				POOKIE_DISABLE_STOP_BG: "1",
 				BROWSER: "/usr/bin/false",

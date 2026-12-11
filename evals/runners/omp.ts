@@ -38,6 +38,7 @@ function callHook(eventName) {
         POOKIE_DATA_DIR: DATA_DIR,
         POOKIE_MODE: POOKIE_MODE,
         POOKIE_MODEL: POOKIE_MODEL,
+        POOKIE_TOOL_PACING: "1",
         POOKIE_DISABLE_STOP_BG: "1",
       },
     }).trim();
@@ -80,13 +81,6 @@ export default function (pi) {
   pi.on("tool_result", async () => {
     toolCount += 1;
     if (POOKIE_MODE === "control-recheck") {
-      return undefined;
-    }
-    const isSupportive =
-      POOKIE_MODE === "supportive" ||
-      POOKIE_MODE === "love-pace" ||
-      POOKIE_MODE === "supportive-reflect";
-    if (isSupportive && toolCount < 10) {
       return undefined;
     }
     const pre = callHook("PreInvocation");
@@ -157,6 +151,7 @@ function runOmpProcess(opts: {
 		"--no-context-files",
 		"--no-lsp",
 		"--no-pty",
+		"--no-prewalk",
 		"--tools",
 		"read,edit,write,bash,grep,glob",
 		"--model",
@@ -170,7 +165,7 @@ function runOmpProcess(opts: {
 	let extDir: string | undefined;
 
 	if (opts.arm === "single") {
-		args.push("--only-mcp", "__pookie_none__");
+		args.push("--no-tools", "--only-mcp", "__pookie_none__");
 	} else if (pookieMode === "control-recheck") {
 		extDir = mkdtempSync(join(tmpdir(), "pookie-omp-ext-"));
 		const extPath = join(extDir, "pookie-omp-ext.ts");
@@ -200,6 +195,7 @@ function runOmpProcess(opts: {
 								POOKIE_DATA_DIR: opts.dataDir,
 								POOKIE_MODE: pookieMode,
 								POOKIE_MODEL: pookieModel,
+								POOKIE_TOOL_PACING: "1",
 							},
 						},
 					},

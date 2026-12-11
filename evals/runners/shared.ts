@@ -3,12 +3,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { chaoticOpeningLine, supportiveOpeningLine } from "../../src/mode.ts";
 import {
 	atomicWriteJson,
 	createInitialState,
+	enqueuePendingText,
 	readState,
 } from "../../src/store.ts";
-import type { ArchetypeId } from "../../src/types.ts";
+import type { ArchetypeId, PookieState } from "../../src/types.ts";
 import type { EvalArm } from "./types.ts";
 
 export function pookieRepoRoot(): string {
@@ -60,6 +62,29 @@ export function createIsolatedWorkspace(
 		if (state.current) {
 			state.current.turnsSinceText = 5;
 			state.current.recentGifts = ["peonies"];
+			if (arm === "taken-chaotic") {
+				const opener = chaoticOpeningLine(seedArchetype);
+				enqueuePendingText(
+					state,
+					{
+						contact: state.current.name,
+						messages: [opener],
+						expectsReply: true,
+					},
+					now,
+				);
+			} else if (arm === "taken-supportive") {
+				const opener = supportiveOpeningLine(seedArchetype, "supportive");
+				enqueuePendingText(
+					state,
+					{
+						contact: state.current.name,
+						messages: [opener],
+						expectsReply: false,
+					},
+					now,
+				);
+			}
 		}
 		atomicWriteJson(join(dataDir, "state.json"), state);
 	}

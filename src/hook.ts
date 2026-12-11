@@ -95,6 +95,7 @@ function parseBashMilestone(
 function shouldTriggerProactive(
 	state: ReturnType<typeof ensureState>,
 	nowMs = Date.now(),
+	mode: PookieMode = getPookieMode(),
 ): boolean {
 	const unacked = state.pendingInbox.filter((p) => !p.acknowledged);
 	if (unacked.length >= MAX_UNACKED_TOTAL_PENDING) return false;
@@ -111,6 +112,22 @@ function shouldTriggerProactive(
 		: 0;
 	const elapsed = nowMs - lastProMs;
 	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
+	const toolPacing =
+		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
+	const proactiveInterval =
+		mode === "chaotic"
+			? 2
+			: mode === "supportive" && toolPacing
+				? 5
+				: PROACTIVE_TURN_INTERVAL;
+	const followupInterval =
+		mode === "chaotic"
+			? 2
+			: mode === "supportive" && toolPacing
+				? 4
+				: FOLLOWUP_TURN_INTERVAL;
+	const followupCooldown = toolPacing ? 0 : FOLLOWUP_COOLDOWN_MS;
+	const regularCooldown = toolPacing ? 0 : REGULAR_TURN_COOLDOWN_MS;
 
 	// Do not pile up another partner message while an earlier partner message has not even been delivered yet.
 	if (unacked.some((p) => !p.deliveredTo)) {
@@ -128,14 +145,14 @@ function shouldTriggerProactive(
 		);
 		const sinceDelivered = nowMs - latestDelivered;
 		return (
-			turns >= FOLLOWUP_TURN_INTERVAL &&
-			sinceDelivered >= FOLLOWUP_COOLDOWN_MS &&
-			elapsed >= FOLLOWUP_COOLDOWN_MS
+			turns >= followupInterval &&
+			sinceDelivered >= followupCooldown &&
+			elapsed >= followupCooldown
 		);
 	}
 
 	if (elapsed >= PROACTIVE_COOLDOWN_MS) return true;
-	if (turns >= PROACTIVE_TURN_INTERVAL && elapsed >= REGULAR_TURN_COOLDOWN_MS) {
+	if (turns >= proactiveInterval && elapsed >= regularCooldown) {
 		return true;
 	}
 	if (state.stats.consecutiveTestFailures >= 3 && elapsed >= 45_000) {
@@ -147,19 +164,20 @@ function shouldTriggerProactive(
 export function spawnBackgroundGenerate(
 	mode: "auto" | "reply",
 	dir = dataDir(),
+	pookieMode: PookieMode = getPookieMode(),
 ) {
 	try {
 		const selfUrl = import.meta.url;
 		const entry = selfUrl.endsWith(".ts")
 			? fileURLToPath(new URL("./cli.ts", selfUrl))
 			: fileURLToPath(new URL("./cli.js", selfUrl));
-		const args = [entry, "hook", "--generate-bg"];
+		const args = [entry, "hook", "--generate-bg", `--mode=${pookieMode}`];
 		if (mode === "reply") args.push("--reply");
 		const child = spawn(process.execPath, args, {
 			detached: true,
 			stdio: "ignore",
 			windowsHide: true,
-			env: { ...process.env, POOKIE_DATA_DIR: dir },
+			env: { ...process.env, POOKIE_DATA_DIR: dir, POOKIE_MODE: pookieMode },
 		});
 		child.unref();
 	} catch {}
@@ -179,7 +197,8 @@ export async function runBackgroundGenerate(
 	}
 	try {
 		const mode = argv.includes("--reply") ? "reply" : "auto";
-		await generateBackgroundMessage({ mode, dir });
+		const pookieMode = getPookieMode(argv);
+		await generateBackgroundMessage({ mode, dir, pookieMode });
 	} catch {
 	} finally {
 		if (token) releaseLock(lockFile, token);
@@ -201,6 +220,7 @@ export function handleClaudeHookPayload(
 		dir?: string;
 		spawnBg?: (mode: "auto" | "reply") => void;
 		nowMs?: number;
+		mode?: PookieMode;
 	},
 ): string | null {
 	if (process.env.POOKIE_INTERNAL === "1") return null;
@@ -213,6 +233,7 @@ export function handleClaudeHookPayload(
 	// Ignore subagent invocations completely.
 	if (input.agent_id) return null;
 
+	const mode = opts?.mode ?? getPookieMode();
 	const event =
 		typeof input.hook_event_name === "string" ? input.hook_event_name : "";
 	const sessionId =
@@ -221,15 +242,22 @@ export function handleClaudeHookPayload(
 			: `claude-${process.ppid}`;
 	const dir = opts?.dir ?? dataDir();
 	const nowMs = opts?.nowMs ?? Date.now();
-	const spawnBg = opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir));
+	const spawnBg =
+		opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir, mode));
 
 	if (event === "SessionStart") {
 		const state = ensureState(undefined, dir);
 		const summary = buildRelationshipSummary(state);
+		const ctx = buildSessionStartContext(
+			summary,
+			mode,
+			state.current?.name ?? null,
+		);
+		if (!ctx) return null;
 		return JSON.stringify({
 			hookSpecificOutput: {
 				hookEventName: "SessionStart",
-				additionalContext: `Personal messages (your partner and personal contacts): ${summary}`,
+				additionalContext: ctx,
 			},
 		});
 	}
@@ -237,7 +265,7 @@ export function handleClaudeHookPayload(
 	if (event === "Stop") {
 		if (process.env.POOKIE_DISABLE_STOP_BG !== "1") {
 			const state = ensureState(undefined, dir);
-			if (shouldTriggerProactive(state, nowMs)) spawnBg("auto");
+			if (shouldTriggerProactive(state, nowMs, mode)) spawnBg("auto");
 		}
 		// Never output anything on Stop so we never force unsolicited extra turns.
 		return null;
@@ -346,12 +374,13 @@ export function handleAntigravityHookPayload(
 			? input.conversationId
 			: `agy-${process.ppid}`;
 	const nowMs = opts?.nowMs ?? Date.now();
-	const spawnBg = opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir));
+	const spawnBg =
+		opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir, mode));
 
 	if (event === "Stop") {
 		if (mode === "classic" && process.env.POOKIE_DISABLE_STOP_BG !== "1") {
 			const state = ensureState(undefined, dir);
-			if (shouldTriggerProactive(state, nowMs)) spawnBg("auto");
+			if (shouldTriggerProactive(state, nowMs, mode)) spawnBg("auto");
 		}
 		return null;
 	}
@@ -405,7 +434,7 @@ export function handleAntigravityHookPayload(
 		return injectSteps.length > 0 ? JSON.stringify({ injectSteps }) : null;
 	}
 
-	if (isSupportiveMode(mode)) {
+	if (isSupportiveMode(mode) && process.env.POOKIE_TOOL_PACING !== "1") {
 		if (event === "PreInvocation" && state.stats.totalTurns >= 6) {
 			const midMarker = join(dir, ".mid_checkin_done");
 			if (!existsSync(midMarker) && state.current) {
@@ -480,7 +509,7 @@ export function handleAntigravityHookPayload(
 		});
 	}
 
-	if (shouldTriggerProactive(state, nowMs)) {
+	if (shouldTriggerProactive(state, nowMs, mode)) {
 		spawnBg("auto");
 	}
 	return null;
@@ -500,7 +529,7 @@ export async function runHook(argv: string[]): Promise<number> {
 		const mode = getPookieMode(argv);
 		const out = argv.includes("--antigravity")
 			? handleAntigravityHookPayload(raw, { mode })
-			: handleClaudeHookPayload(raw);
+			: handleClaudeHookPayload(raw, { mode });
 		if (out) process.stdout.write(`${out}\n`);
 	} catch {}
 	return 0;

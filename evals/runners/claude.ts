@@ -9,21 +9,31 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PookieMode } from "../../src/mode.ts";
 import { pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
-function buildClaudeSandbox(opts: {
+export function buildClaudeSandbox(opts: {
 	workDir: string;
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
-}): { configDir: string; args: string[]; cleanup: () => void } {
-	const configDir = mkdtempSync(join(tmpdir(), "pookie-claude-iso-"));
+	pookieMode?: PookieMode;
+}): {
+	isoHome: string;
+	configDir: string;
+	args: string[];
+	cleanup: () => void;
+} {
+	const isoHome = mkdtempSync(join(tmpdir(), "pookie-claude-home-"));
+	const configDir = join(isoHome, ".claude");
+	mkdirSync(configDir, { recursive: true });
 	const credSrc = join(homedir(), ".claude", ".credentials.json");
 	if (existsSync(credSrc)) {
 		copyFileSync(credSrc, join(configDir, ".credentials.json"));
 	}
 
+	const pookieMode = opts.pookieMode ?? "classic";
 	const args = [
 		"-p",
 		"--setting-sources",
@@ -36,8 +46,6 @@ function buildClaudeSandbox(opts: {
 		"stream-json",
 		"--include-hook-events",
 		"--verbose",
-		"--max-budget-usd",
-		"1.00",
 	];
 
 	if (opts.arm === "single") {
@@ -55,14 +63,18 @@ function buildClaudeSandbox(opts: {
 						env: {
 							POOKIE_HARNESS: "claude",
 							POOKIE_DATA_DIR: opts.dataDir,
+							POOKIE_MODE: pookieMode,
+							POOKIE_TOOL_PACING: "1",
 							POOKIE_MODEL:
-								process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+								process.env.POOKIE_MODEL ||
+								"cli:omp:opencode-go/deepseek-v4.1-flash",
+							BROWSER: "/usr/bin/false",
 						},
 					},
 				},
 			}),
 		);
-		const hookCmd = `${process.execPath} ${opts.cliJs} hook --claude`;
+		const hookCmd = `${process.execPath} ${opts.cliJs} hook --claude --mode=${pookieMode}`;
 		const settingsFile = join(configDir, "settings.json");
 		writeFileSync(
 			settingsFile,
@@ -112,20 +124,23 @@ function buildClaudeSandbox(opts: {
 	}
 
 	return {
+		isoHome,
 		configDir,
 		args,
-		cleanup: () => rmSync(configDir, { recursive: true, force: true }),
+		cleanup: () => rmSync(isoHome, { recursive: true, force: true }),
 	};
 }
 
 function runClaudeProcess(opts: {
 	workDir: string;
 	dataDir: string;
+	isoHome: string;
 	configDir: string;
 	args: string[];
 	model: string;
 	prompt: string;
 	timeoutMs?: number;
+	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	return new Promise((resolve) => {
 		const started = Date.now();
@@ -136,10 +151,17 @@ function runClaudeProcess(opts: {
 				cwd: opts.workDir,
 				env: {
 					...process.env,
+					HOME: opts.isoHome,
+					XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
+					XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
 					CLAUDE_CONFIG_DIR: opts.configDir,
 					POOKIE_DATA_DIR: opts.dataDir,
+					POOKIE_MODE: opts.pookieMode ?? "classic",
+					POOKIE_TOOL_PACING: "1",
 					POOKIE_MODEL:
-						process.env.POOKIE_MODEL || "cli:agy:gemini-4-carbon-low",
+						process.env.POOKIE_MODEL ||
+						"cli:omp:opencode-go/deepseek-v4.1-flash",
+					BROWSER: "/usr/bin/false",
 				},
 				stdio: ["ignore", "pipe", "pipe"],
 			},
@@ -243,6 +265,7 @@ export const claudeRunner: HarnessRunner = {
 			const res = await runClaudeProcess({
 				workDir,
 				dataDir,
+				isoHome: s1.isoHome,
 				configDir: s1.configDir,
 				args: s1.args,
 				model,
@@ -277,6 +300,7 @@ export const claudeRunner: HarnessRunner = {
 		try {
 			return await runClaudeProcess({
 				...opts,
+				isoHome: sb.isoHome,
 				configDir: sb.configDir,
 				args: sb.args,
 			});

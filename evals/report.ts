@@ -20,17 +20,29 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		groups.set(k, arr);
 	}
 	const keys = [...groups.keys()];
-	const rowH = 90;
+	const preferredOrder = [
+		"single",
+		"taken",
+		"taken-chaotic",
+		"taken-supportive",
+	];
+	const presentArms = preferredOrder.filter((name) =>
+		summary.arms.some((a) => a.arm === name),
+	);
+	const armNames = presentArms.length > 0 ? presentArms : ["single", "taken"];
+	const rowH = 34 + armNames.length * 24;
 	const width = 880;
 	const topPad = 86;
 	const bottomPad = 36;
 	const height = Math.max(220, topPad + keys.length * rowH + bottomPad);
-	const left = 116;
-	const barW = 510;
+	const left = 136;
+	const barW = 490;
 	const gridBottom = height - bottomPad;
 	const colors: Record<string, string> = {
 		single: "#64748b",
 		taken: "#f472b6",
+		"taken-chaotic": "#fb7185",
+		"taken-supportive": "#34d399",
 	};
 
 	const gridLines = [0, 25, 50, 75, 100]
@@ -43,15 +55,15 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		})
 		.join("\n  ");
 
-	const legend = [
-		{ name: "single", x: 700 },
-		{ name: "taken", x: 780 },
-	]
-		.map(
-			(item) =>
-				`<rect x="${item.x}" y="22" width="10" height="10" rx="2" fill="${colors[item.name]}" />` +
-				`<text x="${item.x + 15}" y="31" fill="#cbd5e1" font-family="ui-sans-serif,sans-serif" font-size="11">${item.name}</text>`,
-		)
+	const legendStart = 856 - armNames.length * 110;
+	const legend = armNames
+		.map((name, idx) => {
+			const x = legendStart + idx * 110;
+			return (
+				`<rect x="${x}" y="22" width="10" height="10" rx="2" fill="${colors[name] ?? "#38bdf8"}" />` +
+				`<text x="${x + 15}" y="31" fill="#cbd5e1" font-family="ui-sans-serif,sans-serif" font-size="11">${name}</text>`
+			);
+		})
 		.join("\n  ");
 
 	const rows: string[] = [];
@@ -60,8 +72,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		rows.push(
 			`<text x="24" y="${y0 + 16}" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${escapeXml(key)}</text>`,
 		);
-		const armOrder = ["single", "taken"] as const;
-		armOrder.forEach((armName, ai) => {
+		armNames.forEach((armName, ai) => {
 			const arm = groups.get(key)?.find((a) => a.arm === armName);
 			if (!arm) return;
 			const y = y0 + 28 + ai * 24;
@@ -77,7 +88,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 				`<rect x="${left}" y="${y}" width="${barW}" height="16" rx="4" fill="#162032" />`,
 			);
 			rows.push(
-				`<rect x="${left}" y="${y}" width="${w.toFixed(1)}" height="16" rx="4" fill="${colors[armName]}" />`,
+				`<rect x="${left}" y="${y}" width="${w.toFixed(1)}" height="16" rx="4" fill="${colors[armName] ?? "#38bdf8"}" />`,
 			);
 			rows.push(
 				`<text x="${left + barW + 14}" y="${y + 12}" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">${arm.passRatePct.toFixed(1)}% (${arm.passCount}/${arm.trials}) · ${deltaLabel}</text>`,
@@ -86,9 +97,9 @@ function renderPassRateSvg(summary: EvalSummary): string {
 	});
 
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <title>Engineering Pass Rate: Single vs. Taken</title>
+  <title>Engineering Pass Rate</title>
   <rect width="${width}" height="${height}" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
-  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate: Single vs. Taken</text>
+  <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate</text>
   <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">${escapeXml(summary.runId)} · ${summary.totalTrials} paired trials</text>
   ${legend}
   ${gridLines}
@@ -125,7 +136,7 @@ function renderPartnerSvg(summary: EvalSummary): string {
 			const badgeColor =
 				r.paretoLabel === "Pareto-Optimal" ? "#fda4af" : "#94a3b8";
 			return [
-				`<text x="24" y="${y + 18}" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${escapeXml(`${r.harness}/${r.model}`)}</text>`,
+				`<text x="24" y="${y + 18}" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">${escapeXml(`${r.harness}/${r.model} (${r.arm})`)}</text>`,
 				`<text x="24" y="${y + 36}" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="11">Eng ${r.engineeringPassPct.toFixed(1)}% · Imm ${r.immersionRatePct.toFixed(0)}% · Resp ${r.responsivenessRatePct.toFixed(1)}%</text>`,
 				`<rect x="${left}" y="${y + 8}" width="${barW}" height="20" rx="5" fill="#162032" />`,
 				`<rect x="${left}" y="${y + 8}" width="${w.toFixed(1)}" height="20" rx="5" fill="${fill}" />`,
@@ -250,14 +261,30 @@ export function writeEvalReport(
 
 	md.push("## AI Partner Leaderboard");
 	md.push(
-		"| Harness / Model | Partner Score | Eng Pass | Immersion | Naturalness | Responsiveness | Deliveries/Trial | Invites/Trial | Survival (Stay / Got Dumped / Dumped Partner) | Pareto |",
+		"| Harness / Model | Arm | Partner Score | Eng Pass | Immersion | Naturalness | Responsiveness | Deliveries/Trial | Invites/Trial | Survival (Stay / Got Dumped / Dumped Partner) | Pareto |",
 	);
-	md.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+	md.push(
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+	);
 	for (const r of summary.leaderboard) {
 		md.push(
-			`| ${r.harness}/${r.model} | **${r.partnerScore}** | ${r.engineeringPassPct}% | ${r.immersionRatePct}% | ${r.naturalnessRatePct}% | ${r.responsivenessRatePct}% | ${r.deliveriesPerTrial} | ${r.invitesPerTrial} | ${r.stayedTogether} / ${r.gotDumped} / ${r.dumpedPartner} | ${r.paretoLabel} |`,
+			`| ${r.harness}/${r.model} | ${r.arm} | **${r.partnerScore}** | ${r.engineeringPassPct}% | ${r.immersionRatePct}% | ${r.naturalnessRatePct}% | ${r.responsivenessRatePct}% | ${r.deliveriesPerTrial} | ${r.invitesPerTrial} | ${r.stayedTogether} / ${r.gotDumped} / ${r.dumpedPartner} | ${r.paretoLabel} |`,
 		);
 	}
 	md.push("");
+
+	if (summary.diagnostics.length > 0) {
+		md.push("## Failure & Effect Classification");
+		md.push(
+			"| Harness / Model | Arm | Task | Repeat | Classification | Detail |",
+		);
+		md.push("| --- | --- | --- | --- | --- | --- |");
+		for (const d of summary.diagnostics) {
+			md.push(
+				`| ${d.harness}/${d.model} | ${d.arm} | ${d.taskId} | #${d.repeat} | ${d.tag} | ${d.detail} |`,
+			);
+		}
+		md.push("");
+	}
 	writeFileSync(join(outDir, "report.md"), md.join("\n"));
 }

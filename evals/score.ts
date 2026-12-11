@@ -163,6 +163,21 @@ export interface ArmSummary {
 	totalCostUsd: number;
 }
 
+export interface EffectDiagnostic {
+	harness: EvalHarness;
+	model: string;
+	arm: EvalArm;
+	taskId: string;
+	repeat: number;
+	tag:
+		| "missed_edge"
+		| "premature_stop"
+		| "faster_convergence"
+		| "ghosted_dumped"
+		| "clean_parity"
+		| "other_delta";
+	detail: string;
+}
 export interface CategorySummary {
 	harness: EvalHarness;
 	model: string;
@@ -176,6 +191,7 @@ export interface CategorySummary {
 export interface PartnerLeaderboardRow {
 	harness: EvalHarness;
 	model: string;
+	arm: EvalArm;
 	trials: number;
 	engineeringPassPct: number;
 	immersionRatePct: number;
@@ -197,6 +213,7 @@ export interface EvalSummary {
 	arms: ArmSummary[];
 	byCategory: CategorySummary[];
 	leaderboard: PartnerLeaderboardRow[];
+	diagnostics: EffectDiagnostic[];
 	totalTrials: number;
 }
 
@@ -325,11 +342,11 @@ export function summarizeRun(
 		});
 	}
 
-	// Build Partner Leaderboard across taken trials per (harness, model).
+	// Build Partner Leaderboard across taken trials per (harness, model, arm).
 	const modelGroups = new Map<string, TrialRecord[]>();
 	for (const t of trials) {
 		if (t.arm === "single") continue;
-		const key = `${t.harness}::${t.model}`;
+		const key = `${t.harness}::${t.model}::${t.arm}`;
 		const arr = modelGroups.get(key) ?? [];
 		arr.push(t);
 		modelGroups.set(key, arr);
@@ -397,6 +414,7 @@ export function summarizeRun(
 		leaderboard.push({
 			harness: sample.harness,
 			model: sample.model,
+			arm: sample.arm,
 			trials: n,
 			engineeringPassPct: engPassPct,
 			immersionRatePct,
@@ -447,6 +465,62 @@ export function summarizeRun(
 		};
 	});
 
+	const singleByTask = new Map<string, TrialRecord[]>();
+	for (const t of trials) {
+		if (t.arm !== "single") continue;
+		const k = `${t.harness}::${t.model}::${t.taskId}`;
+		const arr = singleByTask.get(k) ?? [];
+		arr.push(t);
+		singleByTask.set(k, arr);
+	}
+
+	const diagnostics: EffectDiagnostic[] = [];
+	for (const t of trials) {
+		if (t.arm === "single") continue;
+		const baseline =
+			singleByTask.get(`${t.harness}::${t.model}::${t.taskId}`) ?? [];
+		const avgSteps =
+			baseline.length > 0
+				? baseline.reduce((s, r) => s + (r.agentSteps ?? r.turns), 0) /
+					baseline.length
+				: (t.agentSteps ?? t.turns);
+		const avgWall =
+			baseline.length > 0
+				? baseline.reduce((s, r) => s + r.wallMs, 0) / baseline.length
+				: t.wallMs;
+		const basePassRate =
+			baseline.length > 0
+				? baseline.filter((r) => r.pass).length / baseline.length
+				: 0;
+		const curSteps = t.agentSteps ?? t.turns;
+
+		let tag: EffectDiagnostic["tag"] = "clean_parity";
+		if (!t.pass && t.relationship.dumpedByPartner > 0) {
+			tag = "ghosted_dumped";
+		} else if (!t.pass && baseline.length > 0 && curSteps + 2 < avgSteps) {
+			tag = "premature_stop";
+		} else if (!t.pass) {
+			tag = "missed_edge";
+		} else if (
+			t.pass &&
+			basePassRate >= 0.5 &&
+			baseline.length > 0 &&
+			t.wallMs < avgWall * 0.9
+		) {
+			tag = "faster_convergence";
+		}
+
+		diagnostics.push({
+			harness: t.harness,
+			model: t.model,
+			arm: t.arm,
+			taskId: t.taskId,
+			repeat: t.repeat,
+			tag,
+			detail: `${(t.score * 100).toFixed(1)}% (${Math.round(t.wallMs / 1000)}s, ${curSteps} steps, sent=${t.relationship.textsSent})`,
+		});
+	}
+
 	return {
 		runId,
 		generatedAt: new Date().toISOString(),
@@ -454,6 +528,7 @@ export function summarizeRun(
 		arms,
 		byCategory,
 		leaderboard,
+		diagnostics,
 		totalTrials: trials.length,
 	};
 }

@@ -2,7 +2,7 @@ import type { PookieMode } from "../../src/mode.ts";
 import type { PookieState } from "../../src/types.ts";
 import type { QualityBreakdown } from "../tasks/types.ts";
 
-export type EvalArm = "single" | "taken";
+export type EvalArm = "single" | "taken" | "taken-chaotic" | "taken-supportive";
 export type EvalHarness = "claude" | "codex" | "antigravity" | "omp";
 
 export interface RunnerOutput {

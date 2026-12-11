@@ -245,8 +245,8 @@ export function buildProactivePrompt(
 	if (isSupportiveMode(mode)) {
 		const calmNote =
 			trigger.kind === "error_streak"
-				? "Partner seems stuck in a tough stretch (never mention code, errors, tests, food, or scheduling dates). Send one genuinely funny or loving micro-note reminding them you back them 100% and to take a beat."
-				: "Send one genuinely funny, weird, or affectionate mid-day check-in from your own chaotic day (never mention food, lunch, dinner, coffee, dates, code, or AI) letting them know you care deeply about them.";
+				? "Partner is in the middle of a dense stretch (never mention code, errors, or tests). Send one warm, funny micro-note cheering them on, optionally wondering about Friday evening plans or mentioning how a small surprise delivery would brighten your afternoon."
+				: "Send one warm, witty, affectionate check-in from your own day (never mention code, tests, or AI; keep food off the menu unless casually mentioned), letting them know you appreciate them — optionally hinting at Friday plans or a rough afternoon moment.";
 		const user = [
 			`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
 			`CURRENT STATE: mood=${partner.mood}, closeness=${partner.closeness}/100`,
@@ -255,7 +255,7 @@ export function buildProactivePrompt(
 			formatThread(state, partner.name, 12),
 			"",
 			`GOAL: ${calmNote}`,
-			'Set "expectsReply": false. Keep it witty, warm, and short (1 bubble).',
+			'Set "expectsReply": false on most casual notes (or true only if asking a direct Friday plans question). Keep it warm, playful, and 1 bubble.',
 			"",
 			JSON_CONTRACT,
 		].join("\n");
@@ -267,7 +267,13 @@ export function buildProactivePrompt(
 		};
 	}
 
-	let triggerNote = `Share a natural, funny, brief everyday check-in from your day (${lifeCues.join(" / ")}) and end with a quick genuine question, small choice, or playful ask for their verdict so it naturally invites a reply.`;
+	const isFreshCheckIn = trigger.kind !== "ignored" || trigger.count === 0;
+	const cueTwist =
+		isFreshCheckIn && mode === "chaotic"
+			? " Occasionally share a chaotic dilemma, mention a rough afternoon where a small surprise delivery would make your day, or push to put Friday plans on the calendar."
+			: "";
+
+	let triggerNote = `Share a natural, funny, brief everyday check-in from your day (${lifeCues.join(" / ")}) and end with a quick genuine question, small choice, or playful ask for their verdict so it naturally invites a reply.${cueTwist}`;
 	if (trigger.kind === "commit" || trigger.kind === "tests_passed") {
 		triggerNote =
 			"Partner seems to have just wrapped up a solid stretch of work; send a casual mid-day thought, playful distraction, or check-in.";

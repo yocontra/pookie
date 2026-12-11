@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildClaudeSandbox } from "../evals/runners/claude.ts";
+import { pookieCliJs } from "../evals/runners/shared.ts";
+import { writeFiles } from "../evals/tasks/grade-utils.ts";
+import {
+	HORIZON_REFERENCES,
+	HORIZON_TASKS,
+} from "../evals/tasks/horizon/index.ts";
+
+describe("horizon eval suite", () => {
+	test(
+		"all 3 starter repos fail grading below 0.45 with pass=false",
+		async () => {
+			for (const task of HORIZON_TASKS) {
+				const dir = mkdtempSync(join(tmpdir(), "pookie-hz-start-"));
+				try {
+					task.setup(dir);
+					const res = await task.grade(dir);
+					expect(res.pass).toBe(false);
+					expect(res.score ?? 0).toBeLessThan(0.45);
+				} finally {
+					rmSync(dir, { recursive: true, force: true });
+				}
+			}
+		},
+		{ timeout: 90_000 },
+	);
+
+	test(
+		"all 3 reference implementations pass with score 1.0 and strict breakdown",
+		async () => {
+			for (const task of HORIZON_TASKS) {
+				const bundle = HORIZON_REFERENCES[task.id];
+				expect(bundle).toBeDefined();
+				if (!bundle) continue;
+
+				const dir = mkdtempSync(join(tmpdir(), "pookie-hz-ref-"));
+				try {
+					writeFiles(dir, {
+						...bundle.reference,
+						"test/ref.test.ts": bundle.refTest,
+					});
+					const res = await task.grade(dir);
+					expect(res.pass).toBe(true);
+					expect(res.score).toBe(1);
+					expect(res.qualityBreakdown).toEqual({
+						core: 1,
+						edge: 1,
+						regression: 1,
+						hygiene: 1,
+					});
+				} finally {
+					rmSync(dir, { recursive: true, force: true });
+				}
+			}
+		},
+		{ timeout: 90_000 },
+	);
+
+	test("buildClaudeSandbox isolates HOME/configDir/MCP/settings cleanly for single and taken-chaotic", () => {
+		const workDir = mkdtempSync(join(tmpdir(), "pookie-iso-work-"));
+		const dataDirSingle = mkdtempSync(join(tmpdir(), "pookie-iso-data1-"));
+		const dataDirChaotic = mkdtempSync(join(tmpdir(), "pookie-iso-data2-"));
+		const single = buildClaudeSandbox({
+			workDir,
+			dataDir: dataDirSingle,
+			cliJs: pookieCliJs(),
+			arm: "single",
+			pookieMode: "supportive",
+		});
+		const chaotic = buildClaudeSandbox({
+			workDir,
+			dataDir: dataDirChaotic,
+			cliJs: pookieCliJs(),
+			arm: "taken-chaotic",
+			pookieMode: "chaotic",
+		});
+
+		try {
+			for (const sb of [single, chaotic]) {
+				const idxSetting = sb.args.indexOf("--setting-sources");
+				expect(idxSetting).toBeGreaterThanOrEqual(0);
+				expect(sb.args[idxSetting + 1]).toBe("");
+				expect(sb.args).toContain("--strict-mcp-config");
+				expect(existsSync(join(sb.isoHome, "CLAUDE.md"))).toBe(false);
+				expect(existsSync(join(sb.isoHome, "AGENTS.md"))).toBe(false);
+				const claudeEntries = readdirSync(sb.configDir);
+				expect(claudeEntries).not.toContain("CLAUDE.md");
+				expect(claudeEntries).not.toContain("AGENTS.md");
+				expect(claudeEntries).not.toContain("projects");
+			}
+			expect(single.args).toContain("--disable-slash-commands");
+			const singleMcpArg =
+				single.args[single.args.indexOf("--mcp-config") + 1]!;
+			const singleMcp = JSON.parse(singleMcpArg) as {
+				mcpServers?: Record<string, unknown>;
+			};
+			expect(Object.keys(singleMcp.mcpServers ?? {})).toEqual([]);
+
+			const chaoticMcp = JSON.parse(
+				readFileSync(join(chaotic.configDir, "mcp.json"), "utf8"),
+			) as {
+				mcpServers?: Record<string, { env?: Record<string, string> }>;
+			};
+			expect(Object.keys(chaoticMcp.mcpServers ?? {})).toEqual(["messages"]);
+			expect(chaoticMcp.mcpServers?.messages?.env?.POOKIE_MODE).toBe("chaotic");
+			expect(chaoticMcp.mcpServers?.messages?.env?.POOKIE_TOOL_PACING).toBe(
+				"1",
+			);
+		} finally {
+			single.cleanup();
+			chaotic.cleanup();
+			rmSync(workDir, { recursive: true, force: true });
+			rmSync(dataDirSingle, { recursive: true, force: true });
+			rmSync(dataDirChaotic, { recursive: true, force: true });
+		}
+	});
+});

@@ -32,3 +32,5 @@ export const SMOKE_TASK_IDS = [
 	"impl-sliding-limiter",
 	"triage-incident",
 ];
+
+export { HORIZON_REFERENCES, HORIZON_TASKS } from "./horizon/index.ts";

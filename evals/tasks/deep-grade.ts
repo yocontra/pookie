@@ -266,6 +266,7 @@ export async function gradeDeepTask(
 		edgeChecksBody: string;
 		starterTestRel: string;
 		starterFiles: Record<string, string>;
+		strictPass?: boolean;
 	},
 ): Promise<GradeResult> {
 	const core = runStructuredChecks(workDir, {
@@ -299,7 +300,13 @@ export async function gradeDeepTask(
 			0.1 * hygieneFrac
 		).toFixed(4),
 	);
-	const pass = coreFrac === 1 && score >= 0.85 && hygiene.tscOk;
+	const pass = opts.strictPass
+		? coreFrac === 1 &&
+			edgeFrac === 1 &&
+			hygiene.tscOk &&
+			hygiene.noUnsafeAny &&
+			hygiene.starterOk
+		: coreFrac === 1 && score >= 0.85 && hygiene.tscOk;
 
 	const parts = [
 		`core=${core.passed}/${core.total}`,

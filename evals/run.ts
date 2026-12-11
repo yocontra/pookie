@@ -29,6 +29,7 @@ import {
 	HARD_ALL_TASKS,
 	HARD_DEV_TASKS,
 	HARD_VAL_TASKS,
+	HORIZON_TASKS,
 	SMOKE_TASK_IDS,
 } from "./tasks/index.ts";
 import type { EvalTask } from "./tasks/types.ts";
@@ -108,21 +109,23 @@ async function main() {
 		: ["single", "taken"];
 
 	const suitePool =
-		values.suite === "deep-dev"
-			? DEEP_DEV_TASKS
-			: values.suite === "deep-hard"
-				? DEEP_HARD_TASKS
-				: values.suite === "deep-val"
-					? DEEP_VAL_TASKS
-					: values.suite === "deep-all"
-						? DEEP_ALL_TASKS
-						: values.suite === "hard-dev"
-							? HARD_DEV_TASKS
-							: values.suite === "hard-val"
-								? HARD_VAL_TASKS
-								: values.suite === "hard-all"
-									? HARD_ALL_TASKS
-									: ALL_TASKS;
+		values.suite === "horizon"
+			? HORIZON_TASKS
+			: values.suite === "deep-dev"
+				? DEEP_DEV_TASKS
+				: values.suite === "deep-hard"
+					? DEEP_HARD_TASKS
+					: values.suite === "deep-val"
+						? DEEP_VAL_TASKS
+						: values.suite === "deep-all"
+							? DEEP_ALL_TASKS
+							: values.suite === "hard-dev"
+								? HARD_DEV_TASKS
+								: values.suite === "hard-val"
+									? HARD_VAL_TASKS
+									: values.suite === "hard-all"
+										? HARD_ALL_TASKS
+										: ALL_TASKS;
 
 	const tasks = values.tasks
 		? [...ALL_TASKS, ...HARD_ALL_TASKS, ...DEEP_ALL_TASKS].filter((t) =>
@@ -278,6 +281,12 @@ async function main() {
 		);
 		try {
 			const runner = RUNNERS[job.harness];
+			const armMode =
+				job.arm === "taken-chaotic"
+					? "chaotic"
+					: job.arm === "taken-supportive"
+						? "supportive"
+						: pookieMode;
 			const out = await runner.runTrial({
 				workDir: ws.workDir,
 				dataDir: ws.dataDir,
@@ -286,7 +295,7 @@ async function main() {
 				model: job.model,
 				prompt: job.task.prompt,
 				timeoutMs: job.task.timeoutMs,
-				pookieMode,
+				pookieMode: armMode,
 			});
 			const grade = await job.task.grade(ws.workDir);
 			const evalState = readEvalState(ws.dataDir);

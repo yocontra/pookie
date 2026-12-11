@@ -1,5 +1,5 @@
 import { generateSideB } from "./llm.ts";
-import { getPookieMode, isSupportiveMode } from "./mode.ts";
+import { getPookieMode, isSupportiveMode, type PookieMode } from "./mode.ts";
 import { dataDir } from "./paths.ts";
 import {
 	type AgentAction,
@@ -283,6 +283,7 @@ export async function generateBackgroundMessage(opts?: {
 	mode?: "auto" | "reply";
 	dir?: string;
 	now?: Date;
+	pookieMode?: PookieMode;
 }): Promise<boolean> {
 	const dir = opts?.dir ?? dataDir();
 	const now = opts?.now ?? new Date();
@@ -367,7 +368,7 @@ export async function generateBackgroundMessage(opts?: {
 	}
 
 	if (!state.current) return false;
-	const mode = getPookieMode();
+	const mode = opts?.pookieMode ?? getPookieMode();
 	const supportive = isSupportiveMode(mode);
 	const partner = state.current;
 	const expectedId = partner.id;
