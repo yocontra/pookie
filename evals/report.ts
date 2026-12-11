@@ -89,7 +89,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
   <title>Engineering Pass Rate: Single vs. Taken</title>
   <rect width="${width}" height="${height}" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
   <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate: Single vs. Taken</text>
-  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">${escapeXml(summary.runId)} · ${summary.totalTrials} deterministic trials · 12 coding, review, and planning tasks</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">${escapeXml(summary.runId)} · ${summary.totalTrials} paired trials</text>
   ${legend}
   ${gridLines}
   ${rows.join("\n  ")}

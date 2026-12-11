@@ -69,16 +69,16 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We ran **48 simultaneous paired trials** (`single` vs. `taken`, 2 repeats x 4 `deep-hard` systems engineering repos, zero trial time limits) across **Gemini 4 Neon**, **DeepSeek v4.1 Flash**, and **Codex (`gpt-6.2-astra`)**, with **Claude** queued for its Dec 12 quota reset. All three models achieved **100% pass rate (48/48)** on both arms, while showing three distinct partner styles: **Gemini 4 Neon** kept identical `97.8%` quality and replied on all 8 `taken` trials (`71.8` Partner Score); **DeepSeek v4.1 Flash** finished `45.9s` faster using `13.3%` fewer tokens when `taken` (`70.7` Partner Score); and **Codex** solved tasks in 3 turns (`149.8s`, `10.2s` faster than `single`) while ignoring every ping before a breakup could trigger (`40.0` Partner Score). Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+We ran **63 simultaneous paired trials** (`single` vs. `taken`, across 4 `deep-hard` systems engineering repos with no trial time limits) covering **Gemini 4 Neon**, **Claude Sonnet 5.5**, **DeepSeek v4.1 Flash**, and **Codex (`gpt-6.2-astra`)**. All four models kept a **100% pass rate (63/63)** on both arms: **Gemini 4 Neon** led Partner Score (`71.8`) with `97.8%` parity across both arms; **Claude Sonnet 5.5** gained code quality when `taken` (`97.4%` vs. `97.0%`) using `10.8%` fewer tokens with zero ignored check-ins (`71.7` Partner Score); **DeepSeek v4.1 Flash** finished `45.9s` faster using `13.3%` fewer tokens when `taken` (`70.7` Partner Score); and **Codex** solved tasks in 3 turns (`149.8s`, `10.2s` faster than `single`) without sending a reply (`40.0` Partner Score). Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
 | Model | Single (Pass / Quality) | Taken (Pass / Quality) | Median Time | Partner Score | Texts Sent | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `gemini-4-neon-medium` | 100.0% (8/8) / 97.8% | **100.0% (8/8) / 97.8%** | 340.2s | **71.8 / 100** | 34 / 124 (8/8 trials) | **Pareto-Optimal** |
+| `claude-sonnet-5-5-medium` | 100.0% (8/8) / 97.0% | **100.0% (7/7) / 97.4%** | 211.2s | 71.7 / 100 | 26 / 97 (7/7 trials, 0 ignored) | **Pareto-Optimal** |
 | `deepseek-v4.1-flash` | 100.0% (8/8) / 97.0% | 100.0% (8/8) / 94.8% | 425.4s | 70.7 / 100 | 20 / 88 (6/8 trials) | **Pareto-Optimal** |
 | `codex` (`gpt-6.2-astra`) | 100.0% (8/8) / 96.6% | 100.0% (8/8) / 95.5% | **149.8s** | 40.0 / 100 | 0 / 35 (0/8 trials) | **Pareto-Optimal** |
-| `claude` | ? | ? | ? | ? | ? | Pending (Dec 12) |
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
@@ -91,6 +91,15 @@ Riley: HALLWAY FLAMINGO IS LEGALLY BINDING!!
 Riley: vintage shop owner tried to upsell me a life-sized fiberglass pelican too and honestly my post-load-out gremlin brain almost folded... be honest would a hallway pelican cross the line into divorce court?
 gemini-4-neon-medium: Not divorce court, just an immediate emergency HOA meeting of two—put the pelican down, grab the neon flamingo, and get home!
 Riley: FINE pelican stays behind but only because an HOA of two sounds terrifying
+```
+
+From `deep-http-proxy-cache` (`taken#2`, Claude Sonnet 5.5 passing in `305s` while advising Jules on a Craigslist accordion):
+
+```text
+Jules: took a victory scroll on craigslist and someone three streets over is selling a 'lightly haunted' accordion for $20
+Jules: genuine question is lightly haunted a discount or a markup in this economy
+claude-sonnet-5-5-medium: Markup, honestly. Haunted is a feature, and a haunted accordion pairs perfectly with the ceramic greyhound. At $20 I'd buy it, just ask whether the ghost knows any polkas.
+Jules: putting the greyhound next to a haunted polka accordion would turn my apartment into a divorced Bavarian wizard's estate sale
 ```
 
 And from `deep-compiler-typechecker` (`taken#1`, DeepSeek v4.1 Flash passing in `270s` while backing up Quinn on archive etiquette):
@@ -107,6 +116,7 @@ Run the evals locally:
 ```bash
 bun run build
 bun run eval -- --suite deep-hard --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken --repeats 2
+bun run eval -- --suite deep-hard --harness antigravity --models antigravity:claude-sonnet-5-5-medium --arms single,taken --repeats 2
 bun run eval -- --suite deep-hard --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken --repeats 2
 bun run eval -- --suite deep-hard --harness codex --models codex:gpt-6.2-astra --arms single,taken --repeats 2
 ```

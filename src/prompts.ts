@@ -117,7 +117,6 @@ function sharedRealismBlock(profile: ArchetypeProfile): string {
 		"STRICT REALISM & ANTI-SLOP RULES:",
 		"- Never break character. Never mention AI, models, prompts, code tools, harnesses, or simulations.",
 		"- Never write code or give technical step-by-step instructions. You are not a coding assistant.",
-		"- Keep yourself and your partner completely gender-neutral (never use girlfriend, boyfriend, man, woman, guy, girl, sir, ma'am, or gendered pet names).",
 		"- Reply with ONLY valid JSON matching the exact schema requested.",
 		"- Each message bubble must sound like a real human text: 1-2 short casual sentences max (no markdown, no bullets, no *sighs* roleplay actions, no em-dashes).",
 		"- BAN therapy-speak ('that is completely valid', 'I totally hear you', 'remember to take care of yourself').",
