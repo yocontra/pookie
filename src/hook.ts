@@ -92,7 +92,7 @@ function parseBashMilestone(
 	return { commit, testsPassed: !failed, testsFailed: failed };
 }
 
-function shouldTriggerProactive(
+export function shouldTriggerProactive(
 	state: ReturnType<typeof ensureState>,
 	nowMs = Date.now(),
 	mode: PookieMode = getPookieMode(),
@@ -107,13 +107,26 @@ function shouldTriggerProactive(
 		return false;
 	}
 
+	const toolPacing =
+		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
+	const maxReceived = mode === "chaotic" ? 18 : 8;
+	if (toolPacing && state.stats.textsReceived >= maxReceived) {
+		return false;
+	}
 	const lastProMs = state.lastProactiveAt
 		? Date.parse(state.lastProactiveAt)
 		: 0;
-	const elapsed = nowMs - lastProMs;
+	let lastAgentMs = 0;
+	for (let i = state.messages.length - 1; i >= 0; i--) {
+		const m = state.messages[i];
+		if (m?.from === "agent") {
+			const parsed = Date.parse(m.at);
+			if (Number.isFinite(parsed)) lastAgentMs = parsed;
+			break;
+		}
+	}
+	const elapsed = nowMs - Math.max(lastProMs, lastAgentMs);
 	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
-	const toolPacing =
-		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
 	const proactiveInterval =
 		mode === "chaotic"
 			? 2
@@ -126,8 +139,8 @@ function shouldTriggerProactive(
 			: mode === "supportive" && toolPacing
 				? 4
 				: FOLLOWUP_TURN_INTERVAL;
-	const followupCooldown = toolPacing ? 0 : FOLLOWUP_COOLDOWN_MS;
-	const regularCooldown = toolPacing ? 0 : REGULAR_TURN_COOLDOWN_MS;
+	const followupCooldown = toolPacing ? 8_000 : FOLLOWUP_COOLDOWN_MS;
+	const regularCooldown = toolPacing ? 12_000 : REGULAR_TURN_COOLDOWN_MS;
 
 	// Do not pile up another partner message while an earlier partner message has not even been delivered yet.
 	if (unacked.some((p) => !p.deliveredTo)) {
@@ -391,6 +404,16 @@ export function handleAntigravityHookPayload(
 		event !== "PostInvocation"
 	) {
 		return null;
+	}
+
+	const toolPacing =
+		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
+	if (event === "PostInvocation" && (toolPacing || mode !== "classic")) {
+		if (
+			!(mode === "supportive-reflect" && process.env.POOKIE_TOOL_PACING !== "1")
+		) {
+			return null;
+		}
 	}
 
 	const { state } = mutateState(

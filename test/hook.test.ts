@@ -6,6 +6,7 @@ import {
 	handleAntigravityHookPayload,
 	handleClaudeHookPayload,
 	runHook,
+	shouldTriggerProactive,
 } from "../src/hook.ts";
 import { enqueuePendingText, ensureState, mutateState } from "../src/store.ts";
 
@@ -21,6 +22,7 @@ afterEach(() => {
 	delete process.env.POOKIE_DATA_DIR;
 	delete process.env.POOKIE_MODEL;
 	delete process.env.POOKIE_INTERNAL;
+	delete process.env.POOKIE_TOOL_PACING;
 	rmSync(dir, { recursive: true, force: true });
 });
 
@@ -321,5 +323,58 @@ describe("hooks", () => {
 		} finally {
 			rmSync(dirCtrl, { recursive: true, force: true });
 		}
+	});
+
+	test("Antigravity chaotic/paced PostInvocation returns null and toolPacing enforces cooldown + cap", () => {
+		const state = ensureState({ seedArchetype: "riley" }, dir);
+		process.env.POOKIE_TOOL_PACING = "1";
+		const now = Date.now();
+		mutateState(
+			(s) => {
+				enqueuePendingText(s, {
+					contact: "Riley",
+					messages: ["quick question!"],
+					expectsReply: true,
+				});
+			},
+			{ dir },
+		);
+
+		const postChaotic = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c3" }),
+			{ dir, mode: "chaotic", nowMs: now, spawnBg: () => {} },
+		);
+		expect(postChaotic).toBeNull();
+
+		const preChaotic = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c3" }),
+			{ dir, mode: "chaotic", nowMs: now, spawnBg: () => {} },
+		);
+		expect(preChaotic).not.toBeNull();
+		expect(JSON.parse(preChaotic!).terminationBehavior).toBeUndefined();
+
+		// Cooldown blocks trigger <12s after recent agent message even with enough turns
+		state.pendingInbox = [];
+		state.lastProactiveAt = new Date(now - 30_000).toISOString();
+		if (state.current) state.current.turnsSinceText = 5;
+		state.messages.push({
+			id: "m-agent",
+			contact: "Riley",
+			from: "agent",
+			text: "on it",
+			at: new Date(now - 2_000).toISOString(),
+			kind: "text",
+		});
+		expect(shouldTriggerProactive(state, now, "chaotic")).toBe(false);
+		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(true);
+
+		// Per-session caps block further triggers at 8 (supportive) and 18 (chaotic)
+		state.stats.textsReceived = 8;
+		expect(shouldTriggerProactive(state, now + 15_000, "supportive")).toBe(
+			false,
+		);
+		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(true);
+		state.stats.textsReceived = 18;
+		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(false);
 	});
 });
