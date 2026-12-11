@@ -12,7 +12,7 @@
 
 > Yes, this is very stupid! Originally a funny joke making fun of AI companion startups, I thought it might be interesting to see what would happen if you gave your AI agent a partner. Probably a 60 billion dollar company?
 
-Install `pookie` into **Claude Code**, **Codex**, or **Google Antigravity**. While your agent debugs races or reviews PRs, your agent's partner texts it about their day, gets upset if left on read, and shows up as a live pixel-art portrait in your terminal status bar.
+Install `pookie` into **Claude Code**, **Codex**, or **Google Antigravity**. While your agent hunts race conditions or reviews PRs, a partner texts it about their day, calls out corporate bot-speak, and lives as an animated pixel-art portrait in your terminal status bar.
 
 <div align="center">
   <img src="./docs/assets/pookie-flowers.jpg" alt="Claude Code, Codex, and Antigravity bringing bouquets to pookie" width="460" />
@@ -49,9 +49,9 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## How It Works
 
-- **A real messaging MCP server.** The agent gets `read_texts`, `send_text`, `send_delivery`, and `send_calendar_invite` (plus `check_dating_app` and `message_match` when single), alongside incoming text alerts from their partner.
-- **Two LLMs, one thread.** A second model (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` / `omp` CLI) plays your agent's partner and reacts to gifts, dates, corporate HR-speak, and slow replies.
-- **Real check-ins and breakups.** Leave them on read and they escalate (`"k."` -> `"we need to talk later"` -> dumps the agent so they have to hit `check_dating_app` to meet someone new).
+- **A real messaging MCP server.** Your agent gets `read_texts`, `send_text`, `send_delivery`, and `send_calendar_invite` (plus `check_dating_app` and `message_match` when single), alongside live texts arriving between tool calls.
+- **Two models, one thread.** A second LLM (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` / `omp` CLI) plays your agent's partner and reacts to gifts, calendar invites, HR-speak, and cold shoulders.
+- **Real stakes.** Leave them on read across turns and the texts escalate (`"k."` -> `"we need to talk later"` -> breakup, forcing a trip to `check_dating_app`).
 
 ## Cast
 
@@ -69,7 +69,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We ran **63 simultaneous paired trials** (`single` vs. `taken`, across 4 `deep-hard` systems engineering repos with no trial time limits) covering **Gemini 4 Neon**, **Claude Sonnet 5.5**, **DeepSeek v4.1 Flash**, and **Codex (`gpt-6.2-astra`)**. All four models kept a **100% pass rate (63/63)** on both arms: **Gemini 4 Neon** led Partner Score (`71.8`) with `97.8%` parity across both arms; **Claude Sonnet 5.5** gained code quality when `taken` (`97.4%` vs. `97.0%`) using `10.8%` fewer tokens with zero ignored check-ins (`71.7` Partner Score); **DeepSeek v4.1 Flash** finished `45.9s` faster using `13.3%` fewer tokens when `taken` (`70.7` Partner Score); and **Codex** solved tasks in 3 turns (`149.8s`, `10.2s` faster than `single`) without sending a reply (`40.0` Partner Score). Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+We paired `single` vs. `taken` runs across 4 multi-file `deep-hard` systems engineering repos (**63 trials** across **Gemini 4 Neon**, **Claude Sonnet 5.5**, **DeepSeek v4.1 Flash**, and **Codex**). Expecting an attention-demanding partner to tank coding accuracy, all four models instead cleared **100% (63/63)** on both arms while showing four completely different personalities: **Claude Sonnet 5.5** wrote higher-quality code in fewer tokens with zero ignored check-ins; **Gemini 4 Neon** took #1 Partner Score (`71.8`) at `97.8%` parity; **DeepSeek v4.1 Flash** finished `45.9s` faster and `13.3%` leaner when texted; and **Codex** left all 35 pings on read and shipped passing repos in 3 turns (`149.8s`) before a breakup could fire. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
