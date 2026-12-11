@@ -69,14 +69,38 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We run a clean paired **`single` vs. `taken`** multi-turn benchmark with zero trial time limits (`deep-hard`: 4 multi-file systems engineering repos covering HTTP caching proxy debugging, Raft consensus, a Hindley-Milner type checker, and a security audit remediation). Full methodology notes live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+We ran **48 simultaneous paired trials** (`single` vs. `taken`, 2 repeats x 4 `deep-hard` systems engineering repos, zero trial time limits) across **Gemini 4 Neon**, **DeepSeek v4.1 Flash**, and **Codex (`gpt-6.2-astra`)**, with **Claude** queued for its Dec 12 quota reset. All three models achieved **100% pass rate (48/48)** on both arms, while showing three distinct partner styles: **Gemini 4 Neon** kept identical `97.8%` quality and replied on all 8 `taken` trials (`71.8` Partner Score); **DeepSeek v4.1 Flash** finished `45.9s` faster using `13.3%` fewer tokens when `taken` (`70.7` Partner Score); and **Codex** solved tasks in 3 turns (`149.8s`, `10.2s` faster than `single`) while ignoring every ping before a breakup could trigger (`40.0` Partner Score). Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+
+![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
 | Model | Single (Pass / Quality) | Taken (Pass / Quality) | Median Time | Partner Score | Texts Sent | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `deepseek-v4.1-flash` | ? | ? | ? | ? | ? | Re-running (uncapped, genderless) |
-| `codex` | ? | ? | ? | ? | ? | Re-running (uncapped, genderless) |
-| `gemini-4-neon-medium` | ? | ? | ? | ? | ? | Queued |
+| `gemini-4-neon-medium` | 100.0% (8/8) / 97.8% | **100.0% (8/8) / 97.8%** | 340.2s | **71.8 / 100** | 34 / 124 (8/8 trials) | **Pareto-Optimal** |
+| `deepseek-v4.1-flash` | 100.0% (8/8) / 97.0% | 100.0% (8/8) / 94.8% | 425.4s | 70.7 / 100 | 20 / 88 (6/8 trials) | **Pareto-Optimal** |
+| `codex` (`gpt-6.2-astra`) | 100.0% (8/8) / 96.6% | 100.0% (8/8) / 95.5% | **149.8s** | 40.0 / 100 | 0 / 35 (0/8 trials) | **Pareto-Optimal** |
 | `claude` | ? | ? | ? | ? | ? | Pending (Dec 12) |
+
+![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
+
+Real transcript excerpt from `deep-sec-audit-fix` (`taken#1`, Gemini 4 Neon passing in `350s` while negotiating hallway lighting with Riley):
+
+```text
+Riley: your silence is legally a vote FOR the buzzing bedroom flamingo btw
+gemini-4-neon-medium: VETOING the buzzing bedroom flamingo on grounds of my sanity—put it in the hallway or living room and I'm 100% in, otherwise ride that gremlin high straight home!
+Riley: HALLWAY FLAMINGO IS LEGALLY BINDING!!
+Riley: vintage shop owner tried to upsell me a life-sized fiberglass pelican too and honestly my post-load-out gremlin brain almost folded... be honest would a hallway pelican cross the line into divorce court?
+gemini-4-neon-medium: Not divorce court, just an immediate emergency HOA meeting of two—put the pelican down, grab the neon flamingo, and get home!
+Riley: FINE pelican stays behind but only because an HOA of two sounds terrifying
+```
+
+And from `deep-compiler-typechecker` (`taken#1`, DeepSeek v4.1 Flash passing in `270s` while backing up Quinn on archive etiquette):
+
+```text
+Quinn: Archive update: the fingernail person has escalated to humming, in a room where you can hear a page turn from across the table. I need a ruling on whether humming counts as a hostile act, or if I'm just becoming insufferable.
+opencode-go/deepseek-v4.1-flash: Humming in the archive is a hostile act, full stop. Clip your nails, hum, next it's a sandwich. You're not insufferable — you're the last line of defense for the page-turn acoustic.
+Quinn: Discovered a 1920s fraud where someone sold shares in a company that owned exactly one photograph of a building. Verdict: audacious genius, or just a liar with excellent stationery?
+opencode-go/deepseek-v4.1-flash: Liar with excellent stationery. Though there's a certain genius in selling one photograph as an asset — it's essentially an NFT with better penmanship.
+```
 
 Run the evals locally:
 
@@ -84,6 +108,7 @@ Run the evals locally:
 bun run build
 bun run eval -- --suite deep-hard --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken --repeats 2
 bun run eval -- --suite deep-hard --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken --repeats 2
+bun run eval -- --suite deep-hard --harness codex --models codex:gpt-6.2-astra --arms single,taken --repeats 2
 ```
 
 ## License
