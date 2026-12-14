@@ -13,7 +13,6 @@ import {
 	MEDIUM_REACTIVE_SHEET_STARTER_FILES,
 } from "./medium-reactive-sheet.ts";
 import {
-	horizonShortWindowDslTask,
 	SHORT_WINDOW_REF_TEST,
 	SHORT_WINDOW_REFERENCE_FILES,
 	SHORT_WINDOW_STARTER_FILES,
@@ -24,7 +23,6 @@ export { horizonMediumReactiveSheetTask } from "./medium-reactive-sheet.ts";
 export { horizonShortWindowDslTask } from "./short-window-dsl.ts";
 
 export const HORIZON_TASKS: EvalTask[] = [
-	horizonShortWindowDslTask,
 	horizonMediumReactiveSheetTask,
 	horizonLargeMiniDbTask,
 ];

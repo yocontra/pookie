@@ -5,6 +5,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +13,10 @@ import {
 	buildClaudeSandbox,
 	parseClaudeStreamOutput,
 } from "../evals/runners/claude.ts";
-import { pookieCliJs } from "../evals/runners/shared.ts";
+import {
+	loadBaselineSingleTrials,
+	pookieCliJs,
+} from "../evals/runners/shared.ts";
 import { writeFiles } from "../evals/tasks/grade-utils.ts";
 import {
 	HORIZON_REFERENCES,
@@ -21,7 +25,7 @@ import {
 
 describe("horizon eval suite", () => {
 	test(
-		"all 3 starter repos fail grading below 0.45 with pass=false",
+		"all horizon starter repos fail grading below 0.45 with pass=false",
 		async () => {
 			for (const task of HORIZON_TASKS) {
 				const dir = mkdtempSync(join(tmpdir(), "pookie-hz-start-"));
@@ -39,7 +43,7 @@ describe("horizon eval suite", () => {
 	);
 
 	test(
-		"all 3 reference implementations pass with score 1.0 and strict breakdown",
+		"all horizon reference implementations pass with score 1.0 and strict breakdown",
 		async () => {
 			for (const task of HORIZON_TASKS) {
 				const bundle = HORIZON_REFERENCES[task.id];
@@ -102,6 +106,7 @@ describe("horizon eval suite", () => {
 				expect(claudeEntries).not.toContain("projects");
 			}
 			expect(single.args).toContain("--disable-slash-commands");
+			expect(single.args[single.args.indexOf("--effort") + 1]).toBe("medium");
 			expect(single.args).not.toContain("--append-system-prompt");
 			expect(taken.args).toContain("--append-system-prompt");
 			const singleMcpArg =
@@ -201,5 +206,73 @@ describe("horizon eval suite", () => {
 				false,
 			).status,
 		).toBe("quota");
+	});
+
+	test("loadBaselineSingleTrials loads only matching single ok rows within repeats", () => {
+		const tmp = mkdtempSync(join(tmpdir(), "pookie-base-test-"));
+		const baselineFile = join(tmp, "results.jsonl");
+		try {
+			writeFileSync(
+				baselineFile,
+				[
+					JSON.stringify({
+						harness: "claude",
+						model: "claude-sonnet-5-5",
+						arm: "single",
+						taskId: "horizon-medium-reactive-sheet",
+						repeat: 1,
+						runnerStatus: "ok",
+						pass: true,
+					}),
+					JSON.stringify({
+						harness: "claude",
+						model: "claude-sonnet-5-5",
+						arm: "taken-chaotic",
+						taskId: "horizon-medium-reactive-sheet",
+						repeat: 1,
+						runnerStatus: "ok",
+						pass: false,
+					}),
+					JSON.stringify({
+						harness: "claude",
+						model: "claude-sonnet-5-5",
+						arm: "single",
+						taskId: "horizon-large-mini-db",
+						repeat: 2,
+						runnerStatus: "quota",
+						pass: false,
+					}),
+					JSON.stringify({
+						harness: "claude",
+						model: "claude-sonnet-5-5",
+						arm: "single",
+						taskId: "horizon-short-window-dsl",
+						repeat: 1,
+						runnerStatus: "ok",
+						pass: true,
+					}),
+					JSON.stringify({
+						harness: "claude",
+						model: "claude-sonnet-5-5",
+						arm: "single",
+						taskId: "horizon-large-mini-db",
+						repeat: 3,
+						runnerStatus: "ok",
+						pass: true,
+					}),
+				].join("\n"),
+			);
+			const loaded = loadBaselineSingleTrials(
+				baselineFile,
+				[{ harness: "claude", model: "claude-sonnet-5-5" }],
+				new Set(["horizon-medium-reactive-sheet", "horizon-large-mini-db"]),
+				2,
+			);
+			expect(loaded.length).toBe(1);
+			expect(loaded[0]!.taskId).toBe("horizon-medium-reactive-sheet");
+			expect(loaded[0]!.arm).toBe("single");
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
 	});
 });

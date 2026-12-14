@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import {
 	readState,
 } from "../../src/store.ts";
 import type { ArchetypeId, PookieState } from "../../src/types.ts";
-import type { EvalArm } from "./types.ts";
+import type { EvalArm, EvalHarness, TrialRecord } from "./types.ts";
 
 export function pookieRepoRoot(): string {
 	return resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -82,6 +82,30 @@ export async function seedLivePartnerOpening(
 		pookieMode: "supportive",
 		requireLive: process.env.POOKIE_MODEL?.trim() !== "offline",
 	});
+}
+
+export function loadBaselineSingleTrials(
+	baselineFile: string,
+	targets: ReadonlyArray<{ harness: EvalHarness; model: string }>,
+	taskIds: ReadonlySet<string>,
+	repeats: number,
+): TrialRecord[] {
+	if (!existsSync(baselineFile)) return [];
+	const targetKeys = new Set(targets.map((t) => `${t.harness}::${t.model}`));
+	const deduped = new Map<string, TrialRecord>();
+	for (const line of readFileSync(baselineFile, "utf8").split("\n")) {
+		if (!line.trim()) continue;
+		try {
+			const rec = JSON.parse(line) as TrialRecord;
+			if (rec.arm !== "single" || rec.runnerStatus !== "ok") continue;
+			if (!targetKeys.has(`${rec.harness}::${rec.model}`)) continue;
+			if (!taskIds.has(rec.taskId)) continue;
+			if (rec.repeat < 1 || rec.repeat > repeats) continue;
+			const key = `${rec.harness}::${rec.model}::${rec.arm}::${rec.taskId}::${rec.repeat}`;
+			deduped.set(key, rec);
+		} catch {}
+	}
+	return [...deduped.values()];
 }
 
 export function readEvalState(dataDir: string): PookieState | null {

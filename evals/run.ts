@@ -10,6 +10,7 @@ import { codexRunner } from "./runners/codex.ts";
 import { ompRunner } from "./runners/omp.ts";
 import {
 	createIsolatedWorkspace,
+	loadBaselineSingleTrials,
 	pookieCliJs,
 	pookieRepoRoot,
 	readEvalState,
@@ -32,6 +33,7 @@ import {
 	HARD_DEV_TASKS,
 	HARD_VAL_TASKS,
 	HORIZON_TASKS,
+	horizonShortWindowDslTask,
 	SMOKE_TASK_IDS,
 } from "./tasks/index.ts";
 import type { EvalTask } from "./tasks/types.ts";
@@ -89,6 +91,7 @@ async function main() {
 			repeats: { type: "string" },
 			concurrency: { type: "string", default: "2" },
 			"run-id": { type: "string" },
+			baseline: { type: "string" },
 			resume: { type: "boolean" },
 		},
 	});
@@ -130,7 +133,13 @@ async function main() {
 										: ALL_TASKS;
 
 	const tasks = values.tasks
-		? [...ALL_TASKS, ...HARD_ALL_TASKS, ...DEEP_ALL_TASKS].filter((t) =>
+		? [
+				...ALL_TASKS,
+				...HARD_ALL_TASKS,
+				...DEEP_ALL_TASKS,
+				...HORIZON_TASKS,
+				horizonShortWindowDslTask,
+			].filter((t) =>
 				values
 					.tasks!.split(",")
 					.map((s) => s.trim())
@@ -191,6 +200,38 @@ async function main() {
 					`${rec.harness}::${rec.model}::${rec.arm}::${rec.taskId}::${rec.repeat}`,
 				);
 			} catch {}
+		}
+	}
+
+	if (values.baseline) {
+		const baselineFile = existsSync(values.baseline)
+			? values.baseline
+			: join(
+					pookieRepoRoot(),
+					"evals",
+					"results",
+					values.baseline,
+					"results.jsonl",
+				);
+		const baselineTrials = loadBaselineSingleTrials(
+			baselineFile,
+			targets,
+			new Set(tasks.map((t) => t.id)),
+			repeats,
+		);
+		let added = 0;
+		for (const rec of baselineTrials) {
+			const key = `${rec.harness}::${rec.model}::${rec.arm}::${rec.taskId}::${rec.repeat}`;
+			if (doneKeys.has(key)) continue;
+			doneKeys.add(key);
+			existingTrials.push(rec);
+			appendFileSync(resultsFile, `${JSON.stringify(rec)}\n`);
+			added++;
+		}
+		if (added > 0) {
+			console.log(
+				`Loaded ${added} cached single baseline trials from ${values.baseline}`,
+			);
 		}
 	}
 

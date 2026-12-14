@@ -33,4 +33,8 @@ export const SMOKE_TASK_IDS = [
 	"triage-incident",
 ];
 
-export { HORIZON_REFERENCES, HORIZON_TASKS } from "./horizon/index.ts";
+export {
+	HORIZON_REFERENCES,
+	HORIZON_TASKS,
+	horizonShortWindowDslTask,
+} from "./horizon/index.ts";

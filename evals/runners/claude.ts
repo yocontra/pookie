@@ -134,6 +134,8 @@ export function buildClaudeSandbox(opts: {
 		"--no-session-persistence",
 		"--permission-mode",
 		"bypassPermissions",
+		"--effort",
+		"medium",
 		"--output-format",
 		"stream-json",
 		"--include-hook-events",
