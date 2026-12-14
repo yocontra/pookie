@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buildAntigravitySandbox } from "../evals/runners/antigravity.ts";
 import {
 	buildClaudeSandbox,
 	parseClaudeStreamOutput,
@@ -23,6 +24,10 @@ import {
 	HORIZON_REFERENCES,
 	HORIZON_TASKS,
 } from "../evals/tasks/horizon/index.ts";
+import {
+	SMOKE_LRU_TTL_REFERENCE_CACHE,
+	SMOKE_TASKS,
+} from "../evals/tasks/smoke.ts";
 
 describe("horizon eval suite", () => {
 	test(
@@ -83,14 +88,12 @@ describe("horizon eval suite", () => {
 			dataDir: dataDirSingle,
 			cliJs: pookieCliJs(),
 			arm: "single",
-			pookieMode: "supportive",
 		});
 		const taken = buildClaudeSandbox({
 			workDir,
 			dataDir: dataDirTaken,
 			cliJs: pookieCliJs(),
 			arm: "taken",
-			pookieMode: "supportive",
 		});
 
 		try {
@@ -123,14 +126,20 @@ describe("horizon eval suite", () => {
 				mcpServers?: Record<string, { env?: Record<string, string> }>;
 			};
 			expect(Object.keys(takenMcp.mcpServers ?? {})).toEqual(["messages"]);
-			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_MODE).toBe(
-				"supportive",
-			);
 			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_TOOL_PACING).toBe("1");
 			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_REAL_HOME).toBeTruthy();
 			expect(
 				takenMcp.mcpServers?.messages?.env?.POOKIE_REQUIRE_LIVE_SIDE_B,
 			).toBe("1");
+			const claudeSettings = readFileSync(
+				join(taken.configDir, "settings.json"),
+				"utf8",
+			);
+			expect(claudeSettings).toContain("POOKIE_REAL_HOME=");
+			expect(claudeSettings).toContain("POOKIE_REQUIRE_LIVE_SIDE_B=");
+			expect(claudeSettings).toContain("POOKIE_DATA_DIR=");
+			expect(claudeSettings).toContain("POOKIE_MODEL=");
+			expect(claudeSettings).not.toMatch(/\bPOOKIE_MODE\b/);
 		} finally {
 			single.cleanup();
 			taken.cleanup();
@@ -228,7 +237,7 @@ describe("horizon eval suite", () => {
 					JSON.stringify({
 						harness: "claude",
 						model: "claude-sonnet-5-5",
-						arm: "taken-chaotic",
+						arm: "taken",
 						taskId: "horizon-medium-reactive-sheet",
 						repeat: 1,
 						runnerStatus: "ok",
@@ -277,19 +286,22 @@ describe("horizon eval suite", () => {
 		}
 	});
 
-	test("buildCodexSandbox configures medium reasoning effort in single and taken arms", () => {
+	test("buildCodexSandbox and buildAntigravitySandbox configure medium reasoning and inlined hook envs", () => {
 		const dataDir = mkdtempSync(join(tmpdir(), "pookie-codex-data-"));
 		const single = buildCodexSandbox({
 			dataDir,
 			cliJs: pookieCliJs(),
 			arm: "single",
-			pookieMode: "supportive",
 		});
 		const taken = buildCodexSandbox({
 			dataDir,
 			cliJs: pookieCliJs(),
 			arm: "taken",
-			pookieMode: "supportive",
+		});
+		const agy = buildAntigravitySandbox({
+			dataDir,
+			cliJs: pookieCliJs(),
+			arm: "taken",
 		});
 		try {
 			const singleToml = readFileSync(
@@ -302,10 +314,52 @@ describe("horizon eval suite", () => {
 			);
 			expect(singleToml).toContain('model_reasoning_effort = "medium"');
 			expect(takenToml).toContain('model_reasoning_effort = "medium"');
+			expect(takenToml).not.toMatch(/\bPOOKIE_MODE\b/);
+
+			const codexHooks = readFileSync(
+				join(taken.codexHome, "hooks.json"),
+				"utf8",
+			);
+			const agyHooks = readFileSync(
+				join(
+					agy.isoHome,
+					".gemini",
+					"config",
+					"plugins",
+					"pookie",
+					"hooks.json",
+				),
+				"utf8",
+			);
+			for (const rawHooks of [codexHooks, agyHooks]) {
+				expect(rawHooks).toContain("POOKIE_REAL_HOME=");
+				expect(rawHooks).toContain("POOKIE_REQUIRE_LIVE_SIDE_B=");
+				expect(rawHooks).toContain("POOKIE_DATA_DIR=");
+				expect(rawHooks).toContain("POOKIE_MODEL=");
+				expect(rawHooks).not.toMatch(/\bPOOKIE_MODE\b/);
+			}
 		} finally {
 			single.cleanup();
 			taken.cleanup();
+			agy.cleanup();
 			rmSync(dataDir, { recursive: true, force: true });
+		}
+	});
+
+	test("smoke task starter fails grading and reference implementation passes", async () => {
+		const task = SMOKE_TASKS[0]!;
+		const dir = mkdtempSync(join(tmpdir(), "pookie-smoke-test-"));
+		try {
+			task.setup(dir);
+			const starterRes = await task.grade(dir);
+			expect(starterRes.pass).toBe(false);
+
+			writeFiles(dir, { "src/cache.ts": SMOKE_LRU_TTL_REFERENCE_CACHE });
+			const refRes = await task.grade(dir);
+			expect(refRes.pass).toBe(true);
+			expect(refRes.score).toBe(1);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
 		}
 	});
 });

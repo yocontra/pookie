@@ -60,6 +60,7 @@ describe("eval score summarizeRun", () => {
 					...makeTrial({}).relationship,
 					textsSent: 0,
 					textsIgnored: 2,
+					sideBFallbackCount: 1,
 					messages: [
 						{
 							id: "m1",
@@ -89,6 +90,7 @@ describe("eval score summarizeRun", () => {
 		const summary = summarizeRun("r1", trials, []);
 		expect(summary.arms).toHaveLength(1);
 		expect(summary.arms[0]?.totalCheckIns).toBe(3);
+		expect(summary.arms[0]?.totalFallbacks).toBe(1);
 		expect(summary.arms[0]?.avgIgnoredCount).toBe(1.5);
 		expect(summary.leaderboard[0]?.naturalnessRatePct).toBe(0);
 		expect(summary.byCategory).toHaveLength(2);

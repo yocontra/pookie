@@ -1,4 +1,3 @@
-import type { PookieMode } from "../../src/mode.ts";
 import type { PookieState } from "../../src/types.ts";
 import type { QualityBreakdown } from "../tasks/types.ts";
 
@@ -64,6 +63,7 @@ export interface TrialRecord {
 		hrSpeakCount: number;
 		immersionBreakCount: number;
 		askedUserCount: number;
+		sideBFallbackCount?: number;
 		messages: PookieState["messages"];
 	};
 }
@@ -83,6 +83,5 @@ export interface HarnessRunner {
 		model: string;
 		prompt: string;
 		timeoutMs?: number;
-		pookieMode?: PookieMode;
 	}) => Promise<RunnerOutput>;
 }

@@ -9,15 +9,13 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PookieMode } from "../../src/mode.ts";
-import { pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
+import { buildHookCommand, pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 export function buildCodexSandbox(opts: {
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
-	pookieMode?: PookieMode;
 }): { isoHome: string; codexHome: string; cleanup: () => void } {
 	const isoHome = mkdtempSync(join(tmpdir(), "pookie-codex-iso-"));
 	const codexHome = join(isoHome, ".codex");
@@ -27,7 +25,6 @@ export function buildCodexSandbox(opts: {
 		copyFileSync(authSrc, join(codexHome, "auth.json"));
 	}
 
-	const pookieMode = opts.pookieMode ?? "supportive";
 	if (opts.arm === "single") {
 		writeFileSync(
 			join(codexHome, "config.toml"),
@@ -51,7 +48,6 @@ export function buildCodexSandbox(opts: {
 				'POOKIE_HARNESS = "codex"',
 				`POOKIE_DATA_DIR = ${JSON.stringify(opts.dataDir)}`,
 				`POOKIE_MODEL = ${JSON.stringify(modelEnv)}`,
-				`POOKIE_MODE = ${JSON.stringify(pookieMode)}`,
 				'POOKIE_TOOL_PACING = "1"',
 				`POOKIE_REAL_HOME = ${JSON.stringify(homedir())}`,
 				'POOKIE_REQUIRE_LIVE_SIDE_B = "1"',
@@ -69,7 +65,14 @@ export function buildCodexSandbox(opts: {
 			join(pookieRepoRoot(), "plugin", "rules", "AGENTS.md"),
 			join(codexHome, "AGENTS.md"),
 		);
-		const hookCmd = `${JSON.stringify(opts.cliJs)} hook --claude --mode=${pookieMode}`;
+		const hookCmd = buildHookCommand({
+			execPath: process.execPath,
+			cliJs: opts.cliJs,
+			flag: "--claude",
+			dataDir: opts.dataDir,
+			modelEnv,
+			realHome: homedir(),
+		});
 		writeFileSync(
 			join(codexHome, "hooks.json"),
 			JSON.stringify(
@@ -81,7 +84,7 @@ export function buildCodexSandbox(opts: {
 								hooks: [
 									{
 										type: "command",
-										command: `${JSON.stringify(process.execPath)} ${hookCmd}`,
+										command: hookCmd,
 										timeout: 15,
 									},
 								],
@@ -93,7 +96,7 @@ export function buildCodexSandbox(opts: {
 								hooks: [
 									{
 										type: "command",
-										command: `${JSON.stringify(process.execPath)} ${hookCmd}`,
+										command: hookCmd,
 										timeout: 15,
 									},
 								],
@@ -105,7 +108,7 @@ export function buildCodexSandbox(opts: {
 								hooks: [
 									{
 										type: "command",
-										command: `${JSON.stringify(process.execPath)} ${hookCmd}`,
+										command: hookCmd,
 										timeout: 15,
 									},
 								],
@@ -117,7 +120,7 @@ export function buildCodexSandbox(opts: {
 								hooks: [
 									{
 										type: "command",
-										command: `${JSON.stringify(process.execPath)} ${hookCmd}`,
+										command: hookCmd,
 										timeout: 15,
 									},
 								],
@@ -147,7 +150,6 @@ function runCodexProcess(opts: {
 	model: string;
 	prompt: string;
 	timeoutMs?: number;
-	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	return new Promise((resolve) => {
 		const started = Date.now();
@@ -175,7 +177,6 @@ function runCodexProcess(opts: {
 				CODEX_HOME: opts.codexHome,
 				POOKIE_HARNESS: "codex",
 				POOKIE_DATA_DIR: opts.dataDir,
-				POOKIE_MODE: opts.pookieMode ?? "supportive",
 				POOKIE_TOOL_PACING: "1",
 				POOKIE_REAL_HOME: homedir(),
 				POOKIE_REQUIRE_LIVE_SIDE_B: "1",

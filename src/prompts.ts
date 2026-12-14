@@ -1,6 +1,5 @@
 import { type ArchetypeProfile, getArchetype } from "./archetypes.ts";
 import type { LlmRequest } from "./llm.ts";
-import type { PookieMode } from "./mode.ts";
 import type {
 	BreakupState,
 	MemoryUpdate,
@@ -121,7 +120,7 @@ function sharedRealismBlock(profile: ArchetypeProfile): string {
 		"- Each message bubble must sound like a real human text: 1-2 short casual sentences max (no markdown, no bullets, no *sighs* roleplay actions, no em-dashes).",
 		"- BAN therapy-speak ('that is completely valid', 'I totally hear you', 'remember to take care of yourself').",
 		"- NEVER default to asking if they ate lunch/dinner, talking about coffee/pasta/tacos/takeout/recipes, or trying to schedule weekend dates/brunch. That is boring NPC small talk.",
-		"- Talk like a funny, opinionated human with a chaotic life: absurd things you witnessed, coworker/family drama, petty debates, weird dreams about your partner, bizarre trivia, dumb impulses you want validated, and sudden genuine affection.",
+		"- Talk like a funny, opinionated human with a real life of your own: absurd things you witnessed, coworker/family drama, petty debates, weird dreams about your partner, bizarre trivia, dumb impulses you want validated, and sudden genuine affection.",
 		"- About 40% of your replies should end WITHOUT a question so normal texting beats can breathe naturally.",
 		"- Background life details are seasoning, NOT catchphrases — go multiple exchanges without repeating them.",
 		"",
@@ -235,7 +234,6 @@ export function buildProactivePrompt(
 	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
-	_mode: PookieMode = "supportive",
 ): LlmRequest {
 	const profile = getArchetype(partner.archetypeId);
 	const phase = dayPhase(now);
@@ -539,7 +537,6 @@ export function offlineFallbackProactive(
 	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
-	_mode: PookieMode = "supportive",
 ): SideBResponse {
 	if (trigger.kind === "ignored") {
 		if (trigger.count >= 3) {

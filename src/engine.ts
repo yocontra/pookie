@@ -1,5 +1,4 @@
 import { generateSideB } from "./llm.ts";
-import { getPookieMode, type PookieMode } from "./mode.ts";
 import { dataDir } from "./paths.ts";
 import {
 	type AgentAction,
@@ -283,7 +282,6 @@ export async function generateBackgroundMessage(opts?: {
 	mode?: "auto" | "reply";
 	dir?: string;
 	now?: Date;
-	pookieMode?: PookieMode;
 	requireLive?: boolean;
 }): Promise<boolean> {
 	const dir = opts?.dir ?? dataDir();
@@ -369,7 +367,6 @@ export async function generateBackgroundMessage(opts?: {
 	}
 
 	if (!state.current) return false;
-	const mode = opts?.pookieMode ?? getPookieMode();
 	const requireLive =
 		opts?.requireLive ??
 		(process.env.POOKIE_REQUIRE_LIVE_SIDE_B === "1" &&
@@ -398,7 +395,7 @@ export async function generateBackgroundMessage(opts?: {
 					? { kind: "commit" }
 					: { kind: "midday" };
 
-	const req = buildProactivePrompt(state, partnerForPrompt, trigger, now, mode);
+	const req = buildProactivePrompt(state, partnerForPrompt, trigger, now);
 	const raw = await generateSideB(req);
 	const parsed = raw
 		? parseSideBResponse(raw.text, partnerForPrompt.mood)
@@ -414,8 +411,7 @@ export async function generateBackgroundMessage(opts?: {
 		if (requireLive) return false;
 	}
 	const resp =
-		parsed ??
-		offlineFallbackProactive(state, partnerForPrompt, trigger, now, mode);
+		parsed ?? offlineFallbackProactive(state, partnerForPrompt, trigger, now);
 
 	const { result } = mutateState(
 		(fresh) => {

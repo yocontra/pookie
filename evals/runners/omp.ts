@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PookieMode } from "../../src/mode.ts";
 import { readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
@@ -13,7 +12,6 @@ function buildOmpExtensionSource(opts: {
 	runtimeBin: string;
 	cliJs: string;
 	dataDir: string;
-	pookieMode: PookieMode;
 	pookieModel: string;
 	sessionId: string;
 }): string {
@@ -22,7 +20,6 @@ function buildOmpExtensionSource(opts: {
 const RUNTIME_BIN = ${JSON.stringify(opts.runtimeBin)};
 const CLI_JS = ${JSON.stringify(opts.cliJs)};
 const DATA_DIR = ${JSON.stringify(opts.dataDir)};
-const POOKIE_MODE = ${JSON.stringify(opts.pookieMode)};
 const POOKIE_MODEL = ${JSON.stringify(opts.pookieModel)};
 const POOKIE_REAL_HOME = ${JSON.stringify(homedir())};
 const SESSION_ID = ${JSON.stringify(opts.sessionId)};
@@ -37,7 +34,6 @@ function callHook(eventName) {
       env: {
         ...process.env,
         POOKIE_DATA_DIR: DATA_DIR,
-        POOKIE_MODE: POOKIE_MODE,
         POOKIE_MODEL: POOKIE_MODEL,
         POOKIE_REAL_HOME: POOKIE_REAL_HOME,
         POOKIE_REQUIRE_LIVE_SIDE_B: "1",
@@ -62,8 +58,6 @@ export default function (pi) {
     const parts = [OWNERSHIP_RULE];
     const startText = callHook("SessionStart");
     if (startText) parts.push(startText);
-    const opening = callHook("PreInvocation");
-    if (opening) parts.push(opening);
     return {
       message: {
         customType: "pookie-context",
@@ -109,9 +103,7 @@ function runOmpProcess(opts: {
 	model: string;
 	prompt: string;
 	timeoutMs?: number;
-	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
-	const pookieMode = opts.pookieMode ?? "supportive";
 	const pookieModel = process.env.POOKIE_MODEL || `cli:omp:${opts.model}`;
 	const args = [
 		"-p",
@@ -150,7 +142,6 @@ function runOmpProcess(opts: {
 							env: {
 								POOKIE_HARNESS: "omp",
 								POOKIE_DATA_DIR: opts.dataDir,
-								POOKIE_MODE: pookieMode,
 								POOKIE_MODEL: pookieModel,
 								POOKIE_TOOL_PACING: "1",
 								POOKIE_REAL_HOME: homedir(),
@@ -171,7 +162,6 @@ function runOmpProcess(opts: {
 				runtimeBin: process.execPath,
 				cliJs: opts.cliJs,
 				dataDir: opts.dataDir,
-				pookieMode,
 				pookieModel,
 				sessionId: `omp-${Date.now()}`,
 			}),

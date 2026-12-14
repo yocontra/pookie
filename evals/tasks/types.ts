@@ -14,6 +14,12 @@ export interface GradeResult {
 	qualityBreakdown?: QualityBreakdown;
 }
 
+export interface DeepTaskReferenceBundle {
+	starter: Record<string, string>;
+	reference: Record<string, string>;
+	refTest: string;
+}
+
 export interface EvalTask {
 	id: string;
 	category: "debug" | "implement" | "review_plan";

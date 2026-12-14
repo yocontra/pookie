@@ -73,13 +73,38 @@ export function createIsolatedWorkspace(
 	};
 }
 
+function shellSingleQuote(value: string): string {
+	return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+export function buildHookCommand(opts: {
+	execPath: string;
+	cliJs: string;
+	flag: "--claude" | "--antigravity";
+	dataDir: string;
+	modelEnv: string;
+	realHome: string;
+	disableStopBg?: boolean;
+}): string {
+	const envVars = [
+		`POOKIE_DATA_DIR=${shellSingleQuote(opts.dataDir)}`,
+		`POOKIE_MODEL=${shellSingleQuote(opts.modelEnv)}`,
+		`POOKIE_REAL_HOME=${shellSingleQuote(opts.realHome)}`,
+		"POOKIE_REQUIRE_LIVE_SIDE_B='1'",
+		"POOKIE_TOOL_PACING='1'",
+	];
+	if (opts.disableStopBg) {
+		envVars.push("POOKIE_DISABLE_STOP_BG='1'");
+	}
+	return `/usr/bin/env ${envVars.join(" ")} ${shellSingleQuote(opts.execPath)} ${shellSingleQuote(opts.cliJs)} hook ${opts.flag}`;
+}
+
 export async function seedLivePartnerOpening(
 	dataDir: string,
 ): Promise<boolean> {
 	return generateBackgroundMessage({
 		mode: "auto",
 		dir: dataDir,
-		pookieMode: "supportive",
 		requireLive: process.env.POOKIE_MODEL?.trim() !== "offline",
 	});
 }

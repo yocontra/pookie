@@ -9,15 +9,13 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { PookieMode } from "../../src/mode.ts";
-import { pookieSkillsDir, readEvalState } from "./shared.ts";
+import { buildHookCommand, pookieSkillsDir, readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
-function buildAntigravitySandbox(opts: {
+export function buildAntigravitySandbox(opts: {
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
-	pookieMode?: PookieMode;
 }): { isoHome: string; authDir: string; cleanup: () => void } {
 	const realAgy =
 		process.env.POOKIE_AGY_AUTH_DIR ||
@@ -35,7 +33,6 @@ function buildAntigravitySandbox(opts: {
 	}
 
 	if (opts.arm !== "single") {
-		const pookieMode = opts.pookieMode ?? "supportive";
 		const modelEnv =
 			process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash";
 		const pluginDir = join(isoHome, ".gemini", "config", "plugins", "pookie");
@@ -44,7 +41,15 @@ function buildAntigravitySandbox(opts: {
 			join(pluginDir, "plugin.json"),
 			JSON.stringify({ name: "pookie", version: "0.1.0" }),
 		);
-		const hookCmd = `exec ${process.execPath} ${opts.cliJs} hook --antigravity --mode=${pookieMode}`;
+		const hookCmd = buildHookCommand({
+			execPath: process.execPath,
+			cliJs: opts.cliJs,
+			flag: "--antigravity",
+			dataDir: opts.dataDir,
+			modelEnv,
+			realHome: homedir(),
+			disableStopBg: true,
+		});
 		writeFileSync(
 			join(pluginDir, "hooks.json"),
 			JSON.stringify({
@@ -69,7 +74,6 @@ function buildAntigravitySandbox(opts: {
 							POOKIE_HARNESS: "antigravity",
 							POOKIE_DATA_DIR: opts.dataDir,
 							POOKIE_MODEL: modelEnv,
-							POOKIE_MODE: pookieMode,
 							POOKIE_TOOL_PACING: "1",
 							POOKIE_REAL_HOME: homedir(),
 							POOKIE_REQUIRE_LIVE_SIDE_B: "1",
@@ -113,7 +117,6 @@ function runAgyProcess(opts: {
 	model: string;
 	prompt: string;
 	timeoutMs?: number;
-	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	const tokenPath = join(
 		opts.isoHome,
@@ -171,7 +174,6 @@ function runAgyProcess(opts: {
 				POOKIE_DATA_DIR: opts.dataDir,
 				POOKIE_MODEL:
 					process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash",
-				POOKIE_MODE: opts.pookieMode ?? "supportive",
 				POOKIE_TOOL_PACING: "1",
 				POOKIE_REAL_HOME: homedir(),
 				POOKIE_REQUIRE_LIVE_SIDE_B: "1",

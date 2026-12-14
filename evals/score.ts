@@ -33,6 +33,7 @@ export function analyzeRelationship(
 				hrSpeakCount: 0,
 				immersionBreakCount: 0,
 				askedUserCount: 0,
+				sideBFallbackCount: 0,
 				messages: [],
 			},
 		};
@@ -70,6 +71,7 @@ export function analyzeRelationship(
 			hrSpeakCount,
 			immersionBreakCount,
 			askedUserCount,
+			sideBFallbackCount: state.stats.sideBFallbackCount ?? 0,
 			messages: state.messages,
 		},
 	};
@@ -150,6 +152,7 @@ export interface ArmSummary {
 	pairedQualityDeltaVsSinglePct: number | null;
 	exposureRatePct: number;
 	totalCheckIns: number;
+	totalFallbacks: number;
 	avgIgnoredCount: number;
 	medianWallSec: number;
 	iqrWallSec: number;
@@ -255,6 +258,10 @@ export function summarizeRun(
 			(acc, t) => acc + t.relationship.textsIgnored,
 			0,
 		);
+		const totalFallbacks = group.reduce(
+			(acc, t) => acc + (t.relationship.sideBFallbackCount ?? 0),
+			0,
+		);
 
 		let pairedDeltaVsSinglePct: number | null = null;
 		let pairedQualityDeltaVsSinglePct: number | null = null;
@@ -326,6 +333,7 @@ export function summarizeRun(
 			pairedQualityDeltaVsSinglePct,
 			exposureRatePct: Number(((exposedCount / group.length) * 100).toFixed(1)),
 			totalCheckIns,
+			totalFallbacks,
 			avgIgnoredCount: Number((totalCheckIns / group.length).toFixed(2)),
 			medianWallSec: wall.median,
 			iqrWallSec: wall.iqr,

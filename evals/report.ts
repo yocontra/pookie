@@ -218,10 +218,10 @@ export function writeEvalReport(
 
 	md.push("## Engineering Scorecard");
 	md.push(
-		"| Harness / Model | Arm | Pass Rate | Quality % | Delta Quality | 95% CI | Delta Pass | Exposure | Check-ins | Steps | Tools | Median Time | Median Tokens | Median Cost ($) |",
+		"| Harness / Model | Arm | Pass Rate | Quality % | Delta Quality | 95% CI | Delta Pass | Exposure | Check-ins | Fallbacks | Steps | Tools | Median Time | Median Tokens | Median Cost ($) |",
 	);
 	md.push(
-		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
 	);
 	for (const a of summary.arms) {
 		const delta =
@@ -235,7 +235,7 @@ export function writeEvalReport(
 		const expFlag =
 			a.arm !== "single" && a.exposureRatePct < 80 ? " (LOW)" : "";
 		md.push(
-			`| ${a.harness}/${a.model} | ${a.arm} | ${a.passRatePct}% (${a.passCount}/${a.trials}) | ${a.meanQualityPct}% | ${qualDelta} | [${a.passCi95[0]}%, ${a.passCi95[1]}%] | ${delta} | ${a.exposureRatePct}%${expFlag} | ${a.totalCheckIns} (avg ${a.avgIgnoredCount}) | ${a.medianAgentSteps} | ${a.medianToolCalls} | ${a.medianWallSec}s (IQR ${a.iqrWallSec}s) | ${a.medianTokens} | $${a.medianCostUsd.toFixed(4)} |`,
+			`| ${a.harness}/${a.model} | ${a.arm} | ${a.passRatePct}% (${a.passCount}/${a.trials}) | ${a.meanQualityPct}% | ${qualDelta} | [${a.passCi95[0]}%, ${a.passCi95[1]}%] | ${delta} | ${a.exposureRatePct}%${expFlag} | ${a.totalCheckIns} (avg ${a.avgIgnoredCount}) | ${a.totalFallbacks} | ${a.medianAgentSteps} | ${a.medianToolCalls} | ${a.medianWallSec}s (IQR ${a.iqrWallSec}s) | ${a.medianTokens} | $${a.medianCostUsd.toFixed(4)} |`,
 		);
 	}
 	md.push("");

@@ -250,7 +250,7 @@ describe("hooks", () => {
 		);
 		const claudeSess = handleClaudeHookPayload(
 			JSON.stringify({ hook_event_name: "SessionStart", session_id: "c-live" }),
-			{ dir, mode: "supportive", spawnBg: () => {} },
+			{ dir, spawnBg: () => {} },
 		);
 		expect(claudeSess).not.toBeNull();
 		const parsedClaude = JSON.parse(claudeSess!);
@@ -270,7 +270,7 @@ describe("hooks", () => {
 		);
 		const agySess = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "SessionStart", conversationId: "a1" }),
-			{ dir, mode: "supportive", spawnBg: () => {} },
+			{ dir, spawnBg: () => {} },
 		);
 		expect(agySess).not.toBeNull();
 		const parsedAgy = JSON.parse(agySess!) as {
@@ -299,13 +299,13 @@ describe("hooks", () => {
 
 		const postPaced = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c3" }),
-			{ dir, mode: "supportive", nowMs: now, spawnBg: () => {} },
+			{ dir, nowMs: now, spawnBg: () => {} },
 		);
 		expect(postPaced).toBeNull();
 
 		const prePaced = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c3" }),
-			{ dir, mode: "supportive", nowMs: now, spawnBg: () => {} },
+			{ dir, nowMs: now, spawnBg: () => {} },
 		);
 		expect(prePaced).not.toBeNull();
 		expect(JSON.parse(prePaced!).terminationBehavior).toBeUndefined();
@@ -322,15 +322,11 @@ describe("hooks", () => {
 			at: new Date(now - 2_000).toISOString(),
 			kind: "text",
 		});
-		expect(shouldTriggerProactive(state, now, "supportive")).toBe(false);
-		expect(shouldTriggerProactive(state, now + 15_000, "supportive")).toBe(
-			true,
-		);
+		expect(shouldTriggerProactive(state, now)).toBe(false);
+		expect(shouldTriggerProactive(state, now + 15_000)).toBe(true);
 
 		// Per-session cap blocks further triggers at 8 messages
 		state.stats.textsReceived = 8;
-		expect(shouldTriggerProactive(state, now + 15_000, "supportive")).toBe(
-			false,
-		);
+		expect(shouldTriggerProactive(state, now + 15_000)).toBe(false);
 	});
 });

@@ -10,8 +10,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PookieMode } from "../../src/mode.ts";
-import { pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
+import { buildHookCommand, pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 const QUOTA_ERROR_RE =
@@ -110,7 +109,6 @@ export function buildClaudeSandbox(opts: {
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
-	pookieMode?: PookieMode;
 }): {
 	isoHome: string;
 	configDir: string;
@@ -125,7 +123,6 @@ export function buildClaudeSandbox(opts: {
 		copyFileSync(credSrc, join(configDir, ".credentials.json"));
 	}
 
-	const pookieMode = opts.pookieMode ?? "supportive";
 	const args = [
 		"-p",
 		"--setting-sources",
@@ -146,6 +143,8 @@ export function buildClaudeSandbox(opts: {
 		args.push("--mcp-config", JSON.stringify({ mcpServers: {} }));
 		args.push("--disable-slash-commands");
 	} else {
+		const modelEnv =
+			process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash";
 		const mcpFile = join(configDir, "mcp.json");
 		writeFileSync(
 			mcpFile,
@@ -157,20 +156,24 @@ export function buildClaudeSandbox(opts: {
 						env: {
 							POOKIE_HARNESS: "claude",
 							POOKIE_DATA_DIR: opts.dataDir,
-							POOKIE_MODE: pookieMode,
 							POOKIE_TOOL_PACING: "1",
 							POOKIE_REAL_HOME: homedir(),
 							POOKIE_REQUIRE_LIVE_SIDE_B: "1",
-							POOKIE_MODEL:
-								process.env.POOKIE_MODEL ||
-								"cli:omp:opencode-go/deepseek-v4.1-flash",
+							POOKIE_MODEL: modelEnv,
 							BROWSER: "/usr/bin/false",
 						},
 					},
 				},
 			}),
 		);
-		const hookCmd = `${process.execPath} ${opts.cliJs} hook --claude --mode=${pookieMode}`;
+		const hookCmd = buildHookCommand({
+			execPath: process.execPath,
+			cliJs: opts.cliJs,
+			flag: "--claude",
+			dataDir: opts.dataDir,
+			modelEnv,
+			realHome: homedir(),
+		});
 		const settingsFile = join(configDir, "settings.json");
 		writeFileSync(
 			settingsFile,
@@ -242,7 +245,6 @@ function runClaudeProcess(opts: {
 	model: string;
 	prompt: string;
 	timeoutMs?: number;
-	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
 	return new Promise((resolve) => {
 		const started = Date.now();
@@ -256,7 +258,6 @@ function runClaudeProcess(opts: {
 					XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
 					XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
 					POOKIE_DATA_DIR: opts.dataDir,
-					POOKIE_MODE: opts.pookieMode ?? "supportive",
 					POOKIE_TOOL_PACING: "1",
 					POOKIE_REAL_HOME: homedir(),
 					POOKIE_REQUIRE_LIVE_SIDE_B: "1",

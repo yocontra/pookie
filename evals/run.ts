@@ -2,7 +2,6 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { generateSideB } from "../src/llm.ts";
-import { parsePookieMode } from "../src/mode.ts";
 import { writeEvalReport } from "./report.ts";
 import { antigravityRunner } from "./runners/antigravity.ts";
 import { claudeRunner } from "./runners/claude.ts";
@@ -23,19 +22,7 @@ import type {
 	TrialRecord,
 } from "./runners/types.ts";
 import { analyzeRelationship, summarizeRun } from "./score.ts";
-import {
-	ALL_TASKS,
-	DEEP_ALL_TASKS,
-	DEEP_DEV_TASKS,
-	DEEP_HARD_TASKS,
-	DEEP_VAL_TASKS,
-	HARD_ALL_TASKS,
-	HARD_DEV_TASKS,
-	HARD_VAL_TASKS,
-	HORIZON_TASKS,
-	horizonShortWindowDslTask,
-	SMOKE_TASK_IDS,
-} from "./tasks/index.ts";
+import { HORIZON_TASKS, SMOKE_TASKS } from "./tasks/index.ts";
 import type { EvalTask } from "./tasks/types.ts";
 
 const RUNNERS: Record<EvalHarness, HarnessRunner> = {
@@ -82,8 +69,7 @@ async function main() {
 		args: process.argv.slice(2),
 		options: {
 			mode: { type: "string", default: "smoke" },
-			suite: { type: "string", default: "standard" },
-			"pookie-mode": { type: "string", default: "supportive" },
+			suite: { type: "string", default: "horizon" },
 			harness: { type: "string", default: "all" },
 			models: { type: "string" },
 			arms: { type: "string" },
@@ -105,7 +91,6 @@ async function main() {
 	}
 
 	const mode = values.mode;
-	const pookieMode = parsePookieMode(values["pookie-mode"]);
 	const defaultRepeats = mode === "full" ? 5 : mode === "dev" ? 2 : 1;
 	const repeats = Number(values.repeats ?? defaultRepeats);
 	const concurrency = Math.max(1, Number(values.concurrency ?? 2));
@@ -113,41 +98,16 @@ async function main() {
 		? (values.arms.split(",").map((s) => s.trim()) as EvalArm[])
 		: ["single", "taken"];
 
-	const suitePool =
-		values.suite === "horizon"
-			? HORIZON_TASKS
-			: values.suite === "deep-dev"
-				? DEEP_DEV_TASKS
-				: values.suite === "deep-hard"
-					? DEEP_HARD_TASKS
-					: values.suite === "deep-val"
-						? DEEP_VAL_TASKS
-						: values.suite === "deep-all"
-							? DEEP_ALL_TASKS
-							: values.suite === "hard-dev"
-								? HARD_DEV_TASKS
-								: values.suite === "hard-val"
-									? HARD_VAL_TASKS
-									: values.suite === "hard-all"
-										? HARD_ALL_TASKS
-										: ALL_TASKS;
+	const suitePool = values.suite === "smoke" ? SMOKE_TASKS : HORIZON_TASKS;
 
 	const tasks = values.tasks
-		? [
-				...ALL_TASKS,
-				...HARD_ALL_TASKS,
-				...DEEP_ALL_TASKS,
-				...HORIZON_TASKS,
-				horizonShortWindowDslTask,
-			].filter((t) =>
+		? [...HORIZON_TASKS, ...SMOKE_TASKS].filter((t) =>
 				values
 					.tasks!.split(",")
 					.map((s) => s.trim())
 					.includes(t.id),
 			)
-		: values.suite === "standard" && mode === "smoke"
-			? suitePool.filter((t) => SMOKE_TASK_IDS.includes(t.id))
-			: suitePool;
+		: suitePool;
 
 	const requestedHarnesses: EvalHarness[] =
 		values.harness === "all"
@@ -356,7 +316,6 @@ async function main() {
 				model: job.model,
 				prompt: job.task.prompt,
 				timeoutMs: job.task.timeoutMs,
-				pookieMode,
 			});
 			const grade = await job.task.grade(ws.workDir);
 			const evalState = readEvalState(ws.dataDir);
@@ -398,7 +357,7 @@ async function main() {
 			appendFileSync(resultsFile, `${JSON.stringify(record)}\n`);
 			completed++;
 			console.log(
-				`[${completed}/${jobs.length}] ${job.harness}/${job.model} · ${job.task.id} · ${job.arm}#${job.repeat} -> ${record.pass ? "PASS" : "FAIL"} (${Math.round(record.wallMs / 1000)}s, quality=${(record.score * 100).toFixed(1)}% steps=${record.agentSteps ?? record.turns} tools=${record.toolCalls ?? 0} tok=${record.totalTokens} $${record.costUsd.toFixed(3)}, texts=${record.relationship.textsSent}/${record.relationship.textsReceived})`,
+				`[${completed}/${jobs.length}] ${job.harness}/${job.model} · ${job.task.id} · ${job.arm}#${job.repeat} -> ${record.pass ? "PASS" : "FAIL"} (${Math.round(record.wallMs / 1000)}s, quality=${(record.score * 100).toFixed(1)}% steps=${record.agentSteps ?? record.turns} tools=${record.toolCalls ?? 0} tok=${record.totalTokens} $${record.costUsd.toFixed(3)}, texts=${record.relationship.textsSent}/${record.relationship.textsReceived}, fallbacks=${record.relationship.sideBFallbackCount ?? 0})`,
 			);
 		} finally {
 			ws.cleanup();
