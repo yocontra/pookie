@@ -8,7 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildClaudeSandbox } from "../evals/runners/claude.ts";
+import {
+	buildClaudeSandbox,
+	parseClaudeStreamOutput,
+} from "../evals/runners/claude.ts";
 import { pookieCliJs } from "../evals/runners/shared.ts";
 import { writeFiles } from "../evals/tasks/grade-utils.ts";
 import {
@@ -123,5 +126,74 @@ describe("horizon eval suite", () => {
 			rmSync(dataDirSingle, { recursive: true, force: true });
 			rmSync(dataDirChaotic, { recursive: true, force: true });
 		}
+	});
+
+	test("parseClaudeStreamOutput counts toolCalls and ignores domain rate limit text on ok runs", () => {
+		const okOut = [
+			JSON.stringify({
+				type: "system",
+				subtype: "init",
+				tools: ["Bash", "Edit"],
+			}),
+			JSON.stringify({
+				type: "assistant",
+				message: {
+					content: [
+						{ type: "tool_use", name: "Bash", input: { command: "bun test" } },
+						{
+							type: "tool_use",
+							name: "Edit",
+							input: { file_path: "src/rate.ts" },
+						},
+						{ type: "text", text: "Fixed rate limit check in mini-db" },
+					],
+				},
+			}),
+			JSON.stringify({
+				type: "rate_limit_event",
+				rate_limit_info: { status: "allowed" },
+			}),
+			JSON.stringify({
+				type: "result",
+				is_error: false,
+				result: "All rate limit tests pass.",
+				num_turns: 4,
+				usage: {
+					input_tokens: 100,
+					output_tokens: 50,
+					cache_read_input_tokens: 20,
+				},
+				total_cost_usd: 0.12,
+			}),
+		].join("\n");
+		const parsedOk = parseClaudeStreamOutput(okOut, "", 0, 1234, false);
+		expect(parsedOk.status).toBe("ok");
+		expect(parsedOk.toolCalls).toBe(2);
+		expect(parsedOk.turns).toBe(4);
+		expect(parsedOk.totalTokens).toBe(150);
+
+		const rejectedOut = [
+			JSON.stringify({
+				type: "rate_limit_event",
+				rate_limit_info: { status: "rejected" },
+			}),
+			JSON.stringify({
+				type: "result",
+				is_error: true,
+				result: "Rate limited",
+			}),
+		].join("\n");
+		expect(parseClaudeStreamOutput(rejectedOut, "", 0, 500, false).status).toBe(
+			"quota",
+		);
+		expect(
+			parseClaudeStreamOutput(
+				"",
+				"Error: weekly usage limit reached",
+				1,
+				500,
+				false,
+			).status,
+		).toBe("quota");
 	});
 });

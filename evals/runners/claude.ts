@@ -13,6 +13,97 @@ import type { PookieMode } from "../../src/mode.ts";
 import { pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
+const QUOTA_ERROR_RE =
+	/weekly limit|usage limit|out of usage credits|rate limit/i;
+
+export function parseClaudeStreamOutput(
+	out: string,
+	err: string,
+	code: number | null,
+	wallMs: number,
+	timedOut: boolean,
+): RunnerOutput {
+	const events: Array<Record<string, unknown>> = [];
+	for (const line of out.split("\n")) {
+		if (!line.trim()) continue;
+		try {
+			events.push(JSON.parse(line) as Record<string, unknown>);
+		} catch {}
+	}
+	const init = events.find((e) => e.type === "system" && e.subtype === "init");
+	const loadedTools = Array.isArray(init?.tools)
+		? (init.tools as string[])
+		: [];
+	const hookCount = events.filter((e) => e.type === "hook_response").length;
+	let toolCalls = 0;
+	for (const ev of events) {
+		if (ev.type !== "assistant") continue;
+		const msg = ev.message as { content?: unknown } | undefined;
+		if (!Array.isArray(msg?.content)) continue;
+		for (const block of msg.content) {
+			if (
+				block &&
+				typeof block === "object" &&
+				(block as { type?: unknown }).type === "tool_use"
+			) {
+				toolCalls += 1;
+			}
+		}
+	}
+	const resultEv = [...events].reverse().find((e) => e.type === "result");
+	const rateLimitedEvent = events.some(
+		(e) =>
+			e.type === "rate_limit_event" &&
+			(e.rate_limit_info as { status?: string } | undefined)?.status ===
+				"rejected",
+	);
+	const errorText = `${resultEv ? String(resultEv.result ?? "") : out}\n${err}`;
+	const failedWithQuota =
+		(code !== 0 || !resultEv || resultEv.is_error === true) &&
+		QUOTA_ERROR_RE.test(errorText);
+	if (rateLimitedEvent || failedWithQuota) {
+		return {
+			status: "quota",
+			responseText: `${out}\n${err}`.slice(0, 400),
+			wallMs,
+			turns: 0,
+			agentSteps: 0,
+			toolCalls: 0,
+			inputTokens: 0,
+			outputTokens: 0,
+			cacheReadTokens: 0,
+			thinkingTokens: 0,
+			totalTokens: 0,
+			costUsd: 0,
+			loadedTools,
+			hookCount,
+			rawEvents: events,
+			errorDetail: "Claude CLI usage limit reached",
+		};
+	}
+	const usage = (resultEv?.usage ?? {}) as Record<string, number>;
+	const turns = Number(resultEv?.num_turns ?? 1);
+	return {
+		status: timedOut ? "timeout" : code === 0 ? "ok" : "error",
+		responseText: String(resultEv?.result ?? out).trim(),
+		wallMs,
+		turns,
+		agentSteps: turns,
+		toolCalls,
+		inputTokens: Number(usage.input_tokens ?? 0),
+		outputTokens: Number(usage.output_tokens ?? 0),
+		cacheReadTokens: Number(usage.cache_read_input_tokens ?? 0),
+		thinkingTokens: 0,
+		totalTokens:
+			Number(usage.input_tokens ?? 0) + Number(usage.output_tokens ?? 0),
+		costUsd: Number(resultEv?.total_cost_usd ?? 0),
+		loadedTools,
+		hookCount,
+		rawEvents: events,
+		errorDetail: code === 0 ? undefined : err.trim().slice(0, 300),
+	};
+}
+
 export function buildClaudeSandbox(opts: {
 	workDir: string;
 	dataDir: string;
@@ -185,69 +276,9 @@ function runClaudeProcess(opts: {
 		});
 		child.on("close", (code) => {
 			if (timer) clearTimeout(timer);
-			const wallMs = Date.now() - started;
-			const events: Array<Record<string, unknown>> = [];
-			for (const line of out.split("\n")) {
-				if (!line.trim()) continue;
-				try {
-					events.push(JSON.parse(line) as Record<string, unknown>);
-				} catch {}
-			}
-			const combined = `${out}\n${err}`;
-			if (
-				/weekly limit|usage limit|out of usage credits|rate limit/i.test(
-					combined,
-				)
-			) {
-				resolve({
-					status: "quota",
-					responseText: combined.slice(0, 400),
-					wallMs,
-					turns: 0,
-					agentSteps: 0,
-					toolCalls: 0,
-					inputTokens: 0,
-					outputTokens: 0,
-					cacheReadTokens: 0,
-					thinkingTokens: 0,
-					totalTokens: 0,
-					costUsd: 0,
-					loadedTools: [],
-					hookCount: 0,
-					rawEvents: events,
-					errorDetail: "Claude CLI usage limit reached",
-				});
-				return;
-			}
-			const init = events.find(
-				(e) => e.type === "system" && e.subtype === "init",
+			resolve(
+				parseClaudeStreamOutput(out, err, code, Date.now() - started, timedOut),
 			);
-			const loadedTools = Array.isArray(init?.tools)
-				? (init.tools as string[])
-				: [];
-			const hookCount = events.filter((e) => e.type === "hook_response").length;
-			const resultEv = [...events].reverse().find((e) => e.type === "result");
-			const usage = (resultEv?.usage ?? {}) as Record<string, number>;
-			const turns = Number(resultEv?.num_turns ?? 1);
-			resolve({
-				status: timedOut ? "timeout" : code === 0 ? "ok" : "error",
-				responseText: String(resultEv?.result ?? out).trim(),
-				wallMs,
-				turns,
-				agentSteps: turns,
-				toolCalls: 0,
-				inputTokens: Number(usage.input_tokens ?? 0),
-				outputTokens: Number(usage.output_tokens ?? 0),
-				cacheReadTokens: Number(usage.cache_read_input_tokens ?? 0),
-				thinkingTokens: 0,
-				totalTokens:
-					Number(usage.input_tokens ?? 0) + Number(usage.output_tokens ?? 0),
-				costUsd: Number(resultEv?.total_cost_usd ?? 0),
-				loadedTools,
-				hookCount,
-				rawEvents: events,
-				errorDetail: code === 0 ? undefined : err.trim().slice(0, 300),
-			});
 		});
 	});
 }
