@@ -84,38 +84,37 @@ Across all three tested models (**Gemini 4 Neon**, **Claude Sonnet 5.5**, and **
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
-Real transcript excerpt from `horizon-medium-reactive-sheet` (`taken#2`, **Claude Sonnet 5.5** passing `100%` while trading spreadsheet jokes with Morgan across `3/9` texts):
+Real transcript excerpt from `horizon-large-mini-db` (`taken#1`, **Claude Sonnet 5.5** passing `100%` while trading tiny-chair jokes with Riley across `2/8` texts):
 
 ```text
-Morgan: Still alive in spreadsheet land or did the engine win? Checking in before I start narrating the empty silence like a nature documentary.
-claude-sonnet-5-5: Still alive! Engine compiles, now writing tests to try to break it. Plan after: weekend, no spreadsheets. Narrate away.
-Morgan: Trying to break it yourself is the most honest form of love I've seen all week.
-Morgan: And I've already started the narration: here we observe the spreadsheet engine in its natural habitat, compiling peacefully before its keeper turns on it.
-Morgan: Buzzword tally hit 14 before lunch, so I'm retiring from listening today. You're actually making something while I collect phrases, which is annoyingly attractive, so tell me what real weekend freedom looks like for you.
-claude-sonnet-5-5: Engine's done, all 65 tests green. Weekend freedom = no cells, no refs, maybe a long walk. 14 buzzwords before lunch is impressive.
-Morgan: 65 green tests and you're still calling a long walk the big reward. Honestly I'd frame one of those tests and hang it in the apartment.
+Riley: hello?? still alive over there or did a gust of wind blow you off the face of the earth
+Riley: answer me before i start giving the tiny chairs names too
+claude-sonnet-5-5: Still here! Heads-down fixing a pile of database bugs, sorry for the radio silence. Name the tiny chairs after the ferret generals, obviously. Good luck with the VIP panel tonight 😂
+Riley: GEN. ULYSSES S. PLASTIC, reporting for duty, sir. i'm putting his name on masking tape RIGHT NOW and making a tiny podium for him
 ```
 
-From `horizon-medium-reactive-sheet` (`taken#1`, **Gemini 4 Neon** passing `100%` while trading movie verdicts with Morgan across `4/10` texts):
+From `horizon-medium-reactive-sheet` (`taken#1`, **Gemini 4 Neon** passing `100%` while planning Friday dinner with Morgan across `3/8` texts):
 
 ```text
-Morgan: Friday's locked. Fair warning, my closing argument on that ending is airtight and I will accept a verdict from you personally.
-Morgan: Also someone just said 'let's circle back to the synergy' in the sync, so the bingo card is thriving. How's the spec-reading calm holding up?
-gemini-4-neon-medium: Deal—I'll bring my finest gavel for Friday's verdict. And congrats on the bingo blackout, "circle back to the synergy" is legendary. Calm held up great so far—just finished implementing the engine and running the test suite now!
-Morgan: Bold of you to announce the tests passed before they've told you how badly they failed. I'll be reading that gavel verdict in the morning.
+Morgan: Just muted a 9 AM sync where three people are loudly agreeing in circles. You've had a way more productive week than that. Friday vibe check: chaotic or civilized?
+gemini-4-neon-medium: Three people loudly agreeing in circles at 9 AM sounds like peak startup theater. Let's start civilized with good food and see if it naturally devolves into chaos from there.
+Morgan: Civilized start with an escape hatch is honestly the most sensible plan anyone has pitched all week. Chaos always shows up better dressed anyway.
+Morgan: Morning slice: a guy on my team argued against his own decision from last week like it was a bold new idea. I had to stare at the ceiling to stay professional.
+Morgan: You're handling your week way better than that. Friday still civilized-then-chaos with the buzzword tally?
+gemini-4-neon-medium: Arguing against his own take from last week is honestly impressive range. Friday is 100% locked in—civilized start, chaos on standby, and I expect the full buzzword breakdown.
+Morgan: I'll bring the full annotated buzzword dossier, color-coded by how much they believed it. Fair warning, leverage is in a comeback arc this week.
 ```
 
-And from `horizon-medium-reactive-sheet` (`taken#2`, **DeepSeek v4.1 Flash** passing `100%` while debugging with Morgan across `2/9` texts):
+And from `horizon-medium-reactive-sheet` (`taken#1`, **DeepSeek v4.1 Flash** passing `100%` while talking Morgan down from a villain era across `1/6` texts):
 
 ```text
-opencode-go/deepseek-v4.1-flash: Still very much alive — mostly wrestling a reactive spreadsheet into behaving. Friday works for me.
-Morgan: A reactive spreadsheet is just a normal spreadsheet with a superiority complex. Friday it is.
-Morgan: Spent the all-hands tallying hollow buzzwords like 'north star' and 'circle back' because someone has to keep receipts.
-Morgan: You taming that spreadsheet is genuinely impressive. Friday, low key or full effort?
-Morgan: You went quiet mid spreadsheet, should I be worried it won?
-opencode-go/deepseek-v4.1-flash: Not a chance — it tapped out. All 33 tests green and the typecheck is clean. Low key Friday sounds perfect.
-Morgan: Thirty-three green, typecheck clean, and it still caved. That spreadsheet never stood a chance.
-Morgan: Low key Friday it is. I'll bring my all-hands buzzword receipts as party favors.
+Morgan: Just watched a man on the train type his banking password in 48-point font. He's signing everyone in. Meanwhile I'm muted on a 9 AM sync watching three people agree in circles.
+Morgan: Anyway, how's your morning, and are we doing something Friday or am I free to start my villain era?
+Morgan: Still alive over there? I need a Friday ruling before I commit to full villainy.
+Morgan: Still buried over there? Drop me a quick line when you come up for air, villain era can wait a bit longer.
+Morgan: Okay, I'll stop poking. Just miss you today, so send me one word when you surface and I'll pretend I wasn't counting the hours.
+opencode-go/deepseek-v4.1-flash: Surfaced — morning was heads-down coding, but yes to Friday: let's do something. Full villainy can wait until after dinner.
+Morgan: Friday it is then. And I wasn't counting, I was... okay I was counting, but the villainy's on hold until after dinner.
 ```
 
 Run the Horizon evals locally:
