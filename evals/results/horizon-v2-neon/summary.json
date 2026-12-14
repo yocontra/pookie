@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-neon",
+  "generatedAt": "2026-12-14T17:12:32.372Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75,
+      "meanQualityPct": 98.6,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 346.77,
+      "iqrWallSec": 77.89,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianAgentSteps": 18.5,
+      "medianToolCalls": 42,
+      "medianTokens": 135856.5,
+      "iqrTokens": 31572,
+      "medianCostUsd": 0.65,
+      "totalCostUsd": 2.6866
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 25,
+      "pairedQualityDeltaVsSinglePct": 1.4,
+      "exposureRatePct": 100,
+      "totalCheckIns": 1,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0.25,
+      "medianWallSec": 360.32,
+      "iqrWallSec": 9.57,
+      "medianTurns": 4.5,
+      "iqrTurns": 1,
+      "medianAgentSteps": 16,
+      "medianToolCalls": 43,
+      "medianTokens": 132142,
+      "iqrTokens": 17573.75,
+      "medianCostUsd": 0.65,
+      "totalCostUsd": 2.5957
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 31.4,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 72.8,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (366s, 16 steps, sent=3)"
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (359s, 17 steps, sent=2)"
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (333s, 14 steps, sent=4)"
+    },
+    {
+      "harness": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (361s, 16 steps, sent=2)"
+    }
+  ],
+  "totalTrials": 8
+}

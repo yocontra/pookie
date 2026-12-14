@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-claude",
+  "generatedAt": "2026-12-14T17:10:37.207Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 2,
+      "passRatePct": 50,
+      "meanQualityPct": 97.3,
+      "medianQualityPct": 97.3,
+      "passCi95": [
+        50,
+        50
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 278.66,
+      "iqrWallSec": 30.26,
+      "medianTurns": 13,
+      "iqrTurns": 4.25,
+      "medianAgentSteps": 13,
+      "medianToolCalls": 12,
+      "medianTokens": 44408,
+      "iqrTokens": 7501.5,
+      "medianCostUsd": 0.74,
+      "totalCostUsd": 3.1398
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 50,
+      "pairedQualityDeltaVsSinglePct": 2.7,
+      "exposureRatePct": 100,
+      "totalCheckIns": 2,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0.5,
+      "medianWallSec": 337.39,
+      "iqrWallSec": 25.43,
+      "medianTurns": 13,
+      "iqrTurns": 3.5,
+      "medianAgentSteps": 13,
+      "medianToolCalls": 12,
+      "medianTokens": 52348.5,
+      "iqrTokens": 6820.5,
+      "medianCostUsd": 0.86,
+      "totalCostUsd": 3.5491
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 2,
+      "passRatePct": 50
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 28.1,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 72,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (357s, 9 steps, sent=2)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (340s, 17 steps, sent=2)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (334s, 14 steps, sent=3)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (274s, 12 steps, sent=2)"
+    }
+  ],
+  "totalTrials": 8
+}
