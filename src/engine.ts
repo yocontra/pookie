@@ -1,5 +1,5 @@
 import { generateSideB } from "./llm.ts";
-import { getPookieMode, isSupportiveMode, type PookieMode } from "./mode.ts";
+import { getPookieMode, type PookieMode } from "./mode.ts";
 import { dataDir } from "./paths.ts";
 import {
 	type AgentAction,
@@ -284,6 +284,7 @@ export async function generateBackgroundMessage(opts?: {
 	dir?: string;
 	now?: Date;
 	pookieMode?: PookieMode;
+	requireLive?: boolean;
 }): Promise<boolean> {
 	const dir = opts?.dir ?? dataDir();
 	const now = opts?.now ?? new Date();
@@ -369,59 +370,52 @@ export async function generateBackgroundMessage(opts?: {
 
 	if (!state.current) return false;
 	const mode = opts?.pookieMode ?? getPookieMode();
-	const supportive = isSupportiveMode(mode);
+	const requireLive =
+		opts?.requireLive ??
+		(process.env.POOKIE_REQUIRE_LIVE_SIDE_B === "1" &&
+			process.env.POOKIE_MODEL?.trim() !== "offline");
 	const partner = state.current;
 	const expectedId = partner.id;
-	const hasUnansweredFromPartner =
-		!supportive &&
-		state.pendingInbox.some(
-			(p) => !p.acknowledged && p.expectsReply && p.contact === partner.name,
-		);
+	const hasUnansweredFromPartner = state.pendingInbox.some(
+		(p) => !p.acknowledged && p.expectsReply && p.contact === partner.name,
+	);
 	const nextIgnoredCount = hasUnansweredFromPartner
 		? partner.ignoredCount + 1
 		: partner.ignoredCount;
-	const projectedCloseness = hasUnansweredFromPartner
-		? clampCloseness(partner.closeness - 4)
-		: partner.closeness;
 	const partnerForPrompt: Partner = hasUnansweredFromPartner
 		? {
 				...partner,
 				ignoredCount: nextIgnoredCount,
-				closeness: projectedCloseness,
 			}
 		: partner;
 
 	const trigger: ProactiveTrigger =
-		!supportive && hasUnansweredFromPartner && nextIgnoredCount >= 1
+		hasUnansweredFromPartner && nextIgnoredCount >= 1
 			? { kind: "ignored", count: nextIgnoredCount }
-			: !supportive && partner.ignoredCount >= 2
-				? { kind: "ignored", count: partner.ignoredCount }
-				: state.stats.consecutiveTestFailures >= 3
-					? { kind: "error_streak", count: state.stats.consecutiveTestFailures }
-					: state.stats.totalCommits > 0 && state.stats.totalTurns % 2 === 0
-						? { kind: "commit" }
-						: { kind: "midday" };
+			: state.stats.consecutiveTestFailures >= 3
+				? { kind: "error_streak", count: state.stats.consecutiveTestFailures }
+				: state.stats.totalCommits > 0 && state.stats.totalTurns % 2 === 0
+					? { kind: "commit" }
+					: { kind: "midday" };
 
 	const req = buildProactivePrompt(state, partnerForPrompt, trigger, now, mode);
 	const raw = await generateSideB(req);
-	let resp =
-		(raw ? parseSideBResponse(raw.text, partnerForPrompt.mood) : null) ??
-		offlineFallbackProactive(state, partnerForPrompt, trigger, now, mode);
-	if (
-		!supportive &&
-		trigger.kind === "ignored" &&
-		(trigger.count >= 4 ||
-			(trigger.count >= 3 && partnerForPrompt.closeness <= 30)) &&
-		resp.breakupState !== "partner_dumped_you"
-	) {
-		resp = offlineFallbackProactive(
-			state,
-			partnerForPrompt,
-			trigger,
-			now,
-			mode,
+	const parsed = raw
+		? parseSideBResponse(raw.text, partnerForPrompt.mood)
+		: null;
+	if (!parsed) {
+		mutateState(
+			(fresh) => {
+				fresh.stats.sideBFallbackCount =
+					(fresh.stats.sideBFallbackCount ?? 0) + 1;
+			},
+			{ dir },
 		);
+		if (requireLive) return false;
 	}
+	const resp =
+		parsed ??
+		offlineFallbackProactive(state, partnerForPrompt, trigger, now, mode);
 
 	const { result } = mutateState(
 		(fresh) => {
@@ -442,7 +436,6 @@ export async function generateBackgroundMessage(opts?: {
 			if (hasUnansweredFromPartner) {
 				target.ignoredCount++;
 				fresh.stats.textsIgnored++;
-				target.closeness = clampCloseness(target.closeness - 4);
 			}
 			target.mood = resp.mood;
 			target.closeness = clampCloseness(target.closeness + resp.closenessDelta);

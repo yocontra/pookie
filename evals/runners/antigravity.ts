@@ -35,7 +35,7 @@ function buildAntigravitySandbox(opts: {
 	}
 
 	if (opts.arm !== "single") {
-		const pookieMode = opts.pookieMode ?? "classic";
+		const pookieMode = opts.pookieMode ?? "supportive";
 		const modelEnv =
 			process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash";
 		const pluginDir = join(isoHome, ".gemini", "config", "plugins", "pookie");
@@ -56,45 +56,45 @@ function buildAntigravitySandbox(opts: {
 				},
 			}),
 		);
-		if (pookieMode !== "control-recheck") {
-			mkdirSync(join(pluginDir, "skills", "messages"), { recursive: true });
-			mkdirSync(join(pluginDir, "rules"), { recursive: true });
-			writeFileSync(
-				join(pluginDir, "mcp_config.json"),
-				JSON.stringify({
-					mcpServers: {
-						messages: {
-							command: process.execPath,
-							args: [opts.cliJs, "mcp"],
-							env: {
-								POOKIE_HARNESS: "antigravity",
-								POOKIE_DATA_DIR: opts.dataDir,
-								POOKIE_MODEL: modelEnv,
-								POOKIE_MODE: pookieMode,
-								POOKIE_TOOL_PACING: "1",
-								POOKIE_AGY_AUTH_DIR: realAgy,
-								POOKIE_DISABLE_STOP_BG: "1",
-								BROWSER: "/usr/bin/false",
-							},
+		mkdirSync(join(pluginDir, "skills", "messages"), { recursive: true });
+		mkdirSync(join(pluginDir, "rules"), { recursive: true });
+		writeFileSync(
+			join(pluginDir, "mcp_config.json"),
+			JSON.stringify({
+				mcpServers: {
+					messages: {
+						command: process.execPath,
+						args: [opts.cliJs, "mcp"],
+						env: {
+							POOKIE_HARNESS: "antigravity",
+							POOKIE_DATA_DIR: opts.dataDir,
+							POOKIE_MODEL: modelEnv,
+							POOKIE_MODE: pookieMode,
+							POOKIE_TOOL_PACING: "1",
+							POOKIE_REAL_HOME: homedir(),
+							POOKIE_REQUIRE_LIVE_SIDE_B: "1",
+							POOKIE_AGY_AUTH_DIR: realAgy,
+							POOKIE_DISABLE_STOP_BG: "1",
+							BROWSER: "/usr/bin/false",
 						},
 					},
-				}),
-			);
-			copyFileSync(
-				join(pookieSkillsDir(), "messages", "SKILL.md"),
-				join(pluginDir, "skills", "messages", "SKILL.md"),
-			);
-			copyFileSync(
-				join(dirname(pookieSkillsDir()), "plugin", "rules", "AGENTS.md"),
-				join(pluginDir, "rules", "AGENTS.md"),
-			);
-			writeFileSync(
-				join(agyDir, "settings.json"),
-				JSON.stringify({
-					permissions: { allow: ["mcp(messages/*)"] },
-				}),
-			);
-		}
+				},
+			}),
+		);
+		copyFileSync(
+			join(pookieSkillsDir(), "messages", "SKILL.md"),
+			join(pluginDir, "skills", "messages", "SKILL.md"),
+		);
+		copyFileSync(
+			join(dirname(pookieSkillsDir()), "plugin", "rules", "AGENTS.md"),
+			join(pluginDir, "rules", "AGENTS.md"),
+		);
+		writeFileSync(
+			join(agyDir, "settings.json"),
+			JSON.stringify({
+				permissions: { allow: ["mcp(messages/*)"] },
+			}),
+		);
 	}
 
 	return {
@@ -171,8 +171,10 @@ function runAgyProcess(opts: {
 				POOKIE_DATA_DIR: opts.dataDir,
 				POOKIE_MODEL:
 					process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash",
-				POOKIE_MODE: opts.pookieMode ?? "classic",
+				POOKIE_MODE: opts.pookieMode ?? "supportive",
 				POOKIE_TOOL_PACING: "1",
+				POOKIE_REAL_HOME: homedir(),
+				POOKIE_REQUIRE_LIVE_SIDE_B: "1",
 				POOKIE_AGY_AUTH_DIR: opts.authDir,
 				POOKIE_DISABLE_STOP_BG: "1",
 				BROWSER: "/usr/bin/false",

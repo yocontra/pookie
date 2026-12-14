@@ -33,7 +33,7 @@ describe("store", () => {
 		const s1 = ensureState({ seedArchetype: "jules" }, dir);
 		expect(s1.current?.name).toBe("Jules");
 		expect(s1.current?.closeness).toBe(65);
-		expect(s1.messages.length).toBeGreaterThan(0);
+		expect(s1.messages.length).toBe(0);
 
 		const s2 = ensureState({ seedArchetype: "morgan" }, dir);
 		expect(s2.current?.name).toBe("Jules");

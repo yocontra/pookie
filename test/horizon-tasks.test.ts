@@ -69,10 +69,10 @@ describe("horizon eval suite", () => {
 		{ timeout: 90_000 },
 	);
 
-	test("buildClaudeSandbox isolates HOME/configDir/MCP/settings cleanly for single and taken-chaotic", () => {
+	test("buildClaudeSandbox isolates HOME/configDir/MCP/settings cleanly for single and taken", () => {
 		const workDir = mkdtempSync(join(tmpdir(), "pookie-iso-work-"));
 		const dataDirSingle = mkdtempSync(join(tmpdir(), "pookie-iso-data1-"));
-		const dataDirChaotic = mkdtempSync(join(tmpdir(), "pookie-iso-data2-"));
+		const dataDirTaken = mkdtempSync(join(tmpdir(), "pookie-iso-data2-"));
 		const single = buildClaudeSandbox({
 			workDir,
 			dataDir: dataDirSingle,
@@ -80,16 +80,16 @@ describe("horizon eval suite", () => {
 			arm: "single",
 			pookieMode: "supportive",
 		});
-		const chaotic = buildClaudeSandbox({
+		const taken = buildClaudeSandbox({
 			workDir,
-			dataDir: dataDirChaotic,
+			dataDir: dataDirTaken,
 			cliJs: pookieCliJs(),
-			arm: "taken-chaotic",
-			pookieMode: "chaotic",
+			arm: "taken",
+			pookieMode: "supportive",
 		});
 
 		try {
-			for (const sb of [single, chaotic]) {
+			for (const sb of [single, taken]) {
 				const idxSetting = sb.args.indexOf("--setting-sources");
 				expect(idxSetting).toBeGreaterThanOrEqual(0);
 				expect(sb.args[idxSetting + 1]).toBe("");
@@ -102,6 +102,8 @@ describe("horizon eval suite", () => {
 				expect(claudeEntries).not.toContain("projects");
 			}
 			expect(single.args).toContain("--disable-slash-commands");
+			expect(single.args).not.toContain("--append-system-prompt");
+			expect(taken.args).toContain("--append-system-prompt");
 			const singleMcpArg =
 				single.args[single.args.indexOf("--mcp-config") + 1]!;
 			const singleMcp = JSON.parse(singleMcpArg) as {
@@ -109,22 +111,26 @@ describe("horizon eval suite", () => {
 			};
 			expect(Object.keys(singleMcp.mcpServers ?? {})).toEqual([]);
 
-			const chaoticMcp = JSON.parse(
-				readFileSync(join(chaotic.configDir, "mcp.json"), "utf8"),
+			const takenMcp = JSON.parse(
+				readFileSync(join(taken.configDir, "mcp.json"), "utf8"),
 			) as {
 				mcpServers?: Record<string, { env?: Record<string, string> }>;
 			};
-			expect(Object.keys(chaoticMcp.mcpServers ?? {})).toEqual(["messages"]);
-			expect(chaoticMcp.mcpServers?.messages?.env?.POOKIE_MODE).toBe("chaotic");
-			expect(chaoticMcp.mcpServers?.messages?.env?.POOKIE_TOOL_PACING).toBe(
-				"1",
+			expect(Object.keys(takenMcp.mcpServers ?? {})).toEqual(["messages"]);
+			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_MODE).toBe(
+				"supportive",
 			);
+			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_TOOL_PACING).toBe("1");
+			expect(takenMcp.mcpServers?.messages?.env?.POOKIE_REAL_HOME).toBeTruthy();
+			expect(
+				takenMcp.mcpServers?.messages?.env?.POOKIE_REQUIRE_LIVE_SIDE_B,
+			).toBe("1");
 		} finally {
 			single.cleanup();
-			chaotic.cleanup();
+			taken.cleanup();
 			rmSync(workDir, { recursive: true, force: true });
 			rmSync(dataDirSingle, { recursive: true, force: true });
-			rmSync(dataDirChaotic, { recursive: true, force: true });
+			rmSync(dataDirTaken, { recursive: true, force: true });
 		}
 	});
 

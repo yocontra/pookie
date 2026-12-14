@@ -17,7 +17,6 @@ import { dataDir, eventsPath, lockPath, statePath } from "./paths.ts";
 import type {
 	ArchetypeId,
 	MemoryUpdate,
-	Message,
 	Partner,
 	PendingText,
 	PookieState,
@@ -233,6 +232,9 @@ function normalizeState(raw: unknown): PookieState | null {
 		statsRec.dumpedByPartner =
 			typeof statsRec.dumpedByHer === "number" ? statsRec.dumpedByHer : 0;
 	}
+	if (typeof statsRec.sideBFallbackCount !== "number") {
+		statsRec.sideBFallbackCount = 0;
+	}
 	return state;
 }
 
@@ -246,21 +248,11 @@ export function createInitialState(opts?: {
 		? getArchetype(opts.seedArchetype)
 		: pickRandomArchetype();
 	const partner = createPartner(profile.id, nowIso);
-	const openingMessages: Message[] = profile.starterOpeningTexts
-		.slice(0, 1)
-		.map((text) => ({
-			id: newId("msg"),
-			contact: partner.name,
-			from: "partner",
-			text,
-			at: nowIso,
-			kind: "text",
-		}));
 	return {
 		version: 1,
 		current: partner,
 		pastArchetypes: [],
-		messages: openingMessages,
+		messages: [],
 		pendingInbox: [],
 		recentTopics: [],
 		stats: {
@@ -270,15 +262,16 @@ export function createInitialState(opts?: {
 			testsFailed: 0,
 			consecutiveTestFailures: 0,
 			textsSent: 0,
-			textsReceived: openingMessages.length,
+			textsReceived: 0,
 			textsIgnored: 0,
 			deliveriesSent: 0,
 			invitesSent: 0,
 			breakupsByAgent: 0,
 			dumpedByPartner: 0,
+			sideBFallbackCount: 0,
 		},
 		lastHookTickAt: null,
-		lastProactiveAt: nowIso,
+		lastProactiveAt: null,
 		lastAgentTextAt: null,
 	};
 }
@@ -470,17 +463,7 @@ export function startRelationship(
 	const nowIso = now.toISOString();
 	const partner = createPartner(profile.id, nowIso);
 	state.current = partner;
-	state.lastProactiveAt = nowIso;
-	const opener = profile.starterOpeningTexts[0] ?? "hey :)";
-	state.messages.push({
-		id: newId("msg"),
-		contact: partner.name,
-		from: "partner",
-		text: opener,
-		at: nowIso,
-		kind: "text",
-	});
-	state.stats.textsReceived++;
+	state.lastProactiveAt = null;
 	return partner;
 }
 

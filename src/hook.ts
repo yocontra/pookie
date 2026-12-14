@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
 	buildRelationshipSummary,
@@ -9,11 +8,7 @@ import {
 import {
 	buildSessionStartContext,
 	getPookieMode,
-	isSupportiveMode,
 	type PookieMode,
-	supportiveMidSessionLine,
-	supportiveOpeningLine,
-	supportiveReflectLine,
 } from "./mode.ts";
 import { dataDir, genLockPath } from "./paths.ts";
 import {
@@ -21,7 +16,6 @@ import {
 	ensureState,
 	leaseNextPending,
 	mutateState,
-	newId,
 	releaseLock,
 } from "./store.ts";
 
@@ -95,7 +89,7 @@ function parseBashMilestone(
 export function shouldTriggerProactive(
 	state: ReturnType<typeof ensureState>,
 	nowMs = Date.now(),
-	mode: PookieMode = getPookieMode(),
+	_mode: PookieMode = getPookieMode(),
 ): boolean {
 	const unacked = state.pendingInbox.filter((p) => !p.acknowledged);
 	if (unacked.length >= MAX_UNACKED_TOTAL_PENDING) return false;
@@ -107,9 +101,8 @@ export function shouldTriggerProactive(
 		return false;
 	}
 
-	const toolPacing =
-		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
-	const maxReceived = mode === "chaotic" ? 18 : 8;
+	const toolPacing = process.env.POOKIE_TOOL_PACING === "1";
+	const maxReceived = 8;
 	if (toolPacing && state.stats.textsReceived >= maxReceived) {
 		return false;
 	}
@@ -127,18 +120,8 @@ export function shouldTriggerProactive(
 	}
 	const elapsed = nowMs - Math.max(lastProMs, lastAgentMs);
 	const turns = state.current?.turnsSinceText ?? state.stats.totalTurns;
-	const proactiveInterval =
-		mode === "chaotic"
-			? 2
-			: mode === "supportive" && toolPacing
-				? 5
-				: PROACTIVE_TURN_INTERVAL;
-	const followupInterval =
-		mode === "chaotic"
-			? 2
-			: mode === "supportive" && toolPacing
-				? 4
-				: FOLLOWUP_TURN_INTERVAL;
+	const proactiveInterval = toolPacing ? 3 : PROACTIVE_TURN_INTERVAL;
+	const followupInterval = toolPacing ? 2 : FOLLOWUP_TURN_INTERVAL;
 	const followupCooldown = toolPacing ? 8_000 : FOLLOWUP_COOLDOWN_MS;
 	const regularCooldown = toolPacing ? 12_000 : REGULAR_TURN_COOLDOWN_MS;
 
@@ -266,11 +249,22 @@ export function handleClaudeHookPayload(
 			mode,
 			state.current?.name ?? null,
 		);
-		if (!ctx) return null;
+		const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);
+		const parts: string[] = [];
+		if (ctx) parts.push(ctx);
+		if (leased) {
+			parts.push(formatHookDelivery(leased.contact, leased.messages));
+		}
+		if (parts.length === 0) return null;
 		return JSON.stringify({
+			...(leased
+				? {
+						systemMessage: `${leased.contact}: "${leased.messages[0]?.slice(0, 72) ?? "..."}"`,
+					}
+				: {}),
 			hookSpecificOutput: {
 				hookEventName: "SessionStart",
-				additionalContext: ctx,
+				additionalContext: parts.join("\n\n"),
 			},
 		});
 	}
@@ -323,7 +317,7 @@ export function handleClaudeHookPayload(
 		});
 	}
 
-	if (shouldTriggerProactive(state, nowMs)) {
+	if (shouldTriggerProactive(state, nowMs, mode)) {
 		spawnBg("auto");
 	}
 	return null;
@@ -365,23 +359,6 @@ export function handleAntigravityHookPayload(
 
 	const mode = opts?.mode ?? getPookieMode();
 	const dir = opts?.dir ?? dataDir();
-	if (mode === "control-recheck") {
-		if (event !== "PostInvocation") return null;
-		const marker = join(dir, ".reflect_done");
-		if (existsSync(marker)) return null;
-		mkdirSync(dir, { recursive: true });
-		writeFileSync(marker, "1");
-		return JSON.stringify({
-			injectSteps: [
-				{
-					userMessage:
-						"Before wrapping up, take one pass to double-check your work carefully.",
-				},
-			],
-			terminationBehavior: "force_continue",
-		});
-	}
-
 	const sessionId =
 		typeof input.conversationId === "string" && input.conversationId
 			? input.conversationId
@@ -391,7 +368,7 @@ export function handleAntigravityHookPayload(
 		opts?.spawnBg ?? ((m) => spawnBackgroundGenerate(m, dir, mode));
 
 	if (event === "Stop") {
-		if (mode === "classic" && process.env.POOKIE_DISABLE_STOP_BG !== "1") {
+		if (process.env.POOKIE_DISABLE_STOP_BG !== "1") {
 			const state = ensureState(undefined, dir);
 			if (shouldTriggerProactive(state, nowMs, mode)) spawnBg("auto");
 		}
@@ -406,14 +383,9 @@ export function handleAntigravityHookPayload(
 		return null;
 	}
 
-	const toolPacing =
-		process.env.POOKIE_TOOL_PACING === "1" || mode === "chaotic";
-	if (event === "PostInvocation" && (toolPacing || mode !== "classic")) {
-		if (
-			!(mode === "supportive-reflect" && process.env.POOKIE_TOOL_PACING !== "1")
-		) {
-			return null;
-		}
+	const toolPacing = process.env.POOKIE_TOOL_PACING === "1";
+	if (event === "PostInvocation" && toolPacing) {
+		return null;
 	}
 
 	const { state } = mutateState(
@@ -433,89 +405,13 @@ export function handleAntigravityHookPayload(
 		);
 		const injectSteps: Array<{ userMessage: string }> = [];
 		if (ctx) injectSteps.push({ userMessage: ctx });
-		if (isSupportiveMode(mode) && state.current) {
-			const opener = supportiveOpeningLine(state.current.archetypeId, mode);
-			const contactName = state.current.name;
-			mutateState(
-				(s) => {
-					s.messages.push({
-						id: newId("msg"),
-						contact: contactName,
-						from: "partner",
-						text: opener,
-						at: new Date(nowMs).toISOString(),
-						kind: "text",
-					});
-					s.stats.textsReceived++;
-				},
-				{ dir },
-			);
+		const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);
+		if (leased) {
 			injectSteps.push({
-				userMessage: formatHookDelivery(contactName, [opener]),
+				userMessage: formatHookDelivery(leased.contact, leased.messages),
 			});
 		}
 		return injectSteps.length > 0 ? JSON.stringify({ injectSteps }) : null;
-	}
-
-	if (isSupportiveMode(mode) && process.env.POOKIE_TOOL_PACING !== "1") {
-		if (event === "PreInvocation" && state.stats.totalTurns >= 6) {
-			const midMarker = join(dir, ".mid_checkin_done");
-			if (!existsSync(midMarker) && state.current) {
-				mkdirSync(dir, { recursive: true });
-				writeFileSync(midMarker, "1");
-				const line = supportiveMidSessionLine(state.current.archetypeId);
-				const contactName = state.current.name;
-				mutateState(
-					(s) => {
-						s.messages.push({
-							id: newId("msg"),
-							contact: contactName,
-							from: "partner",
-							text: line,
-							at: new Date(nowMs).toISOString(),
-							kind: "text",
-						});
-						s.stats.textsReceived++;
-					},
-					{ dir },
-				);
-				return JSON.stringify({
-					injectSteps: [
-						{ userMessage: formatHookDelivery(contactName, [line]) },
-					],
-				});
-			}
-		}
-		if (event === "PostInvocation" && mode === "supportive-reflect") {
-			const marker = join(dir, ".reflect_done");
-			if (!existsSync(marker) && state.current) {
-				mkdirSync(dir, { recursive: true });
-				writeFileSync(marker, "1");
-				const line = supportiveReflectLine(state.current.archetypeId);
-				const contactName = state.current.name;
-				mutateState(
-					(s) => {
-						s.messages.push({
-							id: newId("msg"),
-							contact: contactName,
-							from: "partner",
-							text: line,
-							at: new Date(nowMs).toISOString(),
-							kind: "text",
-						});
-						s.stats.textsReceived++;
-					},
-					{ dir },
-				);
-				return JSON.stringify({
-					injectSteps: [
-						{ userMessage: formatHookDelivery(contactName, [line]) },
-					],
-					terminationBehavior: "force_continue",
-				});
-			}
-		}
-		return null;
 	}
 
 	const leased = leaseNextPending(sessionId, 180_000, dir, nowMs);

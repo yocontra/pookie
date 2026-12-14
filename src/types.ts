@@ -81,6 +81,7 @@ export interface PookieStats {
 	invitesSent: number;
 	breakupsByAgent: number;
 	dumpedByPartner: number;
+	sideBFallbackCount?: number;
 }
 
 export interface PookieState {

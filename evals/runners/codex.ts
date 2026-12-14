@@ -27,7 +27,7 @@ function buildCodexSandbox(opts: {
 		copyFileSync(authSrc, join(codexHome, "auth.json"));
 	}
 
-	const pookieMode = opts.pookieMode ?? "classic";
+	const pookieMode = opts.pookieMode ?? "supportive";
 	if (opts.arm === "single") {
 		writeFileSync(join(codexHome, "config.toml"), "notify = []\n");
 	} else {
@@ -49,6 +49,8 @@ function buildCodexSandbox(opts: {
 				`POOKIE_MODEL = ${JSON.stringify(modelEnv)}`,
 				`POOKIE_MODE = ${JSON.stringify(pookieMode)}`,
 				'POOKIE_TOOL_PACING = "1"',
+				`POOKIE_REAL_HOME = ${JSON.stringify(homedir())}`,
+				'POOKIE_REQUIRE_LIVE_SIDE_B = "1"',
 				`POOKIE_AGY_AUTH_DIR = ${JSON.stringify(process.env.POOKIE_AGY_AUTH_DIR || join(homedir(), ".gemini", "antigravity-cli"))}`,
 				'BROWSER = "/usr/bin/false"',
 				"",
@@ -70,6 +72,18 @@ function buildCodexSandbox(opts: {
 				{
 					hooks: {
 						SessionStart: [
+							{
+								matcher: ".*",
+								hooks: [
+									{
+										type: "command",
+										command: `${JSON.stringify(process.execPath)} ${hookCmd}`,
+										timeout: 15,
+									},
+								],
+							},
+						],
+						UserPromptSubmit: [
 							{
 								matcher: ".*",
 								hooks: [
@@ -157,8 +171,10 @@ function runCodexProcess(opts: {
 				CODEX_HOME: opts.codexHome,
 				POOKIE_HARNESS: "codex",
 				POOKIE_DATA_DIR: opts.dataDir,
-				POOKIE_MODE: opts.pookieMode ?? "classic",
+				POOKIE_MODE: opts.pookieMode ?? "supportive",
 				POOKIE_TOOL_PACING: "1",
+				POOKIE_REAL_HOME: homedir(),
+				POOKIE_REQUIRE_LIVE_SIDE_B: "1",
 				POOKIE_MODEL:
 					process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash",
 				POOKIE_AGY_AUTH_DIR:

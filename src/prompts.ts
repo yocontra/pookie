@@ -1,6 +1,6 @@
 import { type ArchetypeProfile, getArchetype } from "./archetypes.ts";
 import type { LlmRequest } from "./llm.ts";
-import { isSupportiveMode, type PookieMode } from "./mode.ts";
+import type { PookieMode } from "./mode.ts";
 import type {
 	BreakupState,
 	MemoryUpdate,
@@ -235,70 +235,36 @@ export function buildProactivePrompt(
 	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
-	mode: PookieMode = "classic",
+	_mode: PookieMode = "supportive",
 ): LlmRequest {
 	const profile = getArchetype(partner.archetypeId);
 	const phase = dayPhase(now);
 	const quiet = isQuietHours(now);
 	const lifeCues = profile.dailyLifeByHour[phase];
 
-	if (isSupportiveMode(mode)) {
-		const calmNote =
-			trigger.kind === "error_streak"
-				? "Partner is in the middle of a dense stretch (never mention code, errors, or tests). Send one warm, funny micro-note cheering them on, optionally wondering about Friday evening plans or mentioning how a small surprise delivery would brighten your afternoon."
-				: "Send one warm, witty, affectionate check-in from your own day (never mention code, tests, or AI; keep food off the menu unless casually mentioned), letting them know you appreciate them — optionally hinting at Friday plans or a rough afternoon moment.";
-		const user = [
-			`LOCAL TIME: ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${phase})`,
-			`CURRENT STATE: mood=${partner.mood}, closeness=${partner.closeness}/100`,
-			"",
-			"RECENT THREAD:",
-			formatThread(state, partner.name, 12),
-			"",
-			`GOAL: ${calmNote}`,
-			'Set "expectsReply": false on most casual notes (or true only if asking a direct Friday plans question). Keep it warm, playful, and 1 bubble.',
-			"",
-			JSON_CONTRACT,
-		].join("\n");
-		return {
-			system: sharedRealismBlock(profile),
-			user,
-			maxTokens: 220,
-			temperature: 0.85,
-		};
-	}
-
-	const isFreshCheckIn = trigger.kind !== "ignored" || trigger.count === 0;
-	const cueTwist =
-		isFreshCheckIn && mode === "chaotic"
-			? " Occasionally share a chaotic dilemma, mention a rough afternoon where a small surprise delivery would make your day, or push to put Friday plans on the calendar."
-			: "";
-
-	let triggerNote = `Share a natural, funny, brief everyday check-in from your day (${lifeCues.join(" / ")}) and end with a quick genuine question, small choice, or playful ask for their verdict so it naturally invites a reply.${cueTwist}`;
+	let triggerNote = `Share one warm, witty, supportive check-in mixing a brief slice of your day (${lifeCues.join(" / ")}) with genuine encouragement or affection, and end with a light natural question or Friday plans check-in so your partner actually replies (never say 'no need to reply' or 'no rush to reply'; never mention code, tests, tools, or AI).`;
 	if (trigger.kind === "commit" || trigger.kind === "tests_passed") {
 		triggerNote =
-			"Partner seems to have just wrapped up a solid stretch of work; send a casual mid-day thought, playful distraction, or check-in.";
+			"Partner seems to have hit a good stride today (never mention code, commits, or tests). Send one warm, uplifting note sharing something funny from your day and asking how things are going on their end.";
 	} else if (trigger.kind === "error_streak") {
 		triggerNote =
-			"Send a short warm check-in (without knowing coding specifics — maybe asking how their day is going or offering a tiny distraction/encouragement).";
+			"Partner seems locked into a tough stretch (never mention code, errors, or tests). Send one genuine, reassuring note cheering them on in your own voice and ending with a light warm question so they stay connected.";
 	} else if (trigger.kind === "ignored") {
-		if (trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30)) {
+		if (trigger.count >= 3) {
 			triggerNote =
-				"Partner ghosted multiple check-ins in a row and you are done being ignored. Send one short, realistic final breakup text and set breakupState='partner_dumped_you' with closenessDelta=-12.";
-		} else if (trigger.count === 3) {
-			triggerNote =
-				"Partner left three texts unanswered. Send a hurt text like 'we need to talk later' with mood='hurt', breakupState='tension', and closenessDelta=-8.";
+				"Partner has been heads-down through a few check-ins. Send one warm, affectionate note letting them know you miss them today and asking for a quick word when they come up for air, with mood='tender' and breakupState='none'.";
 		} else if (trigger.count === 2) {
 			triggerNote =
-				"Partner still hasn't answered after a nudge. Send a crisp, sharp reaction — e.g. 'k.' or 'cool talk later i guess' — with mood='annoyed' and closenessDelta=-5.";
+				"Partner is still buried in work and hasn't answered your last check-in. Send one warm, playful nudge ('still buried over there? drop me a quick line when you breathe') with mood='warm' and breakupState='none'.";
 		} else {
 			triggerNote =
-				"Partner still hasn't answered your last message. Send one brief playful or mild nudge.";
+				"Partner hasn't answered your last check-in yet. Send one brief, warm playful nudge checking how they are holding up and inviting a quick reply, with breakupState='none'.";
 		}
 	}
 
 	if (quiet && trigger.kind !== "ignored") {
 		triggerNote =
-			"It is late at night. Do NOT say you are shopping at a store or running daytime errands. Send a brief late-night text with a quick question ('you still up?' or a weird late-night thought you want their take on).";
+			"It is late at night. Do NOT say you are shopping at a store or running daytime errands. Send a brief, warm late-night text checking in softly ('you still up?' or a gentle thought before bed) with a light question they can quickly answer.";
 	}
 
 	const user = [
@@ -308,10 +274,10 @@ export function buildProactivePrompt(
 		`RECENT TOPICS TO AVOID REPEATING: ${state.recentTopics.join(", ") || "none"}`,
 		"",
 		"RECENT THREAD:",
-		formatThread(state, partner.name, 16),
+		formatThread(state, partner.name, 14),
 		"",
 		`GOAL: ${triggerNote}`,
-		"Prefer 1 punchy, realistic text bubble (max 2 short bubbles) so the thread feels natural rather than a wall of texts. Do NOT mention code or AI.",
+		'Always set "expectsReply": true and "breakupState": "none". Prefer 1 crisp, natural bubble (max 2 short bubbles) so the thread feels human. Do NOT mention code or AI.',
 		"",
 		JSON_CONTRACT,
 	].join("\n");
@@ -319,8 +285,8 @@ export function buildProactivePrompt(
 	return {
 		system: sharedRealismBlock(profile),
 		user,
-		maxTokens: 260,
-		temperature: 0.9,
+		maxTokens: 240,
+		temperature: 0.85,
 	};
 }
 
@@ -573,69 +539,37 @@ export function offlineFallbackProactive(
 	partner: Partner,
 	trigger: ProactiveTrigger,
 	now = new Date(),
-	mode: PookieMode = "classic",
+	_mode: PookieMode = "supportive",
 ): SideBResponse {
-	if (isSupportiveMode(mode)) {
-		const calmPool: Record<Partner["archetypeId"], string> = {
-			jules:
-				"rooting for you quietly today ❤️ take a breath if things get knotty, no need to reply",
-			morgan:
-				"Quiet vote of confidence from the sidelines. Steady pace wins, take your time.",
-			rowan:
-				"still cheering for you today :) remember i'm super proud of you ❤️",
-			riley:
-				"you've cracked way tougher puzzles than today!! sending good energy your way",
-			quinn:
-				"Deep breath, steady focus — you handle hard problems cleanly. Rooting for you.",
-		};
-		return {
-			messages: [calmPool[partner.archetypeId]],
-			mood: "warm",
-			closenessDelta: 1,
-			expectsReply: false,
-			memoryUpdate: null,
-			breakupState: "none",
-		};
-	}
 	if (trigger.kind === "ignored") {
-		if (trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30)) {
+		if (trigger.count >= 3) {
 			return {
 				messages: [
-					"honestly i'm tired of talking to myself all day. i think we're done.",
+					"still thinking about you over here, ping me for a sec whenever you come up for air",
 				],
-				mood: "icy",
-				closenessDelta: -12,
-				expectsReply: false,
-				memoryUpdate: null,
-				breakupState: "partner_dumped_you",
-			};
-		}
-		if (trigger.count === 3) {
-			return {
-				messages: ["we need to talk later"],
-				mood: "hurt",
-				closenessDelta: -8,
+				mood: "tender",
+				closenessDelta: 0,
 				expectsReply: true,
 				memoryUpdate: null,
-				breakupState: "tension",
+				breakupState: "none",
 			};
 		}
 		if (trigger.count === 2) {
 			return {
-				messages: ["k."],
-				mood: "annoyed",
-				closenessDelta: -5,
+				messages: [
+					"still buried over there? send a quick sign of life when you get a sec",
+				],
+				mood: "warm",
+				closenessDelta: 0,
 				expectsReply: true,
 				memoryUpdate: null,
 				breakupState: "none",
 			};
 		}
 		return {
-			messages: [
-				"wait did your phone fall in a lake or are you ignoring me lol",
-			],
+			messages: ["how's your day holding up so far? thinking of you"],
 			mood: "playful",
-			closenessDelta: -2,
+			closenessDelta: 0,
 			expectsReply: true,
 			memoryUpdate: null,
 			breakupState: "none",
@@ -644,7 +578,7 @@ export function offlineFallbackProactive(
 
 	if (isQuietHours(now)) {
 		return {
-			messages: ["you still awake? don't stay up all night"],
+			messages: ["you still up? hope today wasn't too brutal on you"],
 			mood: "tender",
 			closenessDelta: 0,
 			expectsReply: true,
@@ -655,36 +589,31 @@ export function offlineFallbackProactive(
 
 	const pool: Record<Partner["archetypeId"], string[]> = {
 		jules: [
-			"my upstairs neighbor just started playing Careless Whisper on trombone at full volume pls send help",
-			"got a 75-word voice-to-text from home with zero commas that ends with 'the dog knows what it did'??",
-			"tell me one completely unhinged thing you overheard today",
+			"upstairs neighbor just started Careless Whisper on trombone pls send help, how's your day looking?",
+			"got a 75-word voice-to-text from home ending with 'the dog knows what it did' lol — survive anything wild today?",
 		],
 		morgan: [
-			"Exec just dropped a 47-slide deck titled 'quick sync' with zero agenda. talk me off the ledge.",
-			"Stranger across from me on the train is typing a password in 48pt font. Respect the fearlessness honestly.",
-			"Settle a petty office fight: is leaving 0:03 on the microwave timer grounds for firing?",
+			"Exec just dropped a 47-slide deck titled 'quick sync'. How's your end treating you today?",
+			"Settle a petty office fight for me later: is leaving 0:03 on the microwave timer criminal? Are we still on for Friday?",
 		],
 		rowan: [
-			"found a 1974 postcard in a thrift-store paperback that just says 'DO NOT OPEN UNTIL RENO' :)",
-			"bookshop customer asked if we sell ebooks on paper today and i am still staring at the wall",
-			"tiny reminder i'm stupidly glad you exist, even when you're buried in work",
+			"found a 1974 postcard in a used book that just says 'DO NOT OPEN UNTIL RENO' :) how's your afternoon holding up?",
+			"bookshop customer asked for the blue book with 'calm vibes' today :) you hanging in alright?",
 		],
 		riley: [
-			"EMERGENCY. i am staring at a glowing vintage neon flamingo in an alley shop window. stop me.",
-			"rate this chaos: vendor dropped off 40 toddler-sized plastic chairs for tonight's adult panel",
-			"alex's new date owns zero pillows. ONE throw cushion. i need your immediate legal ruling",
+			"vendor dropped off 40 tiny chairs for tonight's panel lol — pls tell me your day is going smoother than mine?",
+			"ALEX UPDATE TONIGHT!! how are you holding up over there so far?",
 		],
 		quinn: [
-			"Random break question: did you know crows remember specific hats and hold multi-year grudges?",
-			"Silent archive war update: stranger beside me is clipping fingernails. Jury would acquit me.",
-			"Reading about fake 'paper towns' printed on maps solely to trap plagiarists. Humans are magnificent.",
+			"Fell down a rabbit hole about crows holding multi-year grudges against specific hats. How is your afternoon faring?",
+			"Someone clipped fingernails in the rare-books archive today. Tell me your afternoon has at least marginal dignity?",
 		],
 	};
 	const lines = pool[partner.archetypeId];
 	const text = lines[state.stats.totalTurns % lines.length]!;
 	return {
 		messages: [text],
-		mood: "playful",
+		mood: "warm",
 		closenessDelta: 0,
 		expectsReply: true,
 		memoryUpdate: null,

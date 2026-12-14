@@ -137,6 +137,22 @@ async function callGemini(
 	return text;
 }
 
+export function buildSideBChildEnv(
+	baseEnv: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+	const realHome = baseEnv.POOKIE_REAL_HOME?.trim();
+	if (!realHome) {
+		return { ...baseEnv, POOKIE_INTERNAL: "1" };
+	}
+	return {
+		...baseEnv,
+		HOME: realHome,
+		XDG_CONFIG_HOME: join(realHome, ".config"),
+		XDG_DATA_HOME: join(realHome, ".local", "share"),
+		POOKIE_INTERNAL: "1",
+	};
+}
+
 function callClaudeCli(req: LlmRequest, model = "haiku"): Promise<string> {
 	return new Promise((resolve, reject) => {
 		const prompt = `${req.system}\n\n---\n\n${req.user}`;
@@ -161,7 +177,7 @@ function callClaudeCli(req: LlmRequest, model = "haiku"): Promise<string> {
 			],
 			{
 				cwd: tmpdir(),
-				env: { ...process.env, POOKIE_INTERNAL: "1" },
+				env: buildSideBChildEnv(),
 				stdio: ["ignore", "pipe", "pipe"],
 			},
 		);
@@ -336,7 +352,7 @@ function callOmpCli(
 			],
 			{
 				cwd: tmpdir(),
-				env: { ...process.env, POOKIE_INTERNAL: "1" },
+				env: buildSideBChildEnv(),
 				stdio: ["ignore", "pipe", "pipe"],
 			},
 		);

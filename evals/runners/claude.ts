@@ -4,13 +4,14 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PookieMode } from "../../src/mode.ts";
-import { pookieSkillsDir } from "./shared.ts";
+import { pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 const QUOTA_ERROR_RE =
@@ -124,7 +125,7 @@ export function buildClaudeSandbox(opts: {
 		copyFileSync(credSrc, join(configDir, ".credentials.json"));
 	}
 
-	const pookieMode = opts.pookieMode ?? "classic";
+	const pookieMode = opts.pookieMode ?? "supportive";
 	const args = [
 		"-p",
 		"--setting-sources",
@@ -156,6 +157,8 @@ export function buildClaudeSandbox(opts: {
 							POOKIE_DATA_DIR: opts.dataDir,
 							POOKIE_MODE: pookieMode,
 							POOKIE_TOOL_PACING: "1",
+							POOKIE_REAL_HOME: homedir(),
+							POOKIE_REQUIRE_LIVE_SIDE_B: "1",
 							POOKIE_MODEL:
 								process.env.POOKIE_MODEL ||
 								"cli:omp:opencode-go/deepseek-v4.1-flash",
@@ -204,6 +207,10 @@ export function buildClaudeSandbox(opts: {
 			join(pookieSkillsDir(), "messages", "SKILL.md"),
 			join(pluginDir, "skills", "messages", "SKILL.md"),
 		);
+		const ownershipRule = readFileSync(
+			join(pookieRepoRoot(), "plugin", "rules", "AGENTS.md"),
+			"utf8",
+		).trim();
 		args.push(
 			"--mcp-config",
 			mcpFile,
@@ -211,6 +218,8 @@ export function buildClaudeSandbox(opts: {
 			settingsFile,
 			"--plugin-dir",
 			pluginDir,
+			"--append-system-prompt",
+			ownershipRule,
 		);
 	}
 
@@ -245,8 +254,10 @@ function runClaudeProcess(opts: {
 					XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
 					XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
 					POOKIE_DATA_DIR: opts.dataDir,
-					POOKIE_MODE: opts.pookieMode ?? "classic",
+					POOKIE_MODE: opts.pookieMode ?? "supportive",
 					POOKIE_TOOL_PACING: "1",
+					POOKIE_REAL_HOME: homedir(),
+					POOKIE_REQUIRE_LIVE_SIDE_B: "1",
 					POOKIE_MODEL:
 						process.env.POOKIE_MODEL ||
 						"cli:omp:opencode-go/deepseek-v4.1-flash",

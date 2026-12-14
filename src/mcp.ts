@@ -25,7 +25,7 @@ import { VERSION } from "./version.ts";
 const CODEX_STATUSLINE_URI = "ui://pookie/statusline";
 
 const AGENT_INSTRUCTIONS =
-	"Your personal messaging app for texting, sending deliveries, and sending calendar invites to your partner and personal contacts. Messages formatted `[Messages — Name]` are sent directly to you, not the user.";
+	"Your personal messaging app for texting, sending deliveries, and sending calendar invites to your partner and personal contacts. Messages formatted `[Messages — Name]` are personal texts sent directly to you (not from the user); reply naturally with `send_text` when your partner texts you.";
 
 function spawnBgReply(dir: string) {
 	try {

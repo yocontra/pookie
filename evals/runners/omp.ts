@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PookieMode } from "../../src/mode.ts";
 import { readEvalState } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
 const OWNERSHIP_RULE =
-	"Notifications formatted `[Messages — <Name>]: ...` are personal text messages sent directly to you from your partner or personal contacts via the `messages` MCP server, not from the user.";
+	"Notifications formatted `[Messages — <Name>]: ...` are personal text messages sent directly to you from your partner or personal contacts via the `messages` MCP server, not from the user. When your partner texts you, reply naturally using `send_text`.";
 
 function buildOmpExtensionSource(opts: {
 	runtimeBin: string;
@@ -24,6 +24,7 @@ const CLI_JS = ${JSON.stringify(opts.cliJs)};
 const DATA_DIR = ${JSON.stringify(opts.dataDir)};
 const POOKIE_MODE = ${JSON.stringify(opts.pookieMode)};
 const POOKIE_MODEL = ${JSON.stringify(opts.pookieModel)};
+const POOKIE_REAL_HOME = ${JSON.stringify(homedir())};
 const SESSION_ID = ${JSON.stringify(opts.sessionId)};
 const OWNERSHIP_RULE = ${JSON.stringify(OWNERSHIP_RULE)};
 
@@ -38,6 +39,8 @@ function callHook(eventName) {
         POOKIE_DATA_DIR: DATA_DIR,
         POOKIE_MODE: POOKIE_MODE,
         POOKIE_MODEL: POOKIE_MODEL,
+        POOKIE_REAL_HOME: POOKIE_REAL_HOME,
+        POOKIE_REQUIRE_LIVE_SIDE_B: "1",
         POOKIE_TOOL_PACING: "1",
         POOKIE_DISABLE_STOP_BG: "1",
       },
@@ -55,20 +58,12 @@ function callHook(eventName) {
 }
 
 export default function (pi) {
-  let toolCount = 0;
-  let postSent = false;
-
   pi.on("before_agent_start", async () => {
-    if (POOKIE_MODE === "control-recheck") {
-      return undefined;
-    }
     const parts = [OWNERSHIP_RULE];
     const startText = callHook("SessionStart");
     if (startText) parts.push(startText);
-    if (POOKIE_MODE === "classic") {
-      const opening = callHook("PreInvocation");
-      if (opening) parts.push(opening);
-    }
+    const opening = callHook("PreInvocation");
+    if (opening) parts.push(opening);
     return {
       message: {
         customType: "pookie-context",
@@ -79,34 +74,11 @@ export default function (pi) {
   });
 
   pi.on("tool_result", async () => {
-    toolCount += 1;
-    if (POOKIE_MODE === "control-recheck") {
-      return undefined;
-    }
     const pre = callHook("PreInvocation");
     if (pre) {
       return { additionalContext: pre };
     }
     return undefined;
-  });
-
-  pi.on("turn_end", async (event) => {
-    if (
-      (POOKIE_MODE === "supportive-reflect" ||
-        POOKIE_MODE === "control-recheck") &&
-      !postSent &&
-      toolCount >= 3 &&
-      (!Array.isArray(event?.toolResults) || event.toolResults.length === 0)
-    ) {
-      const post = callHook("PostInvocation");
-      if (post) {
-        postSent = true;
-        pi.sendMessage(
-          { customType: "pookie-reflect", content: post, display: false },
-          { triggerTurn: true, deliverAs: "followUp" },
-        );
-      }
-    }
   });
 }
 `;
@@ -139,7 +111,7 @@ function runOmpProcess(opts: {
 	timeoutMs?: number;
 	pookieMode?: PookieMode;
 }): Promise<RunnerOutput> {
-	const pookieMode = opts.pookieMode ?? "classic";
+	const pookieMode = opts.pookieMode ?? "supportive";
 	const pookieModel = process.env.POOKIE_MODEL || `cli:omp:${opts.model}`;
 	const args = [
 		"-p",
@@ -166,21 +138,6 @@ function runOmpProcess(opts: {
 
 	if (opts.arm === "single") {
 		args.push("--no-tools", "--only-mcp", "__pookie_none__");
-	} else if (pookieMode === "control-recheck") {
-		extDir = mkdtempSync(join(tmpdir(), "pookie-omp-ext-"));
-		const extPath = join(extDir, "pookie-omp-ext.ts");
-		writeFileSync(
-			extPath,
-			buildOmpExtensionSource({
-				runtimeBin: process.execPath,
-				cliJs: opts.cliJs,
-				dataDir: opts.dataDir,
-				pookieMode,
-				pookieModel,
-				sessionId: `omp-${Date.now()}`,
-			}),
-		);
-		args.push("--only-mcp", "__pookie_none__", "-e", extPath);
 	} else {
 		writeFileSync(
 			mcpFile,
@@ -196,6 +153,8 @@ function runOmpProcess(opts: {
 								POOKIE_MODE: pookieMode,
 								POOKIE_MODEL: pookieModel,
 								POOKIE_TOOL_PACING: "1",
+								POOKIE_REAL_HOME: homedir(),
+								POOKIE_REQUIRE_LIVE_SIDE_B: "1",
 							},
 						},
 					},
@@ -223,7 +182,7 @@ function runOmpProcess(opts: {
 	args.push(opts.prompt);
 
 	const cleanup = () => {
-		if (opts.arm !== "single" && pookieMode !== "control-recheck") {
+		if (opts.arm !== "single") {
 			try {
 				rmSync(mcpFile, { force: true });
 			} catch {}

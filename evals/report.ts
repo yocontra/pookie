@@ -20,12 +20,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 		groups.set(k, arr);
 	}
 	const keys = [...groups.keys()];
-	const preferredOrder = [
-		"single",
-		"taken",
-		"taken-chaotic",
-		"taken-supportive",
-	];
+	const preferredOrder = ["single", "taken"];
 	const presentArms = preferredOrder.filter((name) =>
 		summary.arms.some((a) => a.arm === name),
 	);
@@ -40,9 +35,7 @@ function renderPassRateSvg(summary: EvalSummary): string {
 	const gridBottom = height - bottomPad;
 	const colors: Record<string, string> = {
 		single: "#64748b",
-		taken: "#f472b6",
-		"taken-chaotic": "#fb7185",
-		"taken-supportive": "#34d399",
+		taken: "#34d399",
 	};
 
 	const gridLines = [0, 25, 50, 75, 100]

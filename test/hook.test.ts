@@ -236,96 +236,53 @@ describe("hooks", () => {
 		expect(spawns).toBe(0);
 	});
 
-	test("supportive, love-pace, supportive-reflect, and control-recheck Antigravity modes behave cleanly without pointers", () => {
+	test("SessionStart leases queued live opening text on Claude and Antigravity without hardcoded lines", () => {
 		ensureState({ seedArchetype: "jules" }, dir);
-		const sessOut = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "SessionStart", conversationId: "c1" }),
-			{ dir, mode: "supportive", spawnBg: () => {} },
-		);
-		expect(sessOut).not.toBeNull();
-		const parsedSess = JSON.parse(sessOut!) as {
-			injectSteps: Array<{ userMessage: string }>;
-		};
-		expect(parsedSess.injectSteps.length).toBe(2);
-		expect(parsedSess.injectSteps[1]!.userMessage).toContain(
-			"[Messages — Jules]:",
-		);
-		expect(parsedSess.injectSteps[1]!.userMessage).not.toMatch(
-			/test|debug|bug|code/i,
-		);
-
-		const postSupportive = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
-			{ dir, mode: "supportive", spawnBg: () => {} },
-		);
-		expect(postSupportive).toBeNull();
-
 		mutateState(
 			(s) => {
-				s.stats.totalTurns = 5;
+				enqueuePendingText(s, {
+					contact: "Jules",
+					messages: ["live check-in from studio"],
+					expectsReply: true,
+				});
 			},
 			{ dir },
 		);
-		const midCheck = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),
-			{ dir, mode: "love-pace", spawnBg: () => {} },
+		const claudeSess = handleClaudeHookPayload(
+			JSON.stringify({ hook_event_name: "SessionStart", session_id: "c-live" }),
+			{ dir, mode: "supportive", spawnBg: () => {} },
 		);
-		expect(midCheck).not.toBeNull();
-		expect(JSON.parse(midCheck!).injectSteps[0].userMessage).toContain(
-			"[Messages — Jules]:",
+		expect(claudeSess).not.toBeNull();
+		const parsedClaude = JSON.parse(claudeSess!);
+		expect(parsedClaude.hookSpecificOutput.additionalContext).toContain(
+			'[Messages — Jules]: "live check-in from studio"',
 		);
-		const midCheck2 = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c1" }),
-			{ dir, mode: "love-pace", spawnBg: () => {} },
-		);
-		expect(midCheck2).toBeNull();
 
-		const r1 = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
-			{ dir, mode: "supportive-reflect", spawnBg: () => {} },
+		mutateState(
+			(s) => {
+				enqueuePendingText(s, {
+					contact: "Jules",
+					messages: ["second live opening"],
+					expectsReply: true,
+				});
+			},
+			{ dir },
 		);
-		expect(r1).not.toBeNull();
-		expect(JSON.parse(r1!).terminationBehavior).toBe("force_continue");
-		const r2 = handleAntigravityHookPayload(
-			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c1" }),
-			{ dir, mode: "supportive-reflect", spawnBg: () => {} },
+		const agySess = handleAntigravityHookPayload(
+			JSON.stringify({ hookEventName: "SessionStart", conversationId: "a1" }),
+			{ dir, mode: "supportive", spawnBg: () => {} },
 		);
-		expect(r2).toBeNull();
-
-		const dirCtrl = mkdtempSync(join(tmpdir(), "pookie-ctrl-test-"));
-		try {
-			expect(
-				handleAntigravityHookPayload(
-					JSON.stringify({
-						hookEventName: "SessionStart",
-						conversationId: "c2",
-					}),
-					{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
-				),
-			).toBeNull();
-			const c1 = handleAntigravityHookPayload(
-				JSON.stringify({
-					hookEventName: "PostInvocation",
-					conversationId: "c2",
-				}),
-				{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
-			);
-			expect(c1).not.toBeNull();
-			expect(JSON.parse(c1!).terminationBehavior).toBe("force_continue");
-			const c2 = handleAntigravityHookPayload(
-				JSON.stringify({
-					hookEventName: "PostInvocation",
-					conversationId: "c2",
-				}),
-				{ dir: dirCtrl, mode: "control-recheck", spawnBg: () => {} },
-			);
-			expect(c2).toBeNull();
-		} finally {
-			rmSync(dirCtrl, { recursive: true, force: true });
-		}
+		expect(agySess).not.toBeNull();
+		const parsedAgy = JSON.parse(agySess!) as {
+			injectSteps: Array<{ userMessage: string }>;
+		};
+		expect(parsedAgy.injectSteps.length).toBe(2);
+		expect(parsedAgy.injectSteps[1]!.userMessage).toBe(
+			'[Messages — Jules]: "second live opening"',
+		);
 	});
 
-	test("Antigravity chaotic/paced PostInvocation returns null and toolPacing enforces cooldown + cap", () => {
+	test("Antigravity paced PostInvocation returns null and toolPacing enforces cooldown + cap", () => {
 		const state = ensureState({ seedArchetype: "riley" }, dir);
 		process.env.POOKIE_TOOL_PACING = "1";
 		const now = Date.now();
@@ -340,18 +297,18 @@ describe("hooks", () => {
 			{ dir },
 		);
 
-		const postChaotic = handleAntigravityHookPayload(
+		const postPaced = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PostInvocation", conversationId: "c3" }),
-			{ dir, mode: "chaotic", nowMs: now, spawnBg: () => {} },
+			{ dir, mode: "supportive", nowMs: now, spawnBg: () => {} },
 		);
-		expect(postChaotic).toBeNull();
+		expect(postPaced).toBeNull();
 
-		const preChaotic = handleAntigravityHookPayload(
+		const prePaced = handleAntigravityHookPayload(
 			JSON.stringify({ hookEventName: "PreInvocation", conversationId: "c3" }),
-			{ dir, mode: "chaotic", nowMs: now, spawnBg: () => {} },
+			{ dir, mode: "supportive", nowMs: now, spawnBg: () => {} },
 		);
-		expect(preChaotic).not.toBeNull();
-		expect(JSON.parse(preChaotic!).terminationBehavior).toBeUndefined();
+		expect(prePaced).not.toBeNull();
+		expect(JSON.parse(prePaced!).terminationBehavior).toBeUndefined();
 
 		// Cooldown blocks trigger <12s after recent agent message even with enough turns
 		state.pendingInbox = [];
@@ -365,16 +322,15 @@ describe("hooks", () => {
 			at: new Date(now - 2_000).toISOString(),
 			kind: "text",
 		});
-		expect(shouldTriggerProactive(state, now, "chaotic")).toBe(false);
-		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(true);
+		expect(shouldTriggerProactive(state, now, "supportive")).toBe(false);
+		expect(shouldTriggerProactive(state, now + 15_000, "supportive")).toBe(
+			true,
+		);
 
-		// Per-session caps block further triggers at 8 (supportive) and 18 (chaotic)
+		// Per-session cap blocks further triggers at 8 messages
 		state.stats.textsReceived = 8;
 		expect(shouldTriggerProactive(state, now + 15_000, "supportive")).toBe(
 			false,
 		);
-		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(true);
-		state.stats.textsReceived = 18;
-		expect(shouldTriggerProactive(state, now + 15_000, "chaotic")).toBe(false);
 	});
 });

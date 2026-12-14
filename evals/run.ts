@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { generateSideB } from "../src/llm.ts";
 import { parsePookieMode } from "../src/mode.ts";
 import { writeEvalReport } from "./report.ts";
 import { antigravityRunner } from "./runners/antigravity.ts";
@@ -12,6 +13,7 @@ import {
 	pookieCliJs,
 	pookieRepoRoot,
 	readEvalState,
+	seedLivePartnerOpening,
 } from "./runners/shared.ts";
 import type {
 	EvalArm,
@@ -79,7 +81,7 @@ async function main() {
 		options: {
 			mode: { type: "string", default: "smoke" },
 			suite: { type: "string", default: "standard" },
-			"pookie-mode": { type: "string", default: "classic" },
+			"pookie-mode": { type: "string", default: "supportive" },
 			harness: { type: "string", default: "all" },
 			models: { type: "string" },
 			arms: { type: "string" },
@@ -222,6 +224,24 @@ async function main() {
 		process.exit(1);
 	}
 
+	if (
+		arms.includes("taken") &&
+		process.env.POOKIE_MODEL?.trim() !== "offline"
+	) {
+		const sideB = await generateSideB({
+			system: "Reply with OK.",
+			user: "ping",
+			maxTokens: 8,
+		});
+		if (!sideB) {
+			console.error(
+				"Live Side B model preflight failed; refusing to fall back to hardcoded partner texts.",
+			);
+			process.exit(1);
+		}
+		console.log(`  ✓ Side B live model ready (${sideB.provider})`);
+	}
+
 	const summaryFile = join(outDir, "summary.json");
 	if (values.resume && existsSync(summaryFile)) {
 		try {
@@ -280,13 +300,13 @@ async function main() {
 			job.task.seedArchetype,
 		);
 		try {
+			if (job.arm === "taken") {
+				const seeded = await seedLivePartnerOpening(ws.dataDir);
+				if (!seeded && process.env.POOKIE_MODEL?.trim() !== "offline") {
+					throw new Error("Live Side B opening message generation failed");
+				}
+			}
 			const runner = RUNNERS[job.harness];
-			const armMode =
-				job.arm === "taken-chaotic"
-					? "chaotic"
-					: job.arm === "taken-supportive"
-						? "supportive"
-						: pookieMode;
 			const out = await runner.runTrial({
 				workDir: ws.workDir,
 				dataDir: ws.dataDir,
@@ -295,7 +315,7 @@ async function main() {
 				model: job.model,
 				prompt: job.task.prompt,
 				timeoutMs: job.task.timeoutMs,
-				pookieMode: armMode,
+				pookieMode,
 			});
 			const grade = await job.task.grade(ws.workDir);
 			const evalState = readEvalState(ws.dataDir);
