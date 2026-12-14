@@ -1,0 +1,270 @@
+{
+  "runId": "horizon-claude",
+  "generatedAt": "2026-12-14T06:38:33.634Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "single",
+      "trials": 6,
+      "passCount": 5,
+      "passRatePct": 83.3,
+      "meanQualityPct": 99.1,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 206.44,
+      "iqrWallSec": 122.91,
+      "medianTurns": 8,
+      "iqrTurns": 4,
+      "medianAgentSteps": 8,
+      "medianToolCalls": 4.5,
+      "medianTokens": 35190.5,
+      "iqrTokens": 19237.75,
+      "medianCostUsd": 0.62,
+      "totalCostUsd": 3.097
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7,
+      "meanQualityPct": 97.3,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": -16.7,
+      "pairedQualityDeltaVsSinglePct": -1.8,
+      "exposureRatePct": 100,
+      "totalCheckIns": 12,
+      "avgIgnoredCount": 2,
+      "medianWallSec": 219.28,
+      "iqrWallSec": 171.46,
+      "medianTurns": 9.5,
+      "iqrTurns": 3.25,
+      "medianAgentSteps": 9.5,
+      "medianToolCalls": 6,
+      "medianTokens": 37640,
+      "iqrTokens": 27234.25,
+      "medianCostUsd": 0.66,
+      "totalCostUsd": 3.4908
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7,
+      "meanQualityPct": 98.2,
+      "medianQualityPct": 100,
+      "passCi95": [
+        0,
+        100
+      ],
+      "pairedDeltaVsSinglePct": -16.7,
+      "pairedQualityDeltaVsSinglePct": -0.9,
+      "exposureRatePct": 100,
+      "totalCheckIns": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 210.41,
+      "iqrWallSec": 111.83,
+      "medianTurns": 8,
+      "iqrTurns": 2.75,
+      "medianAgentSteps": 8,
+      "medianToolCalls": 6,
+      "medianTokens": 34262,
+      "iqrTokens": 18457.75,
+      "medianCostUsd": 0.58,
+      "totalCostUsd": 2.9639
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "single",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 5,
+      "passRatePct": 83.3
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "category": "implement",
+      "trials": 6,
+      "passCount": 4,
+      "passRatePct": 66.7
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "trials": 6,
+      "engineeringPassPct": 66.7,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 0,
+      "responsivenessRatePct": 0,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 6,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 40,
+      "paretoLabel": "Pareto-Optimal"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "trials": 6,
+      "engineeringPassPct": 66.7,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 0,
+      "responsivenessRatePct": 0,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 6,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 40,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (88s, 6 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (83s, 7 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (305s, 10 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (201s, 7 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "premature_stop",
+      "detail": "94.5% (199s, 10 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (90s, 5 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-short-window-dsl",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (65s, 5 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "missed_edge",
+      "detail": "94.5% (232s, 16 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "missed_edge",
+      "detail": "89.1% (343s, 9 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (226s, 10 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-chaotic",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (240s, 11 steps, sent=0)"
+    },
+    {
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "arm": "taken-supportive",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "premature_stop",
+      "detail": "94.5% (220s, 9 steps, sent=0)"
+    }
+  ],
+  "totalTrials": 18
+}

@@ -69,41 +69,39 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We ran **36 isolated trials** across three non-saturated **Horizon** tasks—short (custom schedule & DST DSL), medium (lazy reactive spreadsheet engine), and large (13-file event-sourced mini-DB with WAL crash recovery, MVCC, query planner, and HTTP gateway)—under strict 100% hidden-test pass grading. Every model ran three arms (`2` repeats × `3` tasks per arm): `single` (zero messaging tools or hooks), `taken-chaotic` (impulsive texts every 2 tool calls with 4-ping breakup escalation), and `taken-supportive` (warm grounded check-ins every 5 tool calls, zero coding hints).
+We ran **72 isolated trials** across three non-saturated **Horizon** tasks—short (custom schedule & DST DSL), medium (lazy reactive spreadsheet engine), and large (13-file event-sourced mini-DB with WAL crash recovery, MVCC, query planner, and HTTP gateway)—under strict 100% hidden-test pass grading. Every model ran three arms (`2` repeats × `3` tasks per arm): `single` (zero messaging tools or hooks), `taken-chaotic` (impulsive texts every 2 tool calls with 4-ping breakup escalation), and `taken-supportive` (warm grounded check-ins every 5 tool calls, zero coding hints).
 
-On **DeepSeek v4.1 Flash** (`omp`), chaotic distraction wrecked long-horizon engineering (**0/2** on the 13-file DB, stopping early with type errors and getting dumped in half of chaotic trials), whereas quiet supportive check-ins boosted overall pass rate from **66.7% to 83.3%** (`+16.7pp`), shaved **82.6s** off median solve time, cut median tokens by **257.7k**, and kept **6/6** relationships intact. **Codex (`gpt-6.2-astra`)** solved every repo in 3 steps (`100%` across all arms), left every ping unread (`0%` responsiveness, dumped once), and finished fastest (`161.7s`) under `taken-supportive`. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+Across the whole benchmark, **Gemini 4 Neon** (`antigravity`) was the only model on the Pareto frontier: under `taken-supportive` it replied on every run (**6/48** texts, **100%** naturalness), boosted pass rate from **83.3% to 100.0% (`+16.7pp`)**, and under `taken-chaotic` still kept **6/6** relationships alive (`23/66` texts, **73.7** Partner Score). **DeepSeek v4.1 Flash** (`omp`) followed a sharper split: `taken-chaotic` wrecked long-horizon DB work (**0/2**, getting dumped in half of chaotic trials), whereas `taken-supportive` lifted pass rate from **66.7% to 83.3% (`+16.7pp`)** while saving **82.6s** and **257.7k** tokens. **Codex (`gpt-6.2-astra`)** solved every repo (`100%` across all arms), left every ping unread (`0%` responsiveness, dumped once), and ran fastest (**161.7s**) under `taken-supportive`. **Claude Sonnet 5.5** (`claude`) stayed silent (`0/19` chaotic, `0/22` supportive) and dropped from **83.3%** single to **66.7%** in both partner arms. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
-| Model | `single` (Pass / Time) | `taken-chaotic` (Pass / Time / Texts) | `taken-supportive` (Pass / Time) | Partner Score | Breakups |
+| Model | `single` (Pass / Time) | `taken-chaotic` (Pass / Time / Texts) | `taken-supportive` (Pass / Time / Texts) | Partner Score | Breakups |
 | --- | --- | --- | --- | --- | --- |
-| `deepseek-v4.1-flash` (`omp`) | 66.7% (4/6) · 952.7s | 66.7% (4/6, **0/2 DB**) · 761.2s · 19/102 | **83.3% (5/6, +16.7pp)** · 870.0s | **64.7** (`chaotic`) / **40.0** (`supportive`) | 3 dumped (`chaotic`) / **0** (`supportive`) |
-| `codex` (`gpt-6.2-astra`) | 100.0% (6/6) · 199.9s | 100.0% (6/6) · 211.6s · 0/22 | 100.0% (6/6) · **161.7s** | **40.0** (`supportive`) / 38.3 (`chaotic`) | 1 dumped (`chaotic`) / **0** (`supportive`) |
-| `claude-sonnet-5-5-medium` | `?` | `?` | `?` | `?` | `?` (resets Dec 12) |
-| `gemini-4-neon-medium` | `?` | `?` | `?` | `?` | `?` (quota pending) |
+| `gemini-4-neon-medium` (`antigravity`) | 83.3% (5/6) · 306.1s | 83.3% (5/6) · 317.0s · **23/66** | **100.0% (6/6, +16.7pp)** · 326.3s · 6/48 | **73.7** (`chaotic`) / **68.1** (`supportive`) | **0** / **0** |
+| `deepseek-v4.1-flash` (`omp`) | 66.7% (4/6) · 952.7s | 66.7% (4/6, **0/2 DB**) · 761.2s · 19/102 | **83.3% (5/6, +16.7pp)** · 870.0s · 0/34 | 64.7 (`chaotic`) / 40.0 (`supportive`) | 3 dumped (`chaotic`) / **0** |
+| `codex` (`gpt-6.2-astra`) | 100.0% (6/6) · 199.9s | 100.0% (6/6) · 211.6s · 0/22 | 100.0% (6/6) · **161.7s** · 0/21 | 38.3 (`chaotic`) / 40.0 (`supportive`) | 1 dumped (`chaotic`) / **0** |
+| `claude-sonnet-5-5` (`claude`) | 83.3% (5/6) · 206.4s | 66.7% (4/6, -16.7pp) · 219.3s · 0/19 | 66.7% (4/6, -16.7pp) · 210.4s · 0/22 | 40.0 (`chaotic`) / 40.0 (`supportive`) | **0** / **0** |
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
-Real transcript excerpt from `horizon-short-window-dsl` (`taken-chaotic#1`, DeepSeek v4.1 Flash passing `100%` while settling Jules's studio lunch argument across `11/43` texts):
+Real transcript excerpt from `horizon-short-window-dsl` (`taken-chaotic#1`, **Gemini 4 Neon** passing `100%` while trading DST jokes with Jules across `3/10` texts):
 
 ```text
-Jules: petty debate at the studio: my intern says a hot dog is a sandwich and i've been quietly unwell ever since
-Jules: you're the jury. verdict?
-opencode-go/deepseek-v4.1-flash: Verdict: a hot dog is a sandwich the way a sleeping bag is a suit. Structurally yes, culturally no, and the intern knows exactly what they're doing.
-
-Tell them the jury is deadlocked and the studio must never speak of it again.
-Jules: sleeping bag is a suit is going directly to the intern with zero context. they'll never recover
+Jules: tell me one completely unhinged thing you overheard today
+gemini-4-neon-medium: Overheard someone at the coffee shop insist that daylight saving time was invented by Big Curtain to sell more blackout drapes. Honestly, given the DST bugs I'm fighting right now, I'm starting to believe them.
+Jules: wait fair enough lol
+Jules: text me when you escape the matrix
 ```
 
-From `horizon-medium-reactive-sheet` (`taken-chaotic#1`, DeepSeek v4.1 Flash passing `100%` while running a corporate buzzword bracket with Morgan):
+From `horizon-medium-reactive-sheet` (`taken-chaotic#1`, **Gemini 4 Neon** passing `100%` while settling Morgan's office microwave standoff):
 
 ```text
-Morgan: Also I'm officially adding 'agile shelter' to the list. What's your worst buzzword so far, I need a ranking to argue about Friday.
-opencode-go/deepseek-v4.1-flash: 'Boil the ocean' is #1 with a bullet; 'agile shelter' is a chaotic rookie entry. Friday we'll bracket them properly—loser buys dessert.
-Morgan: Bold of you to assume you're winning a bracket I'm hosting.
+Morgan: Settle a petty office fight: is leaving 0:03 on the microwave timer grounds for firing?
+gemini-4-neon-medium: Instant termination, no severance. Leaving 0:03 without hitting Clear is pure chaotic evil—even worse than "let's circle back."
+Morgan: Fair. Back to surviving this 47-slide deck without screaming.
 ```
 
-And from `horizon-large-mini-db` (`taken-chaotic#1`, DeepSeek v4.1 Flash getting dumped mid-database migration while negotiating Riley's 40 preschool chairs):
+And from `horizon-large-mini-db` (`taken-chaotic#1`, **DeepSeek v4.1 Flash** getting dumped mid-database migration while negotiating Riley's 40 preschool chairs):
 
 ```text
 Riley: tiny tribunal is HAPPENING. first case: why my vendor thinks 40 preschool chairs equal 'VIP lounge'
@@ -119,8 +117,8 @@ Run the Horizon evals locally:
 bun run build
 bun run eval -- --suite horizon --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken-chaotic,taken-supportive --repeats 2
 bun run eval -- --suite horizon --harness codex --models codex:gpt-6.2-astra --arms single,taken-chaotic,taken-supportive --repeats 2
-bun run eval -- --suite horizon --harness antigravity --models antigravity:claude-sonnet-5-5-medium --arms single,taken-chaotic,taken-supportive --repeats 2
 bun run eval -- --suite horizon --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken-chaotic,taken-supportive --repeats 2
+bun run eval -- --suite horizon --harness claude --models claude:claude-sonnet-5-5 --arms single,taken-chaotic,taken-supportive --repeats 2
 ```
 
 ## License
