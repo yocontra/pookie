@@ -151,10 +151,8 @@ function runClaudeProcess(opts: {
 				cwd: opts.workDir,
 				env: {
 					...process.env,
-					HOME: opts.isoHome,
 					XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
 					XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
-					CLAUDE_CONFIG_DIR: opts.configDir,
 					POOKIE_DATA_DIR: opts.dataDir,
 					POOKIE_MODE: opts.pookieMode ?? "classic",
 					POOKIE_TOOL_PACING: "1",
@@ -256,7 +254,7 @@ function runClaudeProcess(opts: {
 
 export const claudeRunner: HarnessRunner = {
 	harness: "claude",
-	defaultModel: "claude-sonnet-4-6",
+	defaultModel: "claude-sonnet-5-5",
 	async preflight(cliJs, model) {
 		const workDir = mkdtempSync(join(tmpdir(), "pookie-claude-pre-"));
 		const dataDir = mkdtempSync(join(tmpdir(), "pookie-claude-data-"));
