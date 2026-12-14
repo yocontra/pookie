@@ -130,7 +130,7 @@ function runOmpProcess(opts: {
 		opts.model,
 	];
 	if (!/:(?:off|minimal|low|medium|high|xhigh|max)$/i.test(opts.model)) {
-		args.push("--thinking", "low");
+		args.push("--thinking", "medium");
 	}
 
 	const mcpFile = join(opts.workDir, ".mcp.json");

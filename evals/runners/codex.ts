@@ -13,7 +13,7 @@ import type { PookieMode } from "../../src/mode.ts";
 import { pookieRepoRoot, pookieSkillsDir } from "./shared.ts";
 import type { EvalArm, HarnessRunner, RunnerOutput } from "./types.ts";
 
-function buildCodexSandbox(opts: {
+export function buildCodexSandbox(opts: {
 	dataDir: string;
 	cliJs: string;
 	arm: EvalArm;
@@ -29,13 +29,17 @@ function buildCodexSandbox(opts: {
 
 	const pookieMode = opts.pookieMode ?? "supportive";
 	if (opts.arm === "single") {
-		writeFileSync(join(codexHome, "config.toml"), "notify = []\n");
+		writeFileSync(
+			join(codexHome, "config.toml"),
+			['model_reasoning_effort = "medium"', "notify = []", ""].join("\n"),
+		);
 	} else {
 		const modelEnv =
 			process.env.POOKIE_MODEL || "cli:omp:opencode-go/deepseek-v4.1-flash";
 		writeFileSync(
 			join(codexHome, "config.toml"),
 			[
+				'model_reasoning_effort = "medium"',
 				"notify = []",
 				"",
 				"[mcp_servers.messages]",

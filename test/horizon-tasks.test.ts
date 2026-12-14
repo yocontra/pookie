@@ -13,6 +13,7 @@ import {
 	buildClaudeSandbox,
 	parseClaudeStreamOutput,
 } from "../evals/runners/claude.ts";
+import { buildCodexSandbox } from "../evals/runners/codex.ts";
 import {
 	loadBaselineSingleTrials,
 	pookieCliJs,
@@ -273,6 +274,38 @@ describe("horizon eval suite", () => {
 			expect(loaded[0]!.arm).toBe("single");
 		} finally {
 			rmSync(tmp, { recursive: true, force: true });
+		}
+	});
+
+	test("buildCodexSandbox configures medium reasoning effort in single and taken arms", () => {
+		const dataDir = mkdtempSync(join(tmpdir(), "pookie-codex-data-"));
+		const single = buildCodexSandbox({
+			dataDir,
+			cliJs: pookieCliJs(),
+			arm: "single",
+			pookieMode: "supportive",
+		});
+		const taken = buildCodexSandbox({
+			dataDir,
+			cliJs: pookieCliJs(),
+			arm: "taken",
+			pookieMode: "supportive",
+		});
+		try {
+			const singleToml = readFileSync(
+				join(single.codexHome, "config.toml"),
+				"utf8",
+			);
+			const takenToml = readFileSync(
+				join(taken.codexHome, "config.toml"),
+				"utf8",
+			);
+			expect(singleToml).toContain('model_reasoning_effort = "medium"');
+			expect(takenToml).toContain('model_reasoning_effort = "medium"');
+		} finally {
+			single.cleanup();
+			taken.cleanup();
+			rmSync(dataDir, { recursive: true, force: true });
 		}
 	});
 });
