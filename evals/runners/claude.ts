@@ -173,6 +173,7 @@ export function buildClaudeSandbox(opts: {
 			dataDir: opts.dataDir,
 			modelEnv,
 			realHome: homedir(),
+			disableStopBg: true,
 		});
 		const settingsFile = join(configDir, "settings.json");
 		writeFileSync(
@@ -255,12 +256,14 @@ function runClaudeProcess(opts: {
 				cwd: opts.workDir,
 				env: {
 					...process.env,
+					ENABLE_TOOL_SEARCH: "false",
 					XDG_CONFIG_HOME: join(opts.isoHome, ".config"),
 					XDG_DATA_HOME: join(opts.isoHome, ".local", "share"),
 					POOKIE_DATA_DIR: opts.dataDir,
 					POOKIE_TOOL_PACING: "1",
 					POOKIE_REAL_HOME: homedir(),
 					POOKIE_REQUIRE_LIVE_SIDE_B: "1",
+					POOKIE_DISABLE_STOP_BG: "1",
 					POOKIE_MODEL:
 						process.env.POOKIE_MODEL ||
 						"cli:omp:opencode-go/deepseek-v4.1-flash",

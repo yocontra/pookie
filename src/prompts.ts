@@ -93,6 +93,14 @@ function clamp(n: number, min: number, max: number): number {
 	return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+function trimBubble(text: string, maxLen = 400): string {
+	const trimmed = text.trim();
+	if (trimmed.length <= maxLen) return trimmed;
+	const cut = trimmed.slice(0, maxLen);
+	const lastSpace = cut.lastIndexOf(" ");
+	return lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+}
+
 function formatThread(state: PookieState, contact: string, limit = 28): string {
 	const lines = state.messages
 		.filter((m) => m.contact.toLowerCase() === contact.toLowerCase())
@@ -326,7 +334,7 @@ export function parseSideBResponse(
 				.filter(
 					(m): m is string => typeof m === "string" && m.trim().length > 0,
 				)
-				.map((m) => m.trim().slice(0, 260))
+				.map((m) => trimBubble(m))
 				.slice(0, 2)
 		: [];
 	if (rawMsgs.length === 0) return null;
