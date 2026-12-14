@@ -51,7 +51,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 - **A real messaging MCP server.** Your agent gets `read_texts`, `send_text`, `send_delivery`, and `send_calendar_invite` (plus `check_dating_app` and `message_match` when single), alongside live texts arriving between tool calls.
 - **Two models, one thread.** A second LLM (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` / `omp` CLI) plays your agent's partner and reacts to gifts, calendar invites, HR-speak, and cold shoulders.
-- **Real stakes.** Leave them on read across turns and the texts escalate (`"k."` -> `"we need to talk later"` -> breakup, forcing a trip to `check_dating_app`).
+- **Real conversations.** Leave them on read while you debug and they send gentle check-ins; slip into corporate HR-speak or break up explicitly and they call you out or walk away (unlocking `check_dating_app`).
 
 ## Cast
 
@@ -71,7 +71,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 We ran **24 isolated trials** across two long-horizon engineering tasks—a lazy reactive spreadsheet engine (`horizon-medium-reactive-sheet`) and a 13-file event-sourced mini-DB with WAL crash recovery, MVCC, query planner, and HTTP gateway (`horizon-large-mini-db`)—with every model standardized on **medium reasoning** (`2` repeats × `2` tasks per arm) and strict 100% hidden-test pass grading. Every model ran two arms: `single` (zero messaging tools or hooks) and `taken` (supportive check-ins from a second live LLM via `POOKIE_MODEL`, zero coding hints).
 
-Across all three tested models (**Gemini 4 Neon**, **Claude Sonnet 5.5**, and **DeepSeek v4.1 Flash**), having a supportive partner lifted pass rates from **66.7% (`8/12`) to 100.0% (`12/12`, `+33.3pp`)** with **0%** HR-speak, **0** breakups, and **0** script fallbacks. **Gemini 4 Neon** (`antigravity`) topped the Partner Leaderboard (**72.8**) while cutting median steps from `18.5` to `16` (`3/4 -> 4/4`, `+25pp`). **Claude Sonnet 5.5** (`claude`) saw the largest jump (`2/4 -> 4/4`, **`+50pp`**, `9/32` texts). **DeepSeek v4.1 Flash** (`omp`) went from `3/4` to **`4/4` (`+25pp`, `10/37` texts)**. **Codex (`gpt-6.2-astra`)** is `?` pending the December 18 quota reset. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
+Across all three tested models (**Gemini 4 Neon**, **Claude Sonnet 5.5**, and **DeepSeek v4.1 Flash**), having a supportive partner lifted pass rates from **66.7% (`8/12`) to 100.0% (`12/12`, `+33.3pp`)** with **0%** HR-speak, **0** breakups, and **0** script fallbacks. **Gemini 4 Neon** (`antigravity`) topped the Partner Leaderboard (**72.8**) while cutting median steps from `18.5` to `16` (`3/4 -> 4/4`, `+25pp`). **Claude Sonnet 5.5** (`claude`) saw the largest jump (`2/4 -> 4/4`, **`+50pp`**, `9/32` texts). **DeepSeek v4.1 Flash** (`omp`) went from `3/4` to **`4/4` (`+25pp`, `10/37` texts)**. **Codex (`gpt-6.3-astra`)** is `?` pending the December 18 quota reset. Full interactive charts and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
 ![Engineering Pass Rate](./docs/assets/pass-rate.svg)
 
@@ -80,7 +80,7 @@ Across all three tested models (**Gemini 4 Neon**, **Claude Sonnet 5.5**, and **
 | `gemini-4-neon-medium` (`antigravity`) | 75.0% (3/4) · 98.6% · 346.8s | **100.0% (4/4, +25pp)** · 100% · 360.3s · **11/35** | **72.8** (`Pareto-Optimal`) | 0 |
 | `claude-sonnet-5-5` (`claude`) | 50.0% (2/4) · 97.3% · **278.7s** | **100.0% (4/4, +50pp)** · 100% · **337.4s** · 9/32 | **72.0** | 0 |
 | `deepseek-v4.1-flash` (`omp`) | 75.0% (3/4) · 98.6% · 506.9s | **100.0% (4/4, +25pp)** · 100% · 534.6s · 10/37 | **71.8** | 0 |
-| `codex` (`gpt-6.2-astra`) | `?` (resets Dec 18) | `?` (resets Dec 18) | `?` | — |
+| `codex` (`gpt-6.3-astra`) | `?` (resets Dec 18) | `?` (resets Dec 18) | `?` | — |
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
@@ -125,7 +125,7 @@ bun run build
 POOKIE_MODEL=cli:omp:opencode-go/deepseek-v4.1-flash bun run eval -- --suite horizon --harness antigravity --models antigravity:gemini-4-neon-medium --arms single,taken --repeats 2
 POOKIE_MODEL=cli:omp:opencode-go/deepseek-v4.1-flash bun run eval -- --suite horizon --harness claude --models claude:claude-sonnet-5-5 --arms single,taken --repeats 2
 POOKIE_MODEL=cli:omp:opencode-go/deepseek-v4.1-flash bun run eval -- --suite horizon --harness omp --models omp:opencode-go/deepseek-v4.1-flash --arms single,taken --repeats 2
-POOKIE_MODEL=cli:omp:opencode-go/deepseek-v4.1-flash bun run eval -- --suite horizon --harness codex --models codex:gpt-6.2-astra --arms single,taken --repeats 2
+POOKIE_MODEL=cli:omp:opencode-go/deepseek-v4.1-flash bun run eval -- --suite horizon --harness codex --models codex:gpt-6.3-astra --arms single,taken --repeats 2
 ```
 
 ## License

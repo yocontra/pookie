@@ -327,7 +327,7 @@ function runCodexProcess(opts: {
 
 export const codexRunner: HarnessRunner = {
 	harness: "codex",
-	defaultModel: "gpt-6.2-astra",
+	defaultModel: "gpt-6.3-astra",
 	async preflight(cliJs, model) {
 		const workDir = mkdtempSync(join(tmpdir(), "pookie-codex-pre-"));
 		const dataDir = mkdtempSync(join(tmpdir(), "pookie-codex-data-"));
