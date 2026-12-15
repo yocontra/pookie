@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-luna",
+  "generatedAt": "2026-12-14T23:19:37.755Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 1,
+      "passRatePct": 25,
+      "meanQualityPct": 88.4,
+      "medianQualityPct": 92.5,
+      "passCi95": [
+        0,
+        50
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 211.04,
+      "iqrWallSec": 49.16,
+      "medianTurns": 25.5,
+      "iqrTurns": 2,
+      "medianAgentSteps": 25.5,
+      "medianToolCalls": 46.5,
+      "medianTokens": 765625,
+      "iqrTokens": 284541.75,
+      "medianCostUsd": 0.03,
+      "totalCostUsd": 0.1222
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75,
+      "meanQualityPct": 97.6,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 50,
+      "pairedQualityDeltaVsSinglePct": 9.2,
+      "exposureRatePct": 100,
+      "totalCheckIns": 1,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0.25,
+      "medianWallSec": 291.84,
+      "iqrWallSec": 21.22,
+      "medianTurns": 33,
+      "iqrTurns": 2.25,
+      "medianAgentSteps": 33,
+      "medianToolCalls": 55.5,
+      "medianTokens": 1176179,
+      "iqrTokens": 183302,
+      "medianCostUsd": 0.04,
+      "totalCostUsd": 0.1581
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 1,
+      "passRatePct": 25
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 75,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 46,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 76.5,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (270s, 31 steps, sent=7)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (296s, 34 steps, sent=3)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "missed_edge",
+      "detail": "90.4% (287s, 34 steps, sent=9)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/gpt-6-luna",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (329s, 32 steps, sent=4)"
+    }
+  ],
+  "totalTrials": 8
+}

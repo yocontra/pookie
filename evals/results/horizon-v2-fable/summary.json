@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-fable",
+  "generatedAt": "2026-12-14T23:48:23.007Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 25,
+      "pairedQualityDeltaVsSinglePct": 1.4,
+      "exposureRatePct": 100,
+      "totalCheckIns": 2,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0.5,
+      "medianWallSec": 476.87,
+      "iqrWallSec": 25.42,
+      "medianTurns": 13.5,
+      "iqrTurns": 3.25,
+      "medianAgentSteps": 13.5,
+      "medianToolCalls": 12.5,
+      "medianTokens": 55219,
+      "iqrTokens": 5416.75,
+      "medianCostUsd": 3.68,
+      "totalCostUsd": 14.8374
+    },
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75,
+      "meanQualityPct": 98.6,
+      "medianQualityPct": 100,
+      "passCi95": [
+        50,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 467.16,
+      "iqrWallSec": 34.79,
+      "medianTurns": 7,
+      "iqrTurns": 4.5,
+      "medianAgentSteps": 7,
+      "medianToolCalls": 6,
+      "medianTokens": 55258.5,
+      "iqrTokens": 3138,
+      "medianCostUsd": 3.59,
+      "totalCostUsd": 14.2426
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    },
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 3,
+      "passRatePct": 75
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 27.5,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0.25,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 74.4,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (433s, 15 steps, sent=3)"
+    },
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (475s, 15 steps, sent=3)"
+    },
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (479s, 11 steps, sent=2)"
+    },
+    {
+      "harness": "claude",
+      "model": "fable",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (523s, 12 steps, sent=3)"
+    }
+  ],
+  "totalTrials": 8
+}

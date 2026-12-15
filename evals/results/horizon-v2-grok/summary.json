@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-grok",
+  "generatedAt": "2026-12-15T01:17:06.524Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 2,
+      "passRatePct": 50,
+      "meanQualityPct": 97.3,
+      "medianQualityPct": 97.3,
+      "passCi95": [
+        50,
+        50
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 1289.71,
+      "iqrWallSec": 56.23,
+      "medianTurns": 15.5,
+      "iqrTurns": 5,
+      "medianAgentSteps": 15.5,
+      "medianToolCalls": 43.5,
+      "medianTokens": 1560960.5,
+      "iqrTokens": 425435.5,
+      "medianCostUsd": 1.62,
+      "totalCostUsd": 6.7728
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 50,
+      "pairedQualityDeltaVsSinglePct": 2.7,
+      "exposureRatePct": 100,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 1019.1,
+      "iqrWallSec": 352.26,
+      "medianTurns": 42,
+      "iqrTurns": 39.75,
+      "medianAgentSteps": 42,
+      "medianToolCalls": 78,
+      "medianTokens": 4603047.5,
+      "iqrTokens": 5302787.5,
+      "medianCostUsd": 3.11,
+      "totalCostUsd": 12.9014
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 2,
+      "passRatePct": 50
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 76,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 84,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (829s, 24 steps, sent=20)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "faster_convergence",
+      "detail": "100.0% (850s, 25 steps, sent=21)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (1188s, 59 steps, sent=57)"
+    },
+    {
+      "harness": "omp",
+      "model": "opencode-go/grok-4.7",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (1225s, 81 steps, sent=79)"
+    }
+  ],
+  "totalTrials": 8
+}
