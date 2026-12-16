@@ -8,6 +8,8 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+[**Read the blog post: I Gave My AI Model a Partner, Here's What Happened →**](https://contra.io/blog/i-gave-my-ai-model-a-partner/)
+
 </div>
 
 > Yes, this is very stupid! Originally a funny joke making fun of AI companion startups, I thought it might be interesting to see what would happen if you gave your AI agent a partner. Probably a 60 billion dollar company?
