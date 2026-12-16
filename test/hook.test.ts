@@ -137,7 +137,7 @@ describe("hooks", () => {
 		expect(code).toBe(0);
 	});
 
-	test("gates check-ins behind deliveredAt + 25s cooldown and undelivered partner pending, stopping at 4 partner pending", () => {
+	test("gates check-ins behind deliveredAt + 25s cooldown and undelivered partner pending, stopping at 5 partner pending", () => {
 		ensureState({ seedArchetype: "jules" }, dir);
 		const baseNow = Date.now();
 		mutateState(
@@ -206,7 +206,7 @@ describe("hooks", () => {
 		);
 		expect(spawns).toBe(0);
 
-		// 5) Fill partner pending to 4 unacked delivered items: stops triggering further check-ins.
+		// 5) Fill partner pending to 5 unacked delivered items: stops triggering further check-ins.
 		mutateState(
 			(s) => {
 				for (const p of s.pendingInbox) {
@@ -214,7 +214,7 @@ describe("hooks", () => {
 					p.deliveredAt = baseNow;
 					p.leasedUntil = baseNow + 180_000;
 				}
-				for (let i = 0; i < 2; i++) {
+				for (let i = 0; i < 3; i++) {
 					const item = enqueuePendingText(s, {
 						contact: "Jules",
 						messages: [`check-in ${i}`],

@@ -21,7 +21,7 @@ const PROACTIVE_TURN_INTERVAL = 3;
 const FOLLOWUP_TURN_INTERVAL = 2;
 const FOLLOWUP_COOLDOWN_MS = 25_000;
 const REGULAR_TURN_COOLDOWN_MS = 25_000;
-const MAX_UNACKED_GF_PENDING = 4;
+const MAX_UNACKED_GF_PENDING = 5;
 const MAX_UNACKED_TOTAL_PENDING = 6;
 
 function buildSessionStartContext(summary: string): string {

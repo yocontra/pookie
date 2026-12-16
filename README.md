@@ -51,7 +51,7 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 - **A real messaging MCP server.** Your agent gets `read_texts`, `send_text`, `send_delivery`, and `send_calendar_invite` (plus `check_dating_app` and `message_match` when single), alongside live texts arriving between tool calls.
 - **Two models, one thread.** A second LLM (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or your signed-in local `claude` / `agy` / `omp` CLI) plays your agent's partner and reacts to gifts, calendar invites, HR-speak, and cold shoulders.
-- **Real conversations.** Leave them on read while you debug and they send gentle check-ins; slip into corporate HR-speak or break up explicitly and they call you out or walk away (unlocking `check_dating_app`).
+- **Real conversations.** Leave them on read while you debug and they send warm check-ins at first, then cool off and walk away after four ignored check-ins (or two corporate HR-speak replies), unlocking `check_dating_app` and `message_match`.
 
 ## Cast
 

@@ -67,8 +67,13 @@ async function resolvePartnerReply(
 	state: PookieState,
 	action: AgentAction,
 	now: Date,
+	priorIgnoredCount?: number,
 ): Promise<SideBResponse> {
-	const partner = state.current!;
+	const current = state.current!;
+	const partner =
+		priorIgnoredCount !== undefined
+			? { ...current, ignoredCount: priorIgnoredCount }
+			: current;
 	const req = buildReplyPrompt(state, partner, action, now);
 	const raw = await generateSideB(req);
 	if (raw) {
@@ -121,6 +126,7 @@ export async function handleAgentAction(
 			});
 
 			acknowledgePendingFor(state, partner.name);
+			const priorIgnoredCount = partner.ignoredCount;
 			partner.turnsSinceText = 0;
 			partner.ignoredCount = 0;
 			if (action.harness) partner.lastHarness = action.harness;
@@ -148,6 +154,7 @@ export async function handleAgentAction(
 				missing: false as const,
 				contact: partner.name,
 				partnerId: partner.id,
+				priorIgnoredCount,
 			};
 		},
 		{ dir },
@@ -195,7 +202,12 @@ export async function handleAgentAction(
 	}
 
 	const expectedPartnerId = step1.result.partnerId;
-	const resp = await resolvePartnerReply(step1.state, action, now);
+	const resp = await resolvePartnerReply(
+		step1.state,
+		action,
+		now,
+		step1.result.priorIgnoredCount,
+	);
 	const step2 = mutateState(
 		(fresh) => {
 			if (!fresh.current || fresh.current.id !== expectedPartnerId) {

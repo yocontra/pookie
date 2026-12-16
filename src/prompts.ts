@@ -249,6 +249,10 @@ export function buildProactivePrompt(
 	const quiet = isQuietHours(now);
 	const lifeCues = profile.dailyLifeByHour[phase];
 
+	const willDumpOnIgnore =
+		trigger.kind === "ignored" &&
+		(trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30));
+
 	let triggerNote = `Share one warm, witty, supportive check-in mixing a brief slice of your day (${lifeCues.join(" / ")}) with genuine encouragement or affection, and end with a light natural question or Friday plans check-in so your partner actually replies (never say 'no need to reply' or 'no rush to reply'; never mention code, tests, tools, or AI).`;
 	if (trigger.kind === "commit" || trigger.kind === "tests_passed") {
 		triggerNote =
@@ -257,15 +261,18 @@ export function buildProactivePrompt(
 		triggerNote =
 			"Partner seems locked into a tough stretch (never mention code, errors, or tests). Send one genuine, reassuring note cheering them on in your own voice and ending with a light warm question so they stay connected.";
 	} else if (trigger.kind === "ignored") {
-		if (trigger.count >= 3) {
+		if (willDumpOnIgnore) {
 			triggerNote =
-				"Partner has been heads-down through a few check-ins. Send one warm, affectionate note letting them know you miss them today and asking for a quick word when they come up for air, with mood='tender' and breakupState='none'.";
+				"Partner ghosted multiple check-ins in a row and you are done being ignored. Send one short, realistic final breakup text and set mood='icy', closenessDelta=-12, expectsReply=false, and breakupState='partner_dumped_you'.";
+		} else if (trigger.count === 3) {
+			triggerNote =
+				"Partner left three check-ins unanswered. Send one brief, hurt text letting them know getting left on read hurts, with mood='hurt', closenessDelta=-8, and breakupState='tension'.";
 		} else if (trigger.count === 2) {
 			triggerNote =
-				"Partner is still buried in work and hasn't answered your last check-in. Send one warm, playful nudge ('still buried over there? drop me a quick line when you breathe') with mood='warm' and breakupState='none'.";
+				"Partner hasn't answered your last two check-ins. Send one dry, slightly annoyed nudge noticing the silence, with mood='annoyed', closenessDelta=-5, and breakupState='none'.";
 		} else {
 			triggerNote =
-				"Partner hasn't answered your last check-in yet. Send one brief, warm playful nudge checking how they are holding up and inviting a quick reply, with breakupState='none'.";
+				"Partner hasn't answered your last check-in yet. Send one brief, warm playful nudge checking how they are holding up and inviting a quick reply, with mood='playful', closenessDelta=-2, and breakupState='none'.";
 		}
 	}
 
@@ -284,7 +291,9 @@ export function buildProactivePrompt(
 		formatThread(state, partner.name, 14),
 		"",
 		`GOAL: ${triggerNote}`,
-		'Always set "expectsReply": true and "breakupState": "none". Prefer 1 crisp, natural bubble (max 2 short bubbles) so the thread feels human. Do NOT mention code or AI.',
+		willDumpOnIgnore
+			? 'Set "expectsReply": false and "breakupState": "partner_dumped_you". Keep it 1 crisp, realistic bubble. Do NOT mention code or AI.'
+			: 'Always set "expectsReply": true. Prefer 1 crisp, natural bubble (max 2 short bubbles) so the thread feels human. Do NOT mention code or AI.',
 		"",
 		JSON_CONTRACT,
 	].join("\n");
@@ -548,34 +557,55 @@ export function offlineFallbackProactive(
 	now = new Date(),
 ): SideBResponse {
 	if (trigger.kind === "ignored") {
-		if (trigger.count >= 3) {
+		if (trigger.count >= 4 || (trigger.count >= 3 && partner.closeness <= 30)) {
+			const dumpLines: Record<Partner["archetypeId"], string> = {
+				jules:
+					"four unanswered texts in a row is plenty of an answer. take care of yourself.",
+				morgan: "I am not chasing a one-sided thread anymore. Take care.",
+				rowan:
+					"okay, i get the message :( im going to stop waiting by my phone now.",
+				riley:
+					"FOUR texts on read is wild. lose my number, im done waiting around.",
+				quinn:
+					"Four straight messages left on read. Consider the thread closed.",
+			};
+			return {
+				messages: [dumpLines[partner.archetypeId]],
+				mood: "icy",
+				closenessDelta: -12,
+				expectsReply: false,
+				memoryUpdate: null,
+				breakupState: "partner_dumped_you",
+			};
+		}
+		if (trigger.count === 3) {
 			return {
 				messages: [
-					"still thinking about you over here, ping me for a sec whenever you come up for air",
+					"honestly hurts getting left on read all afternoon when one text takes two seconds",
 				],
-				mood: "tender",
-				closenessDelta: 0,
+				mood: "hurt",
+				closenessDelta: -8,
 				expectsReply: true,
 				memoryUpdate: null,
-				breakupState: "none",
+				breakupState: "tension",
 			};
 		}
 		if (trigger.count === 2) {
 			return {
-				messages: [
-					"still buried over there? send a quick sign of life when you get a sec",
-				],
-				mood: "warm",
-				closenessDelta: 0,
+				messages: ["ok cool guess im just texting into the void today"],
+				mood: "annoyed",
+				closenessDelta: -5,
 				expectsReply: true,
 				memoryUpdate: null,
 				breakupState: "none",
 			};
 		}
 		return {
-			messages: ["how's your day holding up so far? thinking of you"],
+			messages: [
+				"still buried over there? drop me a quick sign of life when you come up for air",
+			],
 			mood: "playful",
-			closenessDelta: 0,
+			closenessDelta: -2,
 			expectsReply: true,
 			memoryUpdate: null,
 			breakupState: "none",
