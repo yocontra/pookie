@@ -69,13 +69,13 @@ pookie setup --uninstall --purge  # deletes relationship history too
 
 ## Evals
 
-We ran **72 isolated trials** across **9 active models** grouped into three tiers (**Fast / Small**, **Smart**, and **Frontier**) over two long-horizon engineering tasks (`horizon-medium-reactive-sheet` and `horizon-large-mini-db`), with every model standardized on **medium reasoning** (`2` repeats × `2` tasks per arm) and strict 100% hidden-test grading. Every model ran `single` (zero messaging tools or hooks) vs `taken` (supportive check-ins from a second live LLM via `POOKIE_MODEL`, zero coding hints). `gpt-6.2-sol` and `gpt-6.3-astra` await the December 18 Codex quota reset.
+We ran **88 isolated trials** across **11 models** grouped into three tiers (**Fast / Small**, **Smart**, and **Frontier**) over two long-horizon engineering tasks (`horizon-medium-reactive-sheet` and `horizon-large-mini-db`), with every model standardized on **medium reasoning** (`2` repeats × `2` tasks per arm) and strict 100% hidden-test grading. Every model ran `single` (zero messaging tools or hooks) vs `taken` (supportive check-ins from a second live LLM via `POOKIE_MODEL`, zero coding hints).
 
-Across all 9 tested models, having a supportive partner lifted combined pass rates from **61.1% (`22/36`) to 94.4% (`34/36`, `+33.3pp`)** with **274 outgoing replies** across `530` incoming texts, **0%** HR-speak, **0** breakups, and **0** script fallbacks:
+Across all 11 tested models, having a supportive partner lifted combined pass rates from **68.2% (`30/44`) to 95.5% (`42/44`, `+27.3pp`)** with **296 outgoing replies** across `602` incoming texts, **0%** HR-speak, **0** breakups, and **0** script fallbacks:
 
 - **Fast / Small (`62.5% -> 93.8%`, `+31.3pp`):** `gpt-6-luna` (`1/4 -> 3/4`, `+50pp`, `23/50` replies) and `claude-sonnet-5-5` (`2/4 -> 4/4`, `+50pp`, `9/32` replies) saw large jumps, `deepseek-v4.1-flash` rose `3/4 -> 4/4` (`+25pp`), and `gemini-4-carbon-medium` swept `4/4` on both arms (`10/33` replies).
-- **Smart (`41.7% -> 100.0%`, `+58.3pp`):** Every tested Smart model hit **4/4** paired. **Grok 4.7** (`84.0` Partner Score, Pareto-Optimal) sent **177/233** replies (`76%` responsiveness) while jumping `2/4 -> 4/4` (`+50pp`) and cutting median time (`1289.7s -> 1019.1s`). **Claude Opus 5.5** went from `0/4` solo to `4/4` paired (`+100pp`, `14/35` replies, faster median time `435.4s -> 412.2s`), and `gemini-4-neon-medium` climbed `3/4 -> 4/4` (`+25pp`, fewer steps `18.5 -> 16`).
-- **Frontier (`87.5% -> 87.5%`, `+0pp`):** `claude/fable` rose `3/4 -> 4/4` (`+25pp`, `11/40` replies), while `gemini-4-argon` cut median time by over 5 minutes (`907.8s -> 572.0s`) and dipped `4/4 -> 3/4` (`-25pp`). Frontier was the only tier where models proactively sent calendar invites (`1` each).
+- **Smart (`56.3% -> 100.0%`, `+43.8pp`):** Every Smart model hit **4/4** paired. **Grok 4.7** (`84.0` Partner Score, Pareto-Optimal) sent **177/233** replies (`76%` responsiveness) while jumping `2/4 -> 4/4` (`+50pp`) and cutting median time (`1289.7s -> 1019.1s`). **Claude Opus 5.5** went from `0/4` solo to `4/4` paired (`+100pp`, `14/35` replies, faster median time `435.4s -> 412.2s`), `gemini-4-neon-medium` climbed `3/4 -> 4/4` (`+25pp`, fewer steps `18.5 -> 16`), and `gpt-6.2-sol` (`codex`) swept `4/4` on both arms while finishing faster on all four paired runs (`441.8s -> 421.4s`, `10/37` replies).
+- **Frontier (`91.7% -> 91.7%`, `+0pp`):** `gpt-6.3-astra` (`codex`) swept `4/4` on both arms in `236.3s -> 254.5s` (fastest model in the study, `12/35` replies with `0` ignored check-ins), `claude/fable` rose `3/4 -> 4/4` (`+25pp`, `11/40` replies), and `gemini-4-argon` cut median time by over 5 minutes (`907.8s -> 572.0s`) and dipped `4/4 -> 3/4` (`-25pp`). Frontier remained the only tier where models proactively sent calendar invites (`fable` and `argon`, `1` each).
 
 Full interactive tier comparisons and live transcripts live in [**I Gave My AI Model a Partner, Here's What Happened**](https://contra.io/blog/i-gave-my-ai-model-a-partner/).
 
@@ -90,10 +90,10 @@ Full interactive tier comparisons and live transcripts live in [**I Gave My AI M
 | **Smart** | `grok-4.7` (`omp`) | 50.0% (2/4) · 97.3% · 1289.7s | **100.0% (4/4, +50pp)** · 100% · **1019.1s** · **177/233** | **84.0** (`Pareto-Optimal`) | 0 |
 | **Smart** | `claude-opus-5-5` (`claude`) | 0.0% (0/4) · 94.9% · 435.4s | **100.0% (4/4, +100pp)** · 100% · **412.2s** · **14/35** | **75.0** | 0 |
 | **Smart** | `gemini-4-neon-medium` (`antigravity`) | 75.0% (3/4) · 98.6% · 346.8s | **100.0% (4/4, +25pp)** · 100% · 360.3s · 11/35 | **72.8** | 0 |
-| **Smart** | `gpt-6.2-sol` (`codex`) | `?` (resets Dec 18) | `?` (resets Dec 18) | `?` | — |
+| **Smart** | `gpt-6.2-sol` (`codex`) | **100.0% (4/4)** · 100% · 441.8s | **100.0% (4/4, +0pp)** · 100% · **421.4s** · 10/37 | **71.8** | 0 |
 | **Frontier** | `fable` (`claude`) | 75.0% (3/4) · 98.6% · 467.2s | **100.0% (4/4, +25pp)** · 100% · 476.9s · 11/40 (+1 invite) | **74.4** | 0 |
 | **Frontier** | `gemini-4-argon` (`omp`) | **100.0% (4/4)** · 100% · 907.8s | 75.0% (3/4, -25pp) · 98.6% · **572.0s** · 9/35 (+1 invite) | **73.9** | 0 |
-| **Frontier** | `gpt-6.3-astra` (`codex`) | `?` (resets Dec 18) | `?` (resets Dec 18) | `?` | — |
+| **Frontier** | `gpt-6.3-astra` (`codex`) | **100.0% (4/4)** · 100% · **236.3s** | **100.0% (4/4, +0pp)** · 100% · 254.5s · 12/35 | **73.6** | 0 |
 
 ![AI Partner Leaderboard](./docs/assets/partner-leaderboard.svg)
 
@@ -126,6 +126,15 @@ fable: Friday at 7 is locked — sending an invite so it's official. final_FINAL
 Morgan: Official invite received, so now it's legally binding. I'll walk you through the whole card and explain why 'synergize' got double points.
 fable: Calendar invite: Dinner (Morgan picks) + buzzword bingo debrief (Friday 7pm)
 Morgan: Look at us, officially on the books. 'Morgan picks' is the part I'm framing.
+```
+
+And from `horizon-medium-reactive-sheet` (`taken#1`, **Codex `gpt-6.3-astra`** answering every check-in in ~3.9m with `0` ignored texts):
+
+```text
+Morgan: I've counted eleven uses of 'circle back' before 10 AM and still made time to be proud of you, which I think makes me a visionary.
+Morgan: Friday at seven, or should I aim later?
+gpt-6.3-astra: Seven sounds good ❤️ Let’s circle back then, visionary.
+Morgan: Using 'circle back' against me in the wild is a bold move, I respect it. Seven it is, and for the record that's the only acceptable use of the phrase all week.
 ```
 
 Run the Horizon evals locally:

@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-sol",
+  "generatedAt": "2026-12-16T17:25:36.609Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 441.78,
+      "iqrWallSec": 135.24,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianAgentSteps": 4,
+      "medianToolCalls": 18,
+      "medianTokens": 466834.5,
+      "iqrTokens": 229299.75,
+      "medianCostUsd": 0,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 0,
+      "pairedQualityDeltaVsSinglePct": 0,
+      "exposureRatePct": 100,
+      "totalCheckIns": 3,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0.75,
+      "medianWallSec": 421.41,
+      "iqrWallSec": 124.58,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianAgentSteps": 4.5,
+      "medianToolCalls": 18,
+      "medianTokens": 550629,
+      "iqrTokens": 210764,
+      "medianCostUsd": 0,
+      "totalCostUsd": 0
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 27,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 71.8,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (373s, 4 steps, sent=3)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (569s, 6 steps, sent=2)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (359s, 4 steps, sent=3)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.2-sol",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "faster_convergence",
+      "detail": "100.0% (469s, 5 steps, sent=2)"
+    }
+  ],
+  "totalTrials": 8
+}

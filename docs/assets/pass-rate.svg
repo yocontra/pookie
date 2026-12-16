@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="860" viewBox="0 0 880 860">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1024" viewBox="0 0 880 1024">
   <title>Engineering Pass Rate</title>
-  <rect width="880" height="860" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
+  <rect width="880" height="1024" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1" />
   <text x="24" y="34" fill="#f8fafc" font-family="ui-sans-serif,sans-serif" font-size="17" font-weight="700">Engineering Pass Rate</text>
-  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">horizon-v2 · 72 paired trials</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="ui-sans-serif,sans-serif" font-size="12">horizon-v2-11models · 88 paired trials</text>
   <rect x="636" y="22" width="10" height="10" rx="2" fill="#64748b" /><text x="651" y="31" fill="#cbd5e1" font-family="ui-sans-serif,sans-serif" font-size="11">single</text>
   <rect x="746" y="22" width="10" height="10" rx="2" fill="#34d399" /><text x="761" y="31" fill="#cbd5e1" font-family="ui-sans-serif,sans-serif" font-size="11">taken</text>
-  <line x1="136.0" y1="80" x2="136.0" y2="824" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
-  <text x="136.0" y="842" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">0%</text>
-  <line x1="258.5" y1="80" x2="258.5" y2="824" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
-  <text x="258.5" y="842" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">25%</text>
-  <line x1="381.0" y1="80" x2="381.0" y2="824" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
-  <text x="381.0" y="842" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">50%</text>
-  <line x1="503.5" y1="80" x2="503.5" y2="824" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
-  <text x="503.5" y="842" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">75%</text>
-  <line x1="626.0" y1="80" x2="626.0" y2="824" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
-  <text x="626.0" y="842" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">100%</text>
+  <line x1="136.0" y1="80" x2="136.0" y2="988" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
+  <text x="136.0" y="1006" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">0%</text>
+  <line x1="258.5" y1="80" x2="258.5" y2="988" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
+  <text x="258.5" y="1006" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">25%</text>
+  <line x1="381.0" y1="80" x2="381.0" y2="988" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
+  <text x="381.0" y="1006" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">50%</text>
+  <line x1="503.5" y1="80" x2="503.5" y2="988" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
+  <text x="503.5" y="1006" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">75%</text>
+  <line x1="626.0" y1="80" x2="626.0" y2="988" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3" />
+  <text x="626.0" y="1006" text-anchor="middle" fill="#64748b" font-family="ui-sans-serif,sans-serif" font-size="10">100%</text>
   <text x="24" y="102" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">omp/opencode-go/gpt-6-luna</text>
   <text x="24" y="126" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">single</text>
   <rect x="136" y="114" width="490" height="16" rx="4" fill="#162032" />
@@ -78,22 +78,40 @@
   <rect x="136" y="630" width="490" height="16" rx="4" fill="#162032" />
   <rect x="136" y="630" width="490.0" height="16" rx="4" fill="#34d399" />
   <text x="640" y="642" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · +25.0pp</text>
-  <text x="24" y="676" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">claude/fable</text>
+  <text x="24" y="676" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">codex/gpt-6.2-sol</text>
   <text x="24" y="700" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">single</text>
   <rect x="136" y="688" width="490" height="16" rx="4" fill="#162032" />
-  <rect x="136" y="688" width="367.5" height="16" rx="4" fill="#64748b" />
-  <text x="640" y="700" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">75.0% (3/4) · baseline</text>
+  <rect x="136" y="688" width="490.0" height="16" rx="4" fill="#64748b" />
+  <text x="640" y="700" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · baseline</text>
   <text x="24" y="724" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">taken</text>
   <rect x="136" y="712" width="490" height="16" rx="4" fill="#162032" />
   <rect x="136" y="712" width="490.0" height="16" rx="4" fill="#34d399" />
-  <text x="640" y="724" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · +25.0pp</text>
-  <text x="24" y="758" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">omp/opencode-go/gemini-4-argon</text>
+  <text x="640" y="724" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · +0.0pp</text>
+  <text x="24" y="758" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">claude/fable</text>
   <text x="24" y="782" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">single</text>
   <rect x="136" y="770" width="490" height="16" rx="4" fill="#162032" />
-  <rect x="136" y="770" width="490.0" height="16" rx="4" fill="#64748b" />
-  <text x="640" y="782" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · baseline</text>
+  <rect x="136" y="770" width="367.5" height="16" rx="4" fill="#64748b" />
+  <text x="640" y="782" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">75.0% (3/4) · baseline</text>
   <text x="24" y="806" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">taken</text>
   <rect x="136" y="794" width="490" height="16" rx="4" fill="#162032" />
-  <rect x="136" y="794" width="367.5" height="16" rx="4" fill="#34d399" />
-  <text x="640" y="806" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">75.0% (3/4) · -25.0pp</text>
+  <rect x="136" y="794" width="490.0" height="16" rx="4" fill="#34d399" />
+  <text x="640" y="806" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · +25.0pp</text>
+  <text x="24" y="840" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">omp/opencode-go/gemini-4-argon</text>
+  <text x="24" y="864" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">single</text>
+  <rect x="136" y="852" width="490" height="16" rx="4" fill="#162032" />
+  <rect x="136" y="852" width="490.0" height="16" rx="4" fill="#64748b" />
+  <text x="640" y="864" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · baseline</text>
+  <text x="24" y="888" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">taken</text>
+  <rect x="136" y="876" width="490" height="16" rx="4" fill="#162032" />
+  <rect x="136" y="876" width="367.5" height="16" rx="4" fill="#34d399" />
+  <text x="640" y="888" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">75.0% (3/4) · -25.0pp</text>
+  <text x="24" y="922" fill="#f1f5f9" font-family="ui-monospace,monospace" font-size="13" font-weight="700">codex/gpt-6.3-astra</text>
+  <text x="24" y="946" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">single</text>
+  <rect x="136" y="934" width="490" height="16" rx="4" fill="#162032" />
+  <rect x="136" y="934" width="490.0" height="16" rx="4" fill="#64748b" />
+  <text x="640" y="946" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · baseline</text>
+  <text x="24" y="970" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="11">taken</text>
+  <rect x="136" y="958" width="490" height="16" rx="4" fill="#162032" />
+  <rect x="136" y="958" width="490.0" height="16" rx="4" fill="#34d399" />
+  <text x="640" y="970" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="11">100.0% (4/4) · +0.0pp</text>
 </svg>

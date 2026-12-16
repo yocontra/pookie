@@ -1,0 +1,145 @@
+{
+  "runId": "horizon-v2-astra",
+  "generatedAt": "2026-12-16T17:59:40.212Z",
+  "skipped": [],
+  "arms": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "single",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": null,
+      "pairedQualityDeltaVsSinglePct": null,
+      "exposureRatePct": 0,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 236.31,
+      "iqrWallSec": 56.34,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianAgentSteps": 5.5,
+      "medianToolCalls": 10,
+      "medianTokens": 264437.5,
+      "iqrTokens": 133969,
+      "medianCostUsd": 0,
+      "totalCostUsd": 0
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100,
+      "meanQualityPct": 100,
+      "medianQualityPct": 100,
+      "passCi95": [
+        100,
+        100
+      ],
+      "pairedDeltaVsSinglePct": 0,
+      "pairedQualityDeltaVsSinglePct": 0,
+      "exposureRatePct": 100,
+      "totalCheckIns": 0,
+      "totalFallbacks": 0,
+      "avgIgnoredCount": 0,
+      "medianWallSec": 254.53,
+      "iqrWallSec": 56.32,
+      "medianTurns": 1,
+      "iqrTurns": 0,
+      "medianAgentSteps": 6.5,
+      "medianToolCalls": 12.5,
+      "medianTokens": 330826.5,
+      "iqrTokens": 62796.75,
+      "medianCostUsd": 0,
+      "totalCostUsd": 0
+    }
+  ],
+  "byCategory": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "single",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "category": "implement",
+      "trials": 4,
+      "passCount": 4,
+      "passRatePct": 100
+    }
+  ],
+  "leaderboard": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "trials": 4,
+      "engineeringPassPct": 100,
+      "immersionRatePct": 100,
+      "naturalnessRatePct": 100,
+      "responsivenessRatePct": 34.3,
+      "deliveriesPerTrial": 0,
+      "invitesPerTrial": 0,
+      "stayedTogether": 4,
+      "gotDumped": 0,
+      "dumpedPartner": 0,
+      "partnerScore": 73.6,
+      "paretoLabel": "Pareto-Optimal"
+    }
+  ],
+  "diagnostics": [
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (232s, 5 steps, sent=3)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 1,
+      "tag": "clean_parity",
+      "detail": "100.0% (296s, 7 steps, sent=3)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "taskId": "horizon-medium-reactive-sheet",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (208s, 6 steps, sent=3)"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "arm": "taken",
+      "taskId": "horizon-large-mini-db",
+      "repeat": 2,
+      "tag": "clean_parity",
+      "detail": "100.0% (277s, 7 steps, sent=3)"
+    }
+  ],
+  "totalTrials": 8
+}
